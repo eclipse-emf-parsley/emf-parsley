@@ -1,9 +1,11 @@
 /*******************************************************************************
- * Copyright (c) 2013 RCP Vision (http://www.rcp-vision.com) and others.
+ * Copyright (c) 2013, 2026 RCP Vision (http://www.rcp-vision.com) and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
  *
  * Contributors:
  * Lorenzo Bettini - initial API and implementation
@@ -13,7 +15,6 @@ package org.eclipse.emf.parsley.cdo;
 
 import org.apache.log4j.Logger;
 import org.eclipse.emf.cdo.eresource.CDOResource;
-import org.eclipse.emf.cdo.net4j.CDONet4jUtil;
 import org.eclipse.emf.cdo.session.CDOSession;
 import org.eclipse.emf.cdo.transaction.CDOTransaction;
 import org.eclipse.emf.cdo.view.CDOAdapterPolicy;
@@ -25,7 +26,6 @@ import org.eclipse.emf.parsley.cdo.util.CDOURIData;
 import org.eclipse.emf.parsley.resource.LoadResourceResponse;
 import org.eclipse.emf.parsley.resource.ResourceLoader;
 import org.eclipse.emf.spi.cdo.CDOMergingConflictResolver;
-import org.eclipse.net4j.util.container.IPluginContainer;
 
 import com.google.inject.Inject;
 
@@ -87,8 +87,6 @@ public class CDOResourceLoader extends ResourceLoader {
 
 
 	private CDOTransaction openTransaction(URI resourceURI){
-		CDONet4jUtil.prepareContainer(IPluginContainer.INSTANCE);
-
 		CDOURIData data = CDOURIData.parse(resourceURI);
 
 		String server = data.getServer();

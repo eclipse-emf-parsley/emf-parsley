@@ -1,9 +1,11 @@
 /**
  * Copyright (c) 2026 Lorenzo Bettini and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
  */
 package org.eclipse.emf.parsley.dsl.ui.tests;
 
@@ -119,6 +121,9 @@ public class EmfParsleyDslProjectTemplateGenerationTest {
 		} else if (file.equals(Paths.get(".classpath"))
 				|| file.equals(Paths.get("META-INF", "MANIFEST.MF"))) {
 			text = text.replaceAll("JavaSE-\\d+", "JavaSE-<version>");
+			if (file.equals(Paths.get("META-INF", "MANIFEST.MF"))) {
+				text = text.replaceAll("(?m)^Bundle-Version: .*", "Bundle-Version: <version>");
+			}
 		}
 		return text;
 	}

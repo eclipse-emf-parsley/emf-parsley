@@ -115,8 +115,8 @@
 					</plugin>
 
 					<plugin>
-						<groupId>org.eclipse.tycho.extras</groupId>
-						<artifactId>tycho-eclipserun-plugin</artifactId>
+						<groupId>org.eclipse.tycho</groupId>
+						<artifactId>tycho-eclipse-plugin</artifactId>
 						<executions>
 							<execution>
 								<id>add-p2-composite-repository</id>
@@ -125,6 +125,7 @@
 								</goals>
 								<phase>package</phase>
 								<configuration>
+									<executionEnvironment>JavaSE-25</executionEnvironment>
 									<applicationsArgs>
 										<arg>-application</arg>
 										<arg>org.eclipse.ant.core.antRunner</arg>
@@ -142,9 +143,9 @@
 									</applicationsArgs>
 									<repositories>
 										<repository>
-											<id>2021-12</id>
+											<id>${eclipse-version}</id>
 											<layout>p2</layout>
-											<url>https://download.eclipse.org/releases/2021-12</url>
+											<url>https://download.eclipse.org/staging/${eclipse-version}</url>
 										</repository>
 									</repositories>
 									<dependencies>
@@ -170,10 +171,6 @@
 										</dependency>
 										<dependency>
 											<artifactId>org.eclipse.osgi.compatibility.state</artifactId>
-											<type>eclipse-plugin</type>
-										</dependency>
-										<dependency>
-											<artifactId>org.eclipse.equinox.ds</artifactId>
 											<type>eclipse-plugin</type>
 										</dependency>
 										<dependency>
