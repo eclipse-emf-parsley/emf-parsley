@@ -86,7 +86,7 @@ class Download extends AbstractWebsite {
 				<div style="margin-bottom:9%;">
 				<h2 class="featurette-heading text-parsley1">Links</h2>
 				<p>
-					<a href="https://projects.eclipse.org/content/eclipse-public-license-1.0">Eclipse Public License 1.0</a>
+					<a href="https://www.eclipse.org/legal/epl-2.0">Eclipse Public License 2.0</a>
 				</p>
 				</div>
 			</div>
