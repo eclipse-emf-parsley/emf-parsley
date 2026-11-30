@@ -115,8 +115,8 @@
 					</plugin>
 
 					<plugin>
-						<groupId>org.eclipse.tycho.extras</groupId>
-						<artifactId>tycho-eclipserun-plugin</artifactId>
+						<groupId>org.eclipse.tycho</groupId>
+						<artifactId>tycho-eclipse-plugin</artifactId>
 						<executions>
 							<execution>
 								<id>add-p2-composite-repository</id>
