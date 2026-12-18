@@ -1,10 +1,12 @@
 /*******************************************************************************
- * Copyright (c) 2015 RCP Vision (http://www.rcp-vision.com) and others.
+ * Copyright (c) 2015, 2026 RCP Vision (http://www.rcp-vision.com) and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
- * 
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ *
  * Contributors:
  * Lorenzo Bettini - Initial contribution and API
  *******************************************************************************/
@@ -26,16 +28,16 @@ import com.google.inject.Inject;
 
 /**
  * {@link EditingSupport} for the columns of our table viewers.
- * 
+ *
  * It delegates the creation of {@link CellEditor} to an injected
  * {@link TableViewerCellEditorFactory} and updates the model using our
  * {@link EditingDomainFinder}.
- * 
+ *
  * IMPORTANT: this relies on injection, thus, after calling the constructor, you
  * need to inject members with a members injector. Even better, use the
  * corresponding table viewer editing support factory to create instances of
  * this class.
- * 
+ *
  * @author Lorenzo Bettini - Initial contribution and API
  *
  */
@@ -44,7 +46,7 @@ public class TableViewerEditingSupport extends EditingSupport {
 	/**
 	 * This is the feature we create a cell editor for.
 	 */
-	private EStructuralFeature eStructuralFeature;
+	private final EStructuralFeature eStructuralFeature;
 
 	/**
 	 * The initial value of the cell editor, which we will use to tell whether

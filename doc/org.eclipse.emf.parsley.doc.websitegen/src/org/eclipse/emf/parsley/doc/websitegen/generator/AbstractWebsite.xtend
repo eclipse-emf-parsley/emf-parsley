@@ -1,13 +1,10 @@
 package org.eclipse.emf.parsley.doc.websitegen.generator
 
-import com.google.common.base.Charsets
 import java.io.File
-import java.lang.Iterable
-import org.eclipse.xtext.xbase.lib.Pair
+import java.nio.charset.StandardCharsets
 import org.eclipse.xtext.xdoc.XdocStandaloneSetup
 
-import static extension com.google.common.io.CharStreams.*
-import static extension com.google.common.io.Files.*
+import static com.google.common.io.Files.*
 
 abstract class AbstractWebsite implements Resource {
 	
@@ -25,7 +22,7 @@ abstract class AbstractWebsite implements Resource {
 		if (file.exists) {
 			print("overwriting ")
 		}
-		website.write(file.newWriterSupplier(Charsets::UTF_8))
+		asCharSink(file, StandardCharsets::UTF_8).write(website)
 		println("generated '"+file+"'")
 	}
 	
@@ -234,7 +231,7 @@ abstract class AbstractWebsite implements Resource {
 					<div class="collapse navbar-collapse" id="bs-example-navbar-collapse-4">
 						<ul class="nav navbar-nav miolifooter">
 							«FOR it : topLevelMenu»
-								<li«IF equals(topLevelMenu.last)» style="border-right: 0 none;"«ENDIF»><a href="«key»">«value»</a></li>
+								<li«IF equals(topLevelMenu.lastOrNull)» style="border-right: 0 none;"«ENDIF»><a href="«key»">«value»</a></li>
 							«ENDFOR»
 						</ul>
 					</div><!-- /.navbar-collapse -->

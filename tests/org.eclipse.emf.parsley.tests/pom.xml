@@ -7,40 +7,54 @@
 		<relativePath>../../releng/org.eclipse.emf.parsley.parent/pom.xml</relativePath>
 		<groupId>org.eclipse.emf.parsley</groupId>
 		<artifactId>org.eclipse.emf.parsley.parent</artifactId>
-		<version>1.3.0-SNAPSHOT</version>
+		<version>1.20.0-SNAPSHOT</version>
 	</parent>
 
 	<artifactId>org.eclipse.emf.parsley.tests</artifactId>
 	<packaging>eclipse-test-plugin</packaging>
+
+	<properties>
+		<!-- Workaround for https://bugs.eclipse.org/bugs/show_bug.cgi?id=397015 -->
+		<sonar.sources></sonar.sources>
+		<sonar.tests>src</sonar.tests>
+
+		<!-- To make it work with Java 25 until we update ByeBuddy -->
+		<systemProperties>-Dnet.bytebuddy.experimental=true</systemProperties>
+
+		<!-- Defaults to 4000 -->
+		<pit-timeout-const>4000</pit-timeout-const>
+	</properties>
 
 	<dependencies>
 		<dependency>
 			<!-- needed for running plain Junit tests with Maven surefire plugin -->
 			<groupId>junit</groupId>
 			<artifactId>junit</artifactId>
-			<version>${junit-version}</version>
+		</dependency>
+		<dependency>
+			<groupId>${project.groupId}</groupId>
+			<artifactId>org.eclipse.emf.parsley.examples.library</artifactId>
+			<version>${project.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>${project.groupId}</groupId>
+			<artifactId>org.eclipse.emf.parsley.tests.models</artifactId>
+			<version>${project.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>${project.groupId}</groupId>
+			<artifactId>org.eclipse.emf.parsley.junit4.parsley</artifactId>
+			<version>${project.version}</version>
 		</dependency>
 	</dependencies>
 
 	<build>
 		<plugins>
-			
-			<plugin>
-				<groupId>org.jacoco</groupId>
-				<artifactId>jacoco-maven-plugin</artifactId>
-			</plugin>
-			
-			<plugin>
-				<groupId>org.eclipse.xtend</groupId>
-				<artifactId>xtend-maven-plugin</artifactId>
-			</plugin>
-			
 			<plugin>
 				<!-- Since these are plain Junit tests, we use maven surefire instead
 					of tycho surefire -->
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
-				<version>${maven-surefire-plugin.version}</version>
 				<executions>
 					<execution>
 						<!-- The execution id default-test must be left to tycho-surefire-plugin 
@@ -49,17 +63,14 @@
 						<phase>test</phase>
 						<configuration>
 							<skip>${simple.tests.skip}</skip>
-							<!-- tycho.testArgLine repeated to re-use the configuration for argLine 
-								for jacoco agent -->
-							<argLine>${tycho.testArgLine} ${memoryArgs}</argLine>
 							<testClassesDirectory>${project.build.outputDirectory}</testClassesDirectory>
 							<includes>
 								<include>**/*Test.java</include>
+								<include>**/*Scenario.java</include>
 							</includes>
 							<excludes>
 								<exclude>**/*Abstract*Test.java</exclude>
 								<exclude>**/*Activator.java</exclude>
-								<exclude>**/*Scenario.java</exclude>
 							</excludes>
 						</configuration>
 						<goals>
@@ -72,17 +83,94 @@
 			<plugin>
 				<groupId>org.eclipse.tycho</groupId>
 				<artifactId>tycho-surefire-plugin</artifactId>
-				<version>${tycho-version}</version>
 				<executions>
 					<execution>
 						<id>default-test</id>
 						<phase>none</phase>
 						<goals>
-							<goal>integration-test</goal>
+							<goal>plugin-test</goal>
 						</goals>
 					</execution>
 				</executions>
 			</plugin>
 		</plugins>
 	</build>
+
+	<profiles>
+		<profile>
+			<id>mutation-testing</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.pitest</groupId>
+						<artifactId>pitest-maven</artifactId>
+						<version>${pitest.version}</version>
+						<configuration>
+							<timeoutConstant>${pit-timeout-const}</timeoutConstant>
+							<crossModule>true</crossModule>
+
+							<targetClasses>
+								<param>org.eclipse.emf.parsley.*</param>
+							</targetClasses>
+
+							<excludedClasses>
+								<!-- Explicitly excluded: classes in the top-level package only -->
+								<param>org.eclipse.emf.parsley.EmfParsleyActivator*</param>
+								<param>org.eclipse.emf.parsley.EmfParsleyExtensionFactory*</param>
+								<param>org.eclipse.emf.parsley.EmfParsleyGuiceModule*</param>
+								<param>org.eclipse.emf.parsley.EmfParsleyJavaGuiceModule*</param>
+
+								<!-- Individual classes having 0% line coverage -->
+								<param>org.eclipse.emf.parsley.composite.FormDetailReadOnlyComposite*</param>
+								<param>org.eclipse.emf.parsley.composite.TableFormComposite*</param>
+								<param>org.eclipse.emf.parsley.composite.TableFormFactory*</param>
+								
+								<param>org.eclipse.emf.parsley.edit.EditCommand*</param>
+								<param>org.eclipse.emf.parsley.edit.OnTheFlyEditingStrategy*</param>
+								<param>org.eclipse.emf.parsley.edit.UndoableEditingStrategy*</param>
+								
+								<param>org.eclipse.emf.parsley.edit.action.EditingActionManager*</param>
+								
+								<param>org.eclipse.emf.parsley.listeners.OpenDialogMouseAdapter*</param>
+								<param>org.eclipse.emf.parsley.listeners.OpenFormBasedDialogMouseAdapter*</param>
+								<param>org.eclipse.emf.parsley.listeners.OpenPropertyViewMouseAdapter*</param>
+								
+								<param>org.eclipse.emf.parsley.util.ActionBarsUtils*</param>
+								<param>org.eclipse.emf.parsley.util.EmfParsleyUiUtil*</param>
+								
+								<param>org.eclipse.emf.parsley.validation.DialogErrorReporter*</param>
+								
+								<param>org.eclipse.emf.parsley.viewers.TableViewerEditableColumnBuilder*</param>
+								<param>org.eclipse.emf.parsley.viewers.TableViewerEditingSupportFactory*</param>
+								<param>org.eclipse.emf.parsley.viewers.ViewerSelectionProvider*</param>
+
+								<!-- Explicitly excluded packages -->
+								<param>org.eclipse.emf.parsley.internal.edit.ui.dnd.*</param>
+								<param>org.eclipse.emf.parsley.runtime.*</param>
+
+								<!-- Packages having 0% line coverage -->
+								<param>org.eclipse.emf.parsley.dialogs.*</param>
+								<param>org.eclipse.emf.parsley.edit.actionbar.*</param>
+								<param>org.eclipse.emf.parsley.edit.ui.dnd.*</param>
+								<param>org.eclipse.emf.parsley.handlers.*</param>
+								<param>org.eclipse.emf.parsley.menus.*</param>
+
+								<!-- org.eclipse.emf.parsley.ui itself, but NOT
+								ui.provider -->
+								<param>org.eclipse.emf.parsley.ui.EmfParsleyAbstractActivator*</param>
+
+								<param>org.eclipse.emf.parsley.tests.*</param>
+								<param>org.eclipse.emf.parsley.examples.*</param>
+								<param>org.eclipse.emf.parsley.junit4.*</param>
+							</excludedClasses>
+
+							<targetTests>
+								<param>org.eclipse.emf.parsley.tests.*</param>
+							</targetTests>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 </project>

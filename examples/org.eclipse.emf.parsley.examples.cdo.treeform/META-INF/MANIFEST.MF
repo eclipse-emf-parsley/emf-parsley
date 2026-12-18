@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: org.eclipse.emf.parsley.examples.cdo.treeform
 Bundle-Vendor: Eclipse Modeling Project
-Bundle-Version: 1.3.0.qualifier
+Bundle-Version: 1.20.0.qualifier
 Bundle-SymbolicName: org.eclipse.emf.parsley.examples.cdo.treeform; singleton:=true
 Bundle-Activator: org.eclipse.emf.parsley.examples.cdo.treeform.TreeformCDOActivator
 Bundle-ActivationPolicy: lazy
@@ -54,6 +54,7 @@ Import-Package: org.apache.commons.logging,
  org.eclipse.ui.views,
  org.eclipse.ui.views.contentoutline,
  org.eclipse.ui.views.properties;ui.views=split
-Bundle-RequiredExecutionEnvironment: JavaSE-1.6
+Bundle-RequiredExecutionEnvironment: JavaSE-21
 Export-Package: org.eclipse.emf.parsley.examples.cdo.treeform,
  org.eclipse.emf.parsley.examples.cdo.view
+Automatic-Module-Name: org.eclipse.emf.parsley.examples.cdo.treeform

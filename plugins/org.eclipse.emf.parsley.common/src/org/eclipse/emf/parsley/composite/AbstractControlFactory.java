@@ -1,17 +1,20 @@
 /**
- * Copyright (c) 2008, 2013 itemis AG and others.
+ * Copyright (c) 2008, 2013, 2022, 2026 Lorenzo Bettini, itemis AG and others.
  * All rights reserved.   This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
- * 
- * Contributors: 
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ *
+ * Contributors:
  *   itemis AG - Initial API and implementation
  *   Lorenzo Bettini, Francesco Guidieri - refactoring for EmfParsley
  *
  */
 package org.eclipse.emf.parsley.composite;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.eclipse.core.databinding.Binding;
@@ -39,7 +42,7 @@ import org.eclipse.emf.parsley.util.FeatureHelper;
 import org.eclipse.emf.parsley.widgets.IWidgetFactory;
 import org.eclipse.jface.bindings.keys.KeyStroke;
 import org.eclipse.jface.bindings.keys.ParseException;
-import org.eclipse.jface.databinding.viewers.ViewersObservables;
+import org.eclipse.jface.databinding.viewers.typed.ViewerProperties;
 import org.eclipse.jface.fieldassist.ContentProposalAdapter;
 import org.eclipse.jface.fieldassist.ControlDecoration;
 import org.eclipse.jface.fieldassist.FieldDecoration;
@@ -59,7 +62,6 @@ import org.eclipse.swt.widgets.DateTime;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Text;
 
-import com.google.common.base.Function;
 import com.google.common.base.Predicates;
 import com.google.common.collect.Iterables;
 import com.google.inject.Inject;
@@ -67,13 +69,13 @@ import com.google.inject.Provider;
 import com.google.inject.name.Named;
 
 /**
- * 
+ *
  * Creates Control for an {@link EStructuralFeature}
- * 
+ *
  * @author Dennis Huebner initial code
  * @author Lorenzo Bettini refactoring for EMF Parsley
  * @author Francesco Guidieri added validation support
- * 
+ *
  */
 public abstract class AbstractControlFactory implements IWidgetFactory {
 
@@ -125,7 +127,7 @@ public abstract class AbstractControlFactory implements IWidgetFactory {
 	public static final String ESTRUCTURALFEATURE_KEY = EcorePackage.Literals.ESTRUCTURAL_FEATURE
 			.getName();
 
-	public AbstractControlFactory() {
+	protected AbstractControlFactory() {
 
 	}
 
@@ -151,7 +153,7 @@ public abstract class AbstractControlFactory implements IWidgetFactory {
 	/**
 	 * Concrete implementation should create a {@link IWidgetFactory} according
 	 * to the specific widgets (e.g., for dialogs or forms).
-	 * 
+	 *
 	 * @return the concrete implementation
 	 */
 	protected abstract IWidgetFactory createWidgetFactory();
@@ -160,7 +162,7 @@ public abstract class AbstractControlFactory implements IWidgetFactory {
 	 * Concrete implementation should create a
 	 * {@link FeatureLabelCaptionProvider} according to the specific widgets
 	 * (e.g., for dialogs or forms).
-	 * 
+	 *
 	 * @return the concrete implementation
 	 */
 	protected abstract FeatureLabelCaptionProvider createFeatureLabelCaptionProvider();
@@ -184,14 +186,14 @@ public abstract class AbstractControlFactory implements IWidgetFactory {
 	/**
 	 * Initializes this factory for creating {@link Control}s with
 	 * Data Binding.
-	 * 
+	 *
 	 * The passed {@link EditingDomain} can be null; in that case
 	 * Data Binding will be implemented through {@link EMFProperties}, instead
 	 * of {@link EMFEditProperties}.  If the {@link EditingDomain} is null
 	 * views and editors will not be notified about changes to the passed
 	 * {@link EObject}.  This is useful when you want to create {@link Control}s
 	 * that act on a copy of the original object (see also {@link IEditingStrategy}).
-	 * 
+	 *
 	 * @param domain
 	 * @param owner
 	 * @param parent
@@ -209,7 +211,7 @@ public abstract class AbstractControlFactory implements IWidgetFactory {
 	/**
 	 * Creates a caption label and a {@link Control} for the passed {@link EStructuralFeature}
 	 * of the {@link EObject} handled by this factory.
-	 * 
+	 *
 	 * @param feature the {@link EStructuralFeature} for the creation
 	 */
 	public void createEditingField(EStructuralFeature feature) {
@@ -220,7 +222,7 @@ public abstract class AbstractControlFactory implements IWidgetFactory {
 	/**
 	 * Creates a {@link Control} for the passed {@link EStructuralFeature}
 	 * of the {@link EObject} handled by this factory, using polymorphic dispatch.
-	 * 
+	 *
 	 * @param feature the {@link EStructuralFeature} for the creation of control
 	 * @return a {@link Control}
 	 */
@@ -232,7 +234,7 @@ public abstract class AbstractControlFactory implements IWidgetFactory {
 	 * Creates a {@link Control} for the passed {@link EStructuralFeature}
 	 * of the {@link EObject} handled by this factory, using polymorphic dispatch, if
 	 * specified in the argument withPolymorphicDispatch.
-	 * 
+	 *
 	 * @param feature
 	 * @param withPolymorphicDispatch
 	 * @return
@@ -262,7 +264,7 @@ public abstract class AbstractControlFactory implements IWidgetFactory {
 	 * Creates a {@link Control} for the passed {@link EStructuralFeature}
 	 * of the {@link EObject} handled by this factory, using the default
 	 * implementation, that is, without using polymorphic dispatch.
-	 * 
+	 *
 	 * @param feature the {@link EStructuralFeature} for the creation of control
 	 * @return a {@link Control}
 	 */
@@ -381,7 +383,7 @@ public abstract class AbstractControlFactory implements IWidgetFactory {
 
 	protected ControlObservablePair createControlAndObservableValueForNonBooleanFeature(
 			EStructuralFeature feature) {
-		List<Object> proposals = null;
+		List<Object> proposals = new ArrayList<>();
 		if (!isReadonly()) {
 			proposals = createProposals(feature);
 		}
@@ -413,8 +415,8 @@ public abstract class AbstractControlFactory implements IWidgetFactory {
 		comboViewer.setInput(proposals);
 		ControlObservablePair retValAndTargetPair = new ControlObservablePair();
 		retValAndTargetPair.setControl(comboViewer.getCombo());
-		retValAndTargetPair.setObservableValue(ViewersObservables
-				.observeSingleSelection(comboViewer));
+		retValAndTargetPair.setObservableValue(ViewerProperties.singleSelection()
+				.observe(comboViewer));
 		return retValAndTargetPair;
 	}
 
@@ -444,14 +446,7 @@ public abstract class AbstractControlFactory implements IWidgetFactory {
 		if (proposals != null && !proposals.isEmpty()) {
 			Iterable<String> filteredNotNullToString = Iterables.transform(
 					Iterables.filter(proposals, Predicates.notNull()),
-					new Function<Object, String>() {
-
-						@Override
-						public String apply(Object input) {
-							return input.toString();
-						}
-
-					});
+					Object::toString);
 			ControlDecoration field = new ControlDecoration(t, SWT.BORDER);
 			FieldDecoration requiredFieldIndicator = FieldDecorationRegistry
 					.getDefault().getFieldDecoration(
@@ -467,7 +462,7 @@ public abstract class AbstractControlFactory implements IWidgetFactory {
 			}
 			return new ContentProposalAdapter(t, new TextContentAdapter(),
 					new SimpleContentProposalProvider(
-							Iterables.toArray(filteredNotNullToString, String.class)), 
+							Iterables.toArray(filteredNotNullToString, String.class)),
 							keyStroke,
 					null);
 		}
@@ -508,8 +503,8 @@ public abstract class AbstractControlFactory implements IWidgetFactory {
 	/**
 	 * Polymorphically invokes a create_EClass_feature(DataBindingContext,
 	 * IObservableValue), trying to get the new version with validation support.
-	 * If not found, the old version of the method is searched, for backward compatibility. 
-	 * 
+	 * If not found, the old version of the method is searched, for backward compatibility.
+	 *
 	 * @param feature
 	 * @param featureObservable
 	 * @return
@@ -532,7 +527,7 @@ public abstract class AbstractControlFactory implements IWidgetFactory {
 
 	/**
 	 * Polymorphically invokes a create_EClass_feature(EObject)
-	 * 
+	 *
 	 * @param feature
 	 * @return
 	 */

@@ -2,7 +2,7 @@
 <feature
       id="org.eclipse.emf.parsley.examples.eclipse4.product.feature"
       label="EMF Parsley Eclipse4 Example Product Feature"
-      version="1.3.0.qualifier">
+      version="1.20.0.qualifier">
 
    <description url="http://www.eclipse.org/emfparsley">
       EMF Parsley Eclipse4 Example Product Feature
@@ -12,70 +12,46 @@
       %copyright
    </copyright>
 
-   <license url="http://www.eclipse.org/legal/epl-v10.html">
+   <license url="https://www.eclipse.org/legal/epl-2.0">
       %license
    </license>
 
    <requires>
-      <import feature="org.eclipse.e4.rcp" />
-      <import feature="org.eclipse.emf.ecore" />
-      <import feature="org.eclipse.emf.common" />
+      <import feature="org.eclipse.e4.rcp"/>
+      <import feature="org.eclipse.emf.ecore"/>
+      <import feature="org.eclipse.emf.common"/>
    </requires>
 
    <plugin
          id="org.eclipse.emf.parsley.examples.eclipse4"
-         download-size="0"
-         install-size="0"
-         version="0.0.0"
-         unpack="false"/>
+         version="0.0.0"/>
 
    <plugin
          id="org.eclipse.emf.parsley.examples.eclipse4.parsleypart"
-         download-size="0"
-         install-size="0"
-         version="0.0.0"
-         unpack="false"/>
+         version="0.0.0"/>
 
    <plugin
          id="org.eclipse.emf.parsley.views"
-         download-size="0"
-         install-size="0"
-         version="0.0.0"
-         unpack="false"/>
+         version="0.0.0"/>
 
    <plugin
          id="org.eclipse.emf.parsley.views.common"
-         download-size="0"
-         install-size="0"
-         version="0.0.0"
-         unpack="false"/>
+         version="0.0.0"/>
 
    <plugin
          id="org.eclipse.emf.parsley.runtime"
-         download-size="0"
-         install-size="0"
-         version="0.0.0"
-         unpack="false"/>
+         version="0.0.0"/>
 
    <plugin
          id="org.eclipse.emf.parsley.runtime.common"
-         download-size="0"
-         install-size="0"
-         version="0.0.0"
-         unpack="false"/>
+         version="0.0.0"/>
 
    <plugin
          id="org.eclipse.emf.parsley.common"
-         download-size="0"
-         install-size="0"
-         version="0.0.0"
-         unpack="false"/>
+         version="0.0.0"/>
 
    <plugin
          id="org.eclipse.emf.parsley"
-         download-size="0"
-         install-size="0"
-         version="0.0.0"
-         unpack="false"/>
+         version="0.0.0"/>
 
 </feature>

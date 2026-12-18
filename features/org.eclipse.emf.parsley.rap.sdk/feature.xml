@@ -2,7 +2,7 @@
 <feature
       id="org.eclipse.emf.parsley.rap.sdk"
       label="EMF Parsley RAP SDK"
-      version="1.3.0.qualifier"
+      version="1.20.0.qualifier"
       provider-name="%providerName"
       plugin="org.eclipse.emf.parsley.common">
 
@@ -16,7 +16,7 @@ EMF Parsley runtime for the Rich Ajax Platform.
       %copyright
    </copyright>
 
-   <license url="http://www.eclipse.org/legal/epl-v10.html">
+   <license url="https://www.eclipse.org/legal/epl-2.0">
       %license
    </license>
 

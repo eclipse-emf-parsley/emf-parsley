@@ -1,10 +1,12 @@
 /*******************************************************************************
- * Copyright (c) 2013 RCP Vision (http://www.rcp-vision.com) and others.
+ * Copyright (c) 2013, 2026 RCP Vision (http://www.rcp-vision.com) and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
- * 
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ *
  * Contributors:
  * Lorenzo Bettini - initial API and implementation
  *******************************************************************************/
@@ -22,9 +24,9 @@ import org.eclipse.jface.viewers.Viewer;
 /**
  * A utility class that bridges a {@link Viewer} and a
  * {@link ISelectionProvider}.
- * 
+ *
  * @author Lorenzo Bettini
- * 
+ *
  */
 public class ViewerSelectionProvider implements ISelectionProvider {
 
@@ -33,9 +35,9 @@ public class ViewerSelectionProvider implements ISelectionProvider {
 	 * {@link org.eclipse.jface.viewers.ISelectionChangedListener}s that are
 	 * listening.
 	 */
-	private Collection<ISelectionChangedListener> selectionChangedListeners = new ArrayList<ISelectionChangedListener>();
+	private final Collection<ISelectionChangedListener> selectionChangedListeners = new ArrayList<>();
 
-	private Viewer viewer;
+	private final Viewer viewer;
 
 	public ViewerSelectionProvider(Viewer viewer) {
 		super();
@@ -68,12 +70,6 @@ public class ViewerSelectionProvider implements ISelectionProvider {
 	}
 
 	protected ISelectionChangedListener createSelectionChangedListener() {
-		return new ISelectionChangedListener() {
-			@Override
-			public void selectionChanged(
-					SelectionChangedEvent selectionChangedEvent) {
-				setSelection(selectionChangedEvent.getSelection());
-			}
-		};
+		return selectionChangedEvent -> setSelection(selectionChangedEvent.getSelection());
 	}
 }

@@ -1,10 +1,12 @@
 /*******************************************************************************
- * Copyright (c) 2015 RCP Vision (http://www.rcp-vision.com) and others.
+ * Copyright (c) 2015, 2026 RCP Vision (http://www.rcp-vision.com) and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
- * 
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ *
  * Contributors:
  * Lorenzo Bettini - Initial contribution and API
  *******************************************************************************/
@@ -20,7 +22,7 @@ import org.junit.runners.model.Statement;
 /**
  * A Junit {@link TestRule} for executing tests that need a {@link Display}
  * and a {@link Shell} as plain Junit tests (that is, not as Plug-in tests).
- * 
+ *
  * @author Lorenzo Bettini - Initial contribution and API
  *
  */
@@ -28,11 +30,8 @@ public class DisplayHelperTestRule implements TestRule {
 
 	private boolean displayOwner;
 	private Display display;
-	
-	private Shell shell;
 
-	public DisplayHelperTestRule() {
-	}
+	private Shell shell;
 
 	public Display getDisplay() {
 		if (display == null) {
@@ -49,7 +48,7 @@ public class DisplayHelperTestRule implements TestRule {
 
 		return shell;
 	}
-	
+
 	public Shell createShell() {
 		return createShell(SWT.NONE);
 	}
@@ -59,9 +58,10 @@ public class DisplayHelperTestRule implements TestRule {
 	}
 
 	public void flushPendingEvents() {
-		while (Display.getCurrent() != null
-				&& !Display.getCurrent().isDisposed()
-				&& Display.getCurrent().readAndDispatch()) {
+		while (display != null
+				&& !display.isDisposed()
+				&& display.readAndDispatch()) {
+			// do nothing, just flush the events
 		}
 	}
 
@@ -86,8 +86,9 @@ public class DisplayHelperTestRule implements TestRule {
 	}
 
 	private void disposeShell() {
-		if (shell != null) {
+		if (shell != null && !shell.isDisposed()) {
 			shell.dispose();
+			shell = null;
 		}
 	}
 

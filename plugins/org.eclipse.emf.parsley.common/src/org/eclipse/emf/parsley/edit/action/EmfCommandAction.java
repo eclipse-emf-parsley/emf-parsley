@@ -1,10 +1,12 @@
 /*******************************************************************************
- * Copyright (c) 2014 RCP Vision (http://www.rcp-vision.com) and others.
+ * Copyright (c) 2014, 2026 RCP Vision (http://www.rcp-vision.com) and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
- * 
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ *
  * Contributors:
  * Lorenzo Bettini - initial API and implementation
  *******************************************************************************/
@@ -17,7 +19,7 @@ import org.eclipse.jface.action.Action;
 
 /**
  * Wraps an EMF Command
- * 
+ *
  * @author Lorenzo Bettini - initial API and implementation
  *
  */
@@ -27,18 +29,18 @@ public class EmfCommandAction<T> extends Action {
 	 * This records the editing domain and it has to be passed during the
 	 * constructor.
 	 */
-	private EditingDomain editingDomain;
+	private final EditingDomain editingDomain;
 
 	/**
 	 * This records the command.
 	 */
-	private Command command;
+	private final Command command;
 
 	/**
 	 * This will be used to initialize the object that has been added by this
 	 * action.
 	 */
-	private IAcceptor<T> addedObjectInitializer;
+	private final IAcceptor<T> addedObjectInitializer;
 
 	public EmfCommandAction(String text, EditingDomain editingDomain, Command command) {
 		this(text, editingDomain, command, null);

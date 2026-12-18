@@ -1,9 +1,11 @@
 /*******************************************************************************
- * Copyright (c) 2013 RCP Vision (http://www.rcp-vision.com) and others.
+ * Copyright (c) 2013, 2026 RCP Vision (http://www.rcp-vision.com) and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
  * 
  * Contributors:
  * Lorenzo Bettini - Initial contribution and API
@@ -50,7 +52,9 @@ import org.eclipse.swtbot.swt.finder.widgets.SWTBotText;
 import org.eclipse.swtbot.swt.finder.widgets.SWTBotTreeItem;
 import org.hamcrest.Description;
 import org.hamcrest.Matcher;
+import org.junit.After;
 import org.junit.Assert;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -60,11 +64,23 @@ import org.junit.runner.RunWith;
  */
 @RunWith(SWTBotJunit4ClassRunner.class)
 public class EmfParsleyFormTests extends EmfParsleySWTBotAbstractTests {
-	
+
 	protected final Logger log = Logger.getLogger(getClass());
-	
-	public EmfParsleyFormTests() {
+
+//	@Rule
+//	public Flaky.Rule testRule = new Flaky.Rule();
+
+	private Level origLevel;
+
+	@Before
+	public void setLogLevel() {
+		origLevel = log.getLevel();
 		log.setLevel(Level.DEBUG);
+	}
+
+	@After
+	public void resetLogLevel() {
+		log.setLevel(origLevel);
 	}
 
 	@Test
@@ -231,15 +247,13 @@ public class EmfParsleyFormTests extends EmfParsleySWTBotAbstractTests {
 
 	@Test
 	public void testContentAssistInFormAndSelect() throws Exception {
-		if (!isIndigo()) {
-			SWTFormsBot formbot = setupFormForContentAssistTest();
-			SWTBotText text = formbot.textWithLabel(STRING_FEATURE_LABEL);
-			// select the content assist proposal
-			selectContentAssistProposal(text, "Second Proposal");
-			// and check that the text has changed
-			formbot.text("Second Proposal");
-			getEditor(EMF_TREE_EDITOR).saveAndClose();
-		}
+		SWTFormsBot formbot = setupFormForContentAssistTest();
+		SWTBotText text = formbot.textWithLabel(STRING_FEATURE_LABEL);
+		// select the content assist proposal
+		selectContentAssistProposal(text, "Second Proposal");
+		// and check that the text has changed
+		formbot.text("Second Proposal");
+		getEditor(EMF_TREE_EDITOR).saveAndClose();
 	}
 
 	private SWTFormsBot setupFormForContentAssistTest() throws CoreException,
@@ -273,7 +287,7 @@ public class EmfParsleyFormTests extends EmfParsleySWTBotAbstractTests {
 			@Override
 			protected List<SWTBotTable> findMatches() {
 				try {
-					text.pressShortcut(SWT.CTRL, 0, ' ');
+					pressContentAssistShortcut(text);
 					SWTBotTable autoCompleteTable = getProposalTable(text);
 					if (matcher.matches(autoCompleteTable)) {
 						log.debug("matched table, returning");
@@ -291,6 +305,23 @@ public class EmfParsleyFormTests extends EmfParsleySWTBotAbstractTests {
 			}
 			
 		};
+	}
+
+	private void pressContentAssistShortcut(final SWTBotText text) {
+		// SWTBot's pressShortcut uses AWT Robot, so macOS can intercept Ctrl+Space
+		// as its global input-source shortcut before the SWT control receives it.
+		// Send the equivalent SWT.KeyDown event directly to the text widget.
+		// This still exercises the real ContentProposalAdapter, popup, proposals,
+		// and selection behavior, without involving global OS shortcuts.
+		UIThreadRunnable.syncExec(() -> {
+			Event event = new Event();
+			event.widget = text.widget;
+			event.stateMask = SWT.CTRL;
+			event.keyCode = ' ';
+			event.character = ' ';
+			event.doit = true;
+			text.widget.notifyListeners(SWT.KeyDown, event);
+		});
 	}
 
 	private SWTBotTable getProposalTable(SWTBotText text) {

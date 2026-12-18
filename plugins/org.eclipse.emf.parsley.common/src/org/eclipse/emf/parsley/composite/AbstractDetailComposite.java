@@ -1,10 +1,12 @@
 /*******************************************************************************
- * Copyright (c) 2013 RCP Vision (http://www.rcp-vision.com) and others.
+ * Copyright (c) 2013, 2026 RCP Vision (http://www.rcp-vision.com) and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
- * 
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ *
  * Contributors:
  * Lorenzo Bettini - initial API and implementation
  *******************************************************************************/
@@ -34,23 +36,23 @@ public abstract class AbstractDetailComposite extends Composite {
 	@Inject
 	private EditingDomainFinder editingDomainFinder;
 
-	public AbstractDetailComposite(Composite parent, int style) {
+	protected AbstractDetailComposite(Composite parent, int style) {
 		super(parent, style);
 	}
 
 	/**
 	 * Initializes this component for editing the {@link EObject} object.
-	 * 
+	 *
 	 * @param object
 	 */
 	public void init(EObject object) {
-		init(object, editingDomainFinder.getEditingDomainFor(object));
+		init(object, editingDomainFinder.getEditingDomainFor(object)); // NOSONAR: editingDomainFinder is injected and cannot be null
 	}
 
 	/**
 	 * Initializes this component for editing the passed {@link EObject} using
 	 * the passed {@link EditingDomain}.
-	 * 
+	 *
 	 * @param original
 	 * @param editingDomain
 	 *            it can be null
@@ -61,7 +63,7 @@ public abstract class AbstractDetailComposite extends Composite {
 		initControlFactory(editingDomain, original);
 
 		for (final EStructuralFeature feature : features) {
-			createControlForFeature(original.eClass(), feature);
+			createControlForFeature(original.eClass(), feature); // NOSONAR: original that is passed as paramenter cannot be null
 		}
 
 		this.layout();

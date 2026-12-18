@@ -1,10 +1,12 @@
 /*******************************************************************************
- * Copyright (c) 2015 RCP Vision (http://www.rcp-vision.com) and others.
+ * Copyright (c) 2015, 2026 RCP Vision (http://www.rcp-vision.com) and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
- * 
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ *
  * Contributors:
  * Lorenzo Bettini - Initial contribution and API
  *******************************************************************************/
@@ -19,7 +21,7 @@ import org.eclipse.swt.widgets.Display;
 /**
  * An implementation of {@link IImageHelper} that loads images using the
  * current class loader.
- * 
+ *
  * @author Lorenzo Bettini - Initial contribution and API
  */
 public class ClassLoaderImageHelper extends AbstractImageHelper implements IImageHelper {
@@ -32,7 +34,7 @@ public class ClassLoaderImageHelper extends AbstractImageHelper implements IImag
 	/**
 	 * Loads the image with the path specified in the parameter;
 	 * it returns null in case the specified image cannot be loaded.
-	 * 
+	 *
 	 * @param name
 	 * @return
 	 */

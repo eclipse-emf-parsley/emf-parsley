@@ -1,10 +1,12 @@
 /*******************************************************************************
- * Copyright (c) 2013 RCP Vision (http://www.rcp-vision.com) and others.
+ * Copyright (c) 2013, 2026 RCP Vision (http://www.rcp-vision.com) and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
- * 
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ *
  * Contributors:
  * Lorenzo Bettini - initial API and implementation
  * Francesco Guidieri - initial API and implementation
@@ -23,14 +25,14 @@ import com.google.inject.Inject;
 /**
  * A generic composite with a Tree and a Form with details of the selected
  * object in the tree.
- * 
+ *
  * @author Lorenzo Bettini, Francesco Guidieri
- * 
+ *
  */
 public class TreeFormComposite extends AbstractMasterDetailComposite {
-	
+
 	private ViewerFactory viewerFactory;
-	
+
 	public TreeFormComposite(Composite parent, int style, int sashStyle, int[] weights) {
 		super(parent, style, sashStyle, weights);
 	}
@@ -43,10 +45,10 @@ public class TreeFormComposite extends AbstractMasterDetailComposite {
 	@Override
 	public void update(Object element) {
 		if (element != null) {
-			viewerFactory.initialize(getViewer(), element);	
+			viewerFactory.initialize(getViewer(), element);
 		}
 	}
-	
+
 	public ViewerFactory getViewerFactory() {
 		return viewerFactory;
 	}

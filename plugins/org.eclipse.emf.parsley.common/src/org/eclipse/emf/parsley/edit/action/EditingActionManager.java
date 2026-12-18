@@ -1,10 +1,12 @@
 /*******************************************************************************
- * Copyright (c) 2013 RCP Vision (http://www.rcp-vision.com) and others.
+ * Copyright (c) 2013, 2026 RCP Vision (http://www.rcp-vision.com) and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
- * 
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ *
  * Contributors:
  * Lorenzo Bettini - initial API and implementation
  *******************************************************************************/
@@ -31,7 +33,7 @@ import com.google.inject.Provider;
  * Creates the actions and builds the corresponding menu (by delegating to an
  * injected {@link EditingMenuBuilder}); this class also registers actions using
  * {@link IActionBars} and {@link IPage}.
- * 
+ *
  * @author Lorenzo Bettini - initial API and implementation
  */
 @SuppressWarnings("restriction")
@@ -52,7 +54,7 @@ public class EditingActionManager {
 
 		createActions();
 
-		actionBars.setGlobalActionHandler(ActionFactory.DELETE.getId(),
+		actionBars.setGlobalActionHandler(ActionFactory.DELETE.getId(), // NOSONAR: actionBars that is passed as parameter cannot be null
 				editingMenuBuilder.getDeleteAction());
 		actionBars.setGlobalActionHandler(ActionFactory.CUT.getId(),
 				editingMenuBuilder.getCutAction());
@@ -113,7 +115,7 @@ public class EditingActionManager {
 	/**
 	 * Creates the actions and sets the corresponding global action
 	 * handler using the passed {@link IActionBars} depending on the {@link IPage}
-	 * 
+	 *
 	 * @param page
 	 * @param actionBars
 	 */

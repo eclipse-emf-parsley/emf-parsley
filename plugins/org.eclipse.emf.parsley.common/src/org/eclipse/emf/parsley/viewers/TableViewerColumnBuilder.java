@@ -1,10 +1,12 @@
 /*******************************************************************************
- * Copyright (c) 2013 RCP Vision (http://www.rcp-vision.com) and others.
+ * Copyright (c) 2013, 2026 RCP Vision (http://www.rcp-vision.com) and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
- * 
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ *
  * Contributors:
  * Lorenzo Bettini - initial API and implementation
  *******************************************************************************/
@@ -35,7 +37,7 @@ import com.google.inject.name.Named;
  * Sets the columns of a TableViewer according to an EClass (adds a column for
  * each feature of the EClass, retrieved using an injected
  * {@link TableFeaturesProvider}).
- * 
+ *
  * @author Lorenzo Bettini - initial API and implementation
  * @author Francesco Guidieri - Sorting
  */
@@ -68,7 +70,7 @@ public class TableViewerColumnBuilder {
 	 * Setups the columns of the given tableViewer using the features of the
 	 * given eClass; the features are retrieved using an injected
 	 * {@link TableFeaturesProvider}.
-	 * 
+	 *
 	 * @param tableViewer
 	 * @param eClass
 	 * @param contentProvider
@@ -123,7 +125,7 @@ public class TableViewerColumnBuilder {
 
 	private SelectionAdapter getSelectionAdapter(final TableViewer viewer, final TableColumn column,
 			final int index) {
-		SelectionAdapter selectionAdapter = new SelectionAdapter() {
+		return new SelectionAdapter() {
 			@Override
 			public void widgetSelected(SelectionEvent e) {
 				GenericFeatureViewerComparator comparator = (GenericFeatureViewerComparator) viewer.getComparator();
@@ -134,6 +136,5 @@ public class TableViewerColumnBuilder {
 				viewer.refresh();
 			}
 		};
-		return selectionAdapter;
 	}
 }

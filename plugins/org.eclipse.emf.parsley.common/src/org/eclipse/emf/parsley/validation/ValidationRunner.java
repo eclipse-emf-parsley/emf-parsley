@@ -1,10 +1,12 @@
 /*******************************************************************************
- * Copyright (c) 2015 RCP Vision (http://www.rcp-vision.com) and others.
+ * Copyright (c) 2015, 2026 RCP Vision (http://www.rcp-vision.com) and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
- * 
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ *
  * Contributors:
  * Lorenzo Bettini - initial API and implementation
  *******************************************************************************/
@@ -23,7 +25,7 @@ import com.google.inject.Inject;
 
 /**
  * Executes EMF Validation.
- * 
+ *
  * @author Lorenzo Bettini - initial API and implementation
  *
  */
@@ -35,7 +37,7 @@ public class ValidationRunner {
 	/**
 	 * Validates, reports diagnostics through the passed {@link IssueReporter}
 	 * and returns the list of reported diagnostics.
-	 * 
+	 *
 	 * @param eObject
 	 * @param reporter
 	 * @return
@@ -51,7 +53,7 @@ public class ValidationRunner {
 	/**
 	 * Validates, reports diagnostics through the passed {@link IssueReporter}
 	 * and returns the list of reported diagnostics.
-	 * 
+	 *
 	 * @param resource
 	 * @param reporter
 	 * @return
@@ -64,7 +66,7 @@ public class ValidationRunner {
 	 * Validates the passed {@link Resource} by calling {@link Diagnostician#validate(EObject)} on
 	 * all the root contents of the resource (this will trigger validation on all the contents
 	 * of the resource).
-	 * 
+	 *
 	 * @param resource
 	 * @return
 	 */

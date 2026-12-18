@@ -1,9 +1,11 @@
 /*******************************************************************************
- * Copyright (c) 2013 RCP Vision (http://www.rcp-vision.com) and others.
+ * Copyright (c) 2013, 2026 RCP Vision (http://www.rcp-vision.com) and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
  * 
  * Contributors:
  * Francesco Guidieri - initial API and implementation
@@ -18,10 +20,7 @@ import org.eclipse.emf.cdo.server.CDOServerUtil;
 import org.eclipse.emf.cdo.server.IRepository;
 import org.eclipse.emf.cdo.server.IStore;
 import org.eclipse.emf.cdo.server.mem.MEMStoreUtil;
-import org.eclipse.emf.cdo.server.net4j.CDONet4jServerUtil;
-import org.eclipse.net4j.Net4jUtil;
-import org.eclipse.net4j.tcp.TCPUtil;
-import org.eclipse.net4j.util.container.IPluginContainer;
+import org.eclipse.net4j.util.container.IManagedContainer;
 import org.eclipse.net4j.util.om.OMPlatform;
 import org.eclipse.net4j.util.om.log.PrintLogHandler;
 
@@ -40,9 +39,6 @@ public class CDOServer {
 	}
 	
 	public static void startMemoryRepository(String repoName, String port) {
-		Net4jUtil.prepareContainer(IPluginContainer.INSTANCE);
-		TCPUtil.prepareContainer(IPluginContainer.INSTANCE);
-		CDONet4jServerUtil.prepareContainer(IPluginContainer.INSTANCE);
 		OMPlatform.INSTANCE.addLogHandler(PrintLogHandler.CONSOLE);
 		OMPlatform.INSTANCE.setDebugging(true);
 		IStore store = MEMStoreUtil.createMEMStore();
@@ -52,12 +48,12 @@ public class CDOServer {
 
 		IRepository repository = CDOServerUtil.createRepository(repoName, store,	props);
 		try {
-			CDOServerUtil.addRepository(IPluginContainer.INSTANCE, repository);
+			CDOServerUtil.addRepository(IManagedContainer.INSTANCE, repository);
 		} catch (Throwable e) {
 			System.err.println(e);
 		}
 
-		IPluginContainer.INSTANCE.getElement("org.eclipse.net4j.acceptors",	"tcp", "0.0.0.0:"+port);
+		IManagedContainer.INSTANCE.getElement("org.eclipse.net4j.acceptors",	"tcp", "0.0.0.0:"+port);
 		
 		System.out.println(repository + " started!");
 	}

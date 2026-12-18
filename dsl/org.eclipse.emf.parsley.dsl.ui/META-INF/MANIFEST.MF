@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: org.eclipse.emf.parsley.dsl.ui
 Bundle-Vendor: Eclipse Modeling Project
-Bundle-Version: 1.3.0.qualifier
+Bundle-Version: 1.20.0.qualifier
 Bundle-SymbolicName: org.eclipse.emf.parsley.dsl.ui;singleton:=true
 Bundle-ActivationPolicy: lazy
 Require-Bundle: org.eclipse.emf.parsley.dsl;visibility:=reexport,
@@ -19,24 +19,23 @@ Require-Bundle: org.eclipse.emf.parsley.dsl;visibility:=reexport,
  org.eclipse.compare;bundle-version="3.5.0",
  org.eclipse.core.runtime;bundle-version="3.5.0",
  org.eclipse.core.resources;bundle-version="3.5.0",
- org.eclipse.xtend,
- org.eclipse.xpand,
- org.eclipse.xtext.xbase.lib,
+ org.eclipse.xtext.xbase.lib;bundle-version="2.14.0",
  org.eclipse.emf.parsley.views,
- org.eclipse.emf.parsley.generator.common,
- org.eclipse.emf.parsley.wizards,
  org.objectweb.asm;bundle-version="5.0.1",
  org.eclipse.jdt.debug.ui,
  org.eclipse.emf.parsley.dsl.additional.builder,
- org.eclipse.xtend.lib;resolution:=optional,
- org.eclipse.emf.parsley.dsl.ide
+ org.eclipse.xtend.lib;bundle-version="2.14.0";resolution:=optional,
+ org.eclipse.emf.parsley.dsl.ide,
+ org.eclipse.jdt.core,
+ org.eclipse.pde.core,
+ org.eclipse.ui.forms
 Import-Package: org.apache.log4j,
- org.eclipse.pde.internal.ui.parts,
  org.eclipse.xtext.xbase.lib
-Bundle-RequiredExecutionEnvironment: JavaSE-1.6
+Bundle-RequiredExecutionEnvironment: JavaSE-21
 Export-Package: org.eclipse.emf.parsley.dsl.ui.contentassist,
  org.eclipse.emf.parsley.dsl.ui.internal,
  org.eclipse.emf.parsley.dsl.ui.quickfix,
  org.eclipse.emf.parsley.dsl.ui.wizard,
- org.eclipse.emf.parsley.dsl.ui.wizard.template
+ org.eclipse.emf.parsley.dsl.ui.editor
 Bundle-Activator: org.eclipse.emf.parsley.dsl.ui.internal.DslActivator
+Automatic-Module-Name: org.eclipse.emf.parsley.dsl.ui

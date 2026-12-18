@@ -1,10 +1,12 @@
 /*******************************************************************************
- * Copyright (c) 2013 RCP Vision (http://www.rcp-vision.com) and others.
+ * Copyright (c) 2013, 2026 RCP Vision (http://www.rcp-vision.com) and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
- * 
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ *
  * Contributors:
  * Lorenzo Bettini - initial API and implementation
  *******************************************************************************/
@@ -22,21 +24,21 @@ import com.google.common.collect.Lists;
 
 /**
  * Some utility static methods.
- * 
+ *
  * @author Lorenzo Bettini - Initial Contribution and API
- * 
+ *
  */
 public class EmfParsleyUtil {
 
-	protected EmfParsleyUtil() {
-
+	private EmfParsleyUtil() {
+		// only static utility methods
 	}
 
 	/**
 	 * Given the passed object it ensures that it is a {@link Collection}; if it
 	 * is not, it returns a singleton {@link Collection}; if it is null it
 	 * returns an empty {@link Collection}.
-	 * 
+	 *
 	 * @param contents
 	 * @return
 	 */
@@ -63,7 +65,7 @@ public class EmfParsleyUtil {
 
 	/**
 	 * Given a List of Integer it returns an array of int
-	 * 
+	 *
 	 * @param intList
 	 * @return
 	 */
@@ -78,7 +80,7 @@ public class EmfParsleyUtil {
 
 	/**
 	 * If the passed object is not an EObject simply returns null.
-	 * 
+	 *
 	 * @param o
 	 * @return
 	 */
@@ -94,7 +96,7 @@ public class EmfParsleyUtil {
 	 */
 	@SuppressWarnings({ "rawtypes", "unchecked" })
 	public static int compareValues(Object value1, Object value2) {
-		if (value1 instanceof Comparable && value2 instanceof Comparable) {
+		if (comparables(value1, value2)) {
 			return ((Comparable) value1).compareTo(value2);
 		} else if (value1 != null && value2 != null) {
 			return value1.toString().compareTo(value2.toString());
@@ -104,5 +106,9 @@ public class EmfParsleyUtil {
 			return -1;
 		}
 		return 0;
+	}
+
+	private static boolean comparables(Object value1, Object value2) {
+		return value1 instanceof Comparable && value2 instanceof Comparable;
 	}
 }

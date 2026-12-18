@@ -1,10 +1,12 @@
 /*******************************************************************************
- * Copyright (c) 2013 RCP Vision (http://www.rcp-vision.com) and others.
+ * Copyright (c) 2013, 2026 RCP Vision (http://www.rcp-vision.com) and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
- * 
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ *
  * Contributors:
  * Lorenzo Bettini - initial API and implementation
  * Francesco Guidieri - Initial contribution and API
@@ -32,21 +34,21 @@ import org.eclipse.swt.widgets.Shell;
  */
 public abstract class AbstractDetailDialog extends Dialog {
 
-	private String title;
-	private EObject original;
-	private EditingDomain domain;
+	private final String title;
+	private final EObject original;
+	private final EditingDomain domain;
 
 	/**
 	 * Initializes this dialog for editing the {@link EObject} toBeEdited;
 	 * the {@link EObject} original is needed to retrieve additional information
 	 * such as the {@link EditingDomain} and the containing {@link Resource}.
-	 * 
+	 *
 	 * @param parentShell
 	 * @param title
 	 * @param original
 	 * @param toBeEdited
 	 */
-	public AbstractDetailDialog(Shell parentShell, String title,
+	protected AbstractDetailDialog(Shell parentShell, String title,
 			EObject original, EditingDomain domain) {
 		super(parentShell);
 		setShellStyle(getShellStyle() | SWT.RESIZE | SWT.TITLE | SWT.MAX);

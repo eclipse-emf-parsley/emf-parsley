@@ -1,10 +1,12 @@
 /*******************************************************************************
- * Copyright (c) 2009, 2013 itemis AG (http://www.itemis.eu) and others.
+ * Copyright (c) 2009, 2013, 2026 itemis AG (http://www.itemis.eu) and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
- * 
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ *
  * Contributors:
  * itemis AG - Initial contribution and API
  *******************************************************************************/
@@ -28,7 +30,7 @@ import com.google.inject.binder.LinkedBindingBuilder;
  * @author Sven Efftinge
  */
 public abstract class MethodBasedModule implements Module {
-	private static Logger LOGGER = Logger.getLogger(BindModule.class);
+	private static final Logger LOGGER = Logger.getLogger(MethodBasedModule.class);
 	private final Method method;
 	private final Object owner;
 
@@ -36,7 +38,7 @@ public abstract class MethodBasedModule implements Module {
 		this.method = method;
 		this.owner = owner;
 	}
-	
+
 	public Method getMethod() {
 		return method;
 	}
@@ -44,17 +46,18 @@ public abstract class MethodBasedModule implements Module {
 	public Object getOwner() {
 		return owner;
 	}
-	
+
 	@Override
 	@SuppressWarnings("unchecked")
 	public void configure(Binder binder) {
 		Type key = getKeyType();
 		if (isClassBinding()) {
 			Class<?> value = (Class<?>) invokeMethod();
-			if (LOGGER.isTraceEnabled())
+			if (LOGGER.isTraceEnabled()) {
 				LOGGER.trace("Adding binding from " + key + " to " + value.getName()
 						+ ". Declaring Method was '" + getMethod().toGenericString() + "' in Module "
 						+ this.getClass().getName());
+			}
 			if (value != null && !Void.class.equals(value)) {
 				LinkedBindingBuilder<Object> bind = binder.bind((Key<Object>)Key.get(key));
 				if (!key.equals(value)) {
@@ -68,12 +71,13 @@ public abstract class MethodBasedModule implements Module {
 			}
 		} else {
 			Object instance = invokeMethod();
-			if (LOGGER.isTraceEnabled())
+			if (LOGGER.isTraceEnabled()) {
 				LOGGER.trace(
-						"Adding binding from " + getMethod().getReturnType().getName() + 
+						"Adding binding from " + getMethod().getReturnType().getName() +
 						" to instance " + instance.toString()
 						+ ". Declaring Method was '" + getMethod().toGenericString() + "' in Module "
 						+ this.getClass().getName());
+			}
 			LinkedBindingBuilder<Object> bind = binder.bind((Key<Object>)Key.get(key));
 			bindToInstance(bind, instance);
 		}
@@ -86,11 +90,11 @@ public abstract class MethodBasedModule implements Module {
 	protected void bindToInstance(LinkedBindingBuilder<Object> bind, Object instance) {
 		bind.toInstance(instance);
 	}
-	
+
 	protected boolean isSame(Type typeA, Type typeB) {
 		return typeA.equals(typeB);
 	}
-	
+
 	public Type getKeyType() {
 		Type genericReturnType = getMethod().getGenericReturnType();
 		if (isClassBinding()) {
@@ -115,7 +119,7 @@ public abstract class MethodBasedModule implements Module {
 	protected IllegalStateException throwIllegalReturnTypeDeclaration(Method method) {
 		return new IllegalStateException("return type of "+method.getName()+" should be declared with wildcard and upperbound (i.e. Class<? extends IScopeProvider>)");
 	}
-	
+
 	public boolean isClassBinding() {
 		return Class.class.equals(getMethod().getReturnType());
 	}
@@ -131,7 +135,7 @@ public abstract class MethodBasedModule implements Module {
 	public boolean isSingleton() {
 		return getMethod().getAnnotation(SingletonBinding.class) != null;
 	}
-	
+
 	public Object invokeMethod(Object... parameters) {
 		try {
 			getMethod().setAccessible(true);
@@ -140,5 +144,5 @@ public abstract class MethodBasedModule implements Module {
 			throw new RuntimeException(e);
 		}
 	}
-	
+
 }

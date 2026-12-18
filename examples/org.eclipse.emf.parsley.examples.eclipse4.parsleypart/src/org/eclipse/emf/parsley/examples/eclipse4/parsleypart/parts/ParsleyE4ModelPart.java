@@ -1,18 +1,17 @@
 /*******************************************************************************
- * Copyright (c) 2013 RCP Vision (http://www.rcp-vision.com) and others.
+ * Copyright (c) 2013, 2026 RCP Vision (http://www.rcp-vision.com) and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
  * 
  * Contributors:
  * Vincenzo Caselli - initial API and implementation
  * Francesco Guidieri - initial API and implementation
  *******************************************************************************/
 package org.eclipse.emf.parsley.examples.eclipse4.parsleypart.parts;
-
-import javax.annotation.PostConstruct;
-import javax.inject.Inject;
 
 import org.eclipse.e4.ui.di.Focus;
 import org.eclipse.e4.ui.model.application.MApplication;
@@ -27,6 +26,9 @@ import org.eclipse.swt.widgets.Composite;
 
 import com.google.inject.Injector;
 
+import jakarta.annotation.PostConstruct;
+import jakarta.inject.Inject;
+
 public class ParsleyE4ModelPart {
 
 	private TreeFormComposite treeFormComposite;
@@ -36,6 +38,7 @@ public class ParsleyE4ModelPart {
 
 	@PostConstruct
 	public void postConstruct(Composite parent) {
+		System.out.println("ParsleyE4ModelPart: postConstruct start");
 		// Guice injector
 		Injector injector = ParsleypartInjectorProvider.getInjector();
 		// Guice injected EMF Parsley factory for the tree detail form
@@ -59,6 +62,7 @@ public class ParsleyE4ModelPart {
 
 		// 4) fill the data
 		treeFormComposite.update(application);
+		System.out.println("ParsleyE4ModelPart: postConstruct done");
 	}
 
 	@Focus

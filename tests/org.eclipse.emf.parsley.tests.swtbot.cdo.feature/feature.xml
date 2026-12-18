@@ -2,7 +2,7 @@
 <feature
       id="org.eclipse.emf.parsley.tests.swtbot.cdo.feature"
       label="EMF Parsley CDO SWTBOT Tests Feature"
-      version="1.3.0.qualifier">
+      version="1.20.0.qualifier">
 
    <description url="http://www.example.com/description">
       EMF Parsley CDO SWTBOT Tests Feature
@@ -12,7 +12,7 @@
       %copyright
    </copyright>
 
-   <license url="http://www.eclipse.org/legal/epl-v10.html">
+   <license url="https://www.eclipse.org/legal/epl-2.0">
       %license
    </license>
 
@@ -22,29 +22,18 @@
 
    <plugin
          id="org.eclipse.emf.parsley.examples.cdo.model"
-         download-size="0"
-         install-size="0"
-         version="0.0.0"
-         unpack="false"/>
+         version="0.0.0"/>
 
    <plugin
          id="org.eclipse.emf.parsley.examples.cdo.treeform"
-         download-size="0"
-         install-size="0"
-         version="0.0.0"
-         unpack="false"/>
+         version="0.0.0"/>
 
    <plugin
          id="org.eclipse.emf.parsley.examples.views"
-         download-size="0"
-         install-size="0"
          version="0.0.0"/>
 
    <plugin
          id="org.eclipse.emf.parsley.examples.cdo.server"
-         download-size="0"
-         install-size="0"
-         version="0.0.0"
-         unpack="false"/>
+         version="0.0.0"/>
 
 </feature>

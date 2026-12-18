@@ -1,9 +1,11 @@
 /*******************************************************************************
- * Copyright (c) 2013 RCP Vision (http://www.rcp-vision.com) and others.
+ * Copyright (c) 2013, 2026 RCP Vision (http://www.rcp-vision.com) and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
  * 
  * Contributors:
  * Lorenzo Bettini - initial API and implementation
@@ -42,39 +44,38 @@ class EmfParsleyDslPluginXmlGenerator implements IGenerator {
 		if (!module.shouldGenerateExtensions) {
 			return ''''''
 		} else {
-'''
-<extension
-      point="org.eclipse.ui.views">
-   «module.partsSpecifications.parts.map[generateExtensionPoint].join("")»
-</extension>
-'''.generatePluginXml
+			'''
+			<extension
+			      point="org.eclipse.ui.views">
+			   «module.partsSpecifications.parts.map[generateExtensionPoint].join("")»
+			</extension>
+			'''.generatePluginXml
 		}
 	}
 
-	def dispatch generateExtensionPoint(PartSpecification partSpecification) {
-	}
-
-	def dispatch generateExtensionPoint(ViewSpecification viewSpecification) {
-'''
-<view
-      category="«if (viewSpecification.category === null || viewSpecification.category.empty)
-  	"org.eclipse.emf.parsley" else
-    viewSpecification.category»"
-      class="«executableExtensionFactoryQN(viewSpecification)»:«viewSpecification.type.identifier»"
-      id="«viewSpecification.id»"
-      name="«viewSpecification.viewName»"
-      restorable="true">
-</view>
-'''
+	def CharSequence generateExtensionPoint(PartSpecification partSpecification) {
+		if (partSpecification instanceof ViewSpecification) {
+			'''
+			<view
+			      category="«if (partSpecification.category.nullOrEmpty)
+			  	"org.eclipse.emf.parsley" else
+			    partSpecification.category»"
+			      class="«executableExtensionFactoryQN(partSpecification)»:«partSpecification.type.identifier»"
+			      id="«partSpecification.id»"
+			      name="«partSpecification.viewName»"
+			      restorable="true">
+			</view>
+			'''
+		}
 	}
 
 	def generatePluginXml(CharSequence contents) {
-'''
-<?xml version="1.0" encoding="UTF-8"?>
-<?eclipse version="3.4"?>
-<plugin>
-   «contents»
-</plugin>
-'''
+		'''
+		<?xml version="1.0" encoding="UTF-8"?>
+		<?eclipse version="3.4"?>
+		<plugin>
+		   «contents»
+		</plugin>
+		'''
 	}
 }

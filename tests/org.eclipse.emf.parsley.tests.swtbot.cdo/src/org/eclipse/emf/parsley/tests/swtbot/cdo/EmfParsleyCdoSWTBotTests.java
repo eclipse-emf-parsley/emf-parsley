@@ -1,9 +1,11 @@
 /*******************************************************************************
- * Copyright (c) 2013 RCP Vision (http://www.rcp-vision.com) and others.
+ * Copyright (c) 2013, 2026 RCP Vision (http://www.rcp-vision.com) and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
  * 
  * Contributors:
  * Francesco Guidieri - Initial contribution and API
@@ -23,10 +25,9 @@ import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.emf.cdo.net4j.CDONet4jSessionConfiguration;
 import org.eclipse.emf.cdo.net4j.CDONet4jUtil;
-import org.eclipse.emf.cdo.session.CDOSession;
 import org.eclipse.emf.parsley.examples.cdo.server.CDOServer;
 import org.eclipse.net4j.connector.IConnector;
-import org.eclipse.net4j.util.container.IPluginContainer;
+import org.eclipse.net4j.util.container.IManagedContainer;
 import org.eclipse.net4j.util.security.PasswordCredentialsProvider;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.TreeItem;
@@ -105,11 +106,6 @@ public class EmfParsleyCdoSWTBotTests {
 	}
 
 	@Test
-	public void testView() {
-		Assert.assertNotNull(getLibraryView(TEST_CDO_FORM_VIEW));
-	}
-
-	@Test
 	public void testExploreLibraryTree() {
 		SWTBotView botView = getLibraryView(TEST_CDO_FORM_VIEW);
 		SWTBotTreeItem libraryNode = getLibraryNode(botView);
@@ -170,7 +166,7 @@ public class EmfParsleyCdoSWTBotTests {
 	}
 
 	public static void checkCDOServer(String host, String user, String password, String port) {
-		final IConnector connector = (IConnector) IPluginContainer.INSTANCE.getElement("org.eclipse.net4j.connectors",
+		final IConnector connector = (IConnector) IManagedContainer.INSTANCE.getElement("org.eclipse.net4j.connectors",
 				"tcp", host + ":" + port);
 
 		CDONet4jSessionConfiguration config = CDONet4jUtil.createNet4jSessionConfiguration();
@@ -180,9 +176,13 @@ public class EmfParsleyCdoSWTBotTests {
 		PasswordCredentialsProvider credentialsProvider = new PasswordCredentialsProvider(user, password);
 		config.setCredentialsProvider(credentialsProvider);
 
-		connector.setOpenChannelTimeout(SWTBotPreferences.TIMEOUT);
-		CDOSession session = config.openNet4jSession();
-		session.close();
+		long channelTimeout = SWTBotPreferences.TIMEOUT + SWTBotPreferences.TIMEOUT;
+		connector.setOpenChannelTimeout(channelTimeout);
+		config.openNet4jSession();
+		// better not to close the session:
+		// On GitHub Actions this seems to cause:
+		// org.eclipse.net4j.channel.ChannelException: org.eclipse.net4j.util.concurrent.TimeoutRuntimeException: Channel registration timeout after 20000 milliseconds
+		//		session.close();
 	}
 
 	private void assertLibraryViewDirty(final String id, final boolean expectedDirty) {

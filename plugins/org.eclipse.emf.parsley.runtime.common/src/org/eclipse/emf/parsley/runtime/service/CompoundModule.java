@@ -1,12 +1,14 @@
 package org.eclipse.emf.parsley.runtime.service;
 
 /*******************************************************************************
- * Copyright (c) 2009, 2013 itemis AG (http://www.itemis.eu) and others.
+ * Copyright (c) 2009, 2013, 2026 itemis AG (http://www.itemis.eu) and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
- * 
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ *
  * Contributors:
  * @author Sebastian Zarnekow - Initial contribution and API
  *******************************************************************************/
@@ -24,14 +26,14 @@ import com.google.inject.Module;
  */
 public class CompoundModule implements Module {
 
-	private static Logger LOGGER = Logger.getLogger(CompoundModule.class);
-	
+	private static final Logger LOGGER = Logger.getLogger(CompoundModule.class);
+
 	private List<Module> modules;
 
 	public CompoundModule() {
 		modules = Lists.newArrayList();
 	}
-	
+
 	@Override
 	public void configure(Binder binder) {
 		for (Module module : modules) {
@@ -46,11 +48,11 @@ public class CompoundModule implements Module {
 	public void add(Module module) {
 		modules.add(module);
 	}
-	
+
 	public void remove(Module module) {
 		modules.remove(module);
 	}
-	
+
 	public List<Module> getModules() {
 		return modules;
 	}

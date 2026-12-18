@@ -1,9 +1,11 @@
 /*******************************************************************************
- * Copyright (c) 2013 RCP Vision (http://www.rcp-vision.com) and others.
+ * Copyright (c) 2013, 2026 RCP Vision (http://www.rcp-vision.com) and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
  * 
  * Contributors:
  * Lorenzo Bettini - Initial contribution and API
@@ -93,20 +95,22 @@ public class EmfParsleyOnSelectionViewTests extends EmfParsleySWTBotAbstractTest
 	public void testOnSelectionLibraryBooksTableView() throws Exception {
 		final SWTBotView view = openTestView(LIBRARY_BOOKS_TABLE_VIEW);
 		// the table should already show the column headers
-		getTableHeader(AUTHOR_COLUMN_HEADER);
+		getViewTableHeader(view, AUTHOR_COLUMN_HEADER);
 
 		final SWTBotTreeItem resourceNode = openEditorAndGetTreeRoot();
 		SWTBotTreeItem libraryNode = getLibraryNode(resourceNode);
 
-		// select the library
+		// select the library in the tree
 		libraryNode.select();
-		// the table shows the books, select a table row
-		bot.table().select(0);
+		// the table should show its books,
+		// thus, we should be able to select a table row, because the table should not be empty
+		bot.table().select(0); // select the first row
 
-		// select the resource
+		// select the resource (root) in the tree
 		resourceNode.select();
-		// the table shows the books, select a table row
-		bot.table().select(0);
+		// the table should show all the contents in the resource,
+		// thus, we should be able to select a table row, because the table should not be empty
+		bot.table().select(0); // select the first row
 
 		// test the context menu
 		createNewSiblingAndAssertTableSize(bot.table(), 2, "Book");
@@ -123,7 +127,7 @@ public class EmfParsleyOnSelectionViewTests extends EmfParsleySWTBotAbstractTest
 	public void testOnSelectionLibraryBooksTableViewWithCustomContentProvider() throws Exception {
 		final SWTBotView view = openTestView(LIBRARY_BOOKS_TABLE_VIEW_CUSTOM_PROVIDER);
 		// the table should already show the column headers
-		getTableHeader(AUTHOR_COLUMN_HEADER);
+		getViewTableHeader(view, AUTHOR_COLUMN_HEADER);
 
 		final SWTBotTreeItem resourceNode = openEditorAndGetTreeRoot();
 		SWTBotTreeItem libraryNode = getLibraryNode(resourceNode);
@@ -151,7 +155,7 @@ public class EmfParsleyOnSelectionViewTests extends EmfParsleySWTBotAbstractTest
 	public void testOnSelectionLibraryBooksTableFormView() throws Exception {
 		final SWTBotView view = openTestView(LIBRARY_BOOKS_TABLE_FORM_VIEW);
 		// the table should already show the column headers
-		getTableHeader(AUTHOR_COLUMN_HEADER);
+		getViewTableHeader(view, AUTHOR_COLUMN_HEADER);
 
 		final SWTBotTreeItem resourceNode = openEditorAndGetTreeRoot();
 		SWTBotTreeItem libraryNode = getLibraryNode(resourceNode);
@@ -184,7 +188,7 @@ public class EmfParsleyOnSelectionViewTests extends EmfParsleySWTBotAbstractTest
 	public void testOnSelectionLibraryBooksTableFormViewWithCustomContentProvider() throws Exception {
 		final SWTBotView view = openTestView(LIBRARY_BOOKS_TABLE_FORM_VIEW_CUSTOM_PROVIDER);
 		// the table should already show the column headers
-		getTableHeader(AUTHOR_COLUMN_HEADER);
+		getViewTableHeader(view, AUTHOR_COLUMN_HEADER);
 
 		final SWTBotTreeItem resourceNode = openEditorAndGetTreeRoot();
 		SWTBotTreeItem libraryNode = getLibraryNode(resourceNode);

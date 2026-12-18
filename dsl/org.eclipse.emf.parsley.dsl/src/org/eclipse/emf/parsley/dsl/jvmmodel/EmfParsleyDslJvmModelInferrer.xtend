@@ -1,9 +1,11 @@
 /*******************************************************************************
- * Copyright (c) 2013 RCP Vision (http://www.rcp-vision.com) and others.
+ * Copyright (c) 2013, 2026 RCP Vision (http://www.rcp-vision.com) and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
  * 
  * Contributors:
  * Lorenzo Bettini - initial API and implementation
@@ -89,7 +91,8 @@ import org.eclipse.xtext.xbase.jvmmodel.AbstractModelInferrer
 import org.eclipse.xtext.xbase.jvmmodel.IJvmDeclaredTypeAcceptor
 import org.eclipse.xtext.xbase.jvmmodel.JvmTypesBuilder
 
-import static extension org.eclipse.emf.parsley.generator.common.EmfParsleyProjectFilesGeneratorUtil.*
+import static extension org.eclipse.emf.parsley.dsl.jvmmodel.EmfParsleyDslNaming.*
+import org.eclipse.emf.parsley.dsl.util.EmfParsleyDslGuiceModuleHelper
 
 /**
  * <p>Infers a JVM model from the source model.</p> 
@@ -113,6 +116,8 @@ class EmfParsleyDslJvmModelInferrer extends AbstractModelInferrer {
 	@Inject extension EmfParsleyDslGeneratorUtils
 
 	@Inject extension EmfParsleyDslTypeSystem
+
+	@Inject extension EmfParsleyDslGuiceModuleHelper
 
 	/**
 	 * The dispatch method {@code infer} is called for each instance of the
@@ -170,7 +175,9 @@ class EmfParsleyDslJvmModelInferrer extends AbstractModelInferrer {
 				// bug https://bugs.eclipse.org/bugs/show_bug.cgi?id=474140 
 				val extendsClause = element.extendsClause
 				if (extendsClause !== null && 
-					!(element.isConformant(EmfParsleyGuiceModule, extendsClause.superType))) {
+					!(element.isConformant(EmfParsleyGuiceModule, extendsClause.superType)) &&
+					// bug https://bugs.eclipse.org/bugs/show_bug.cgi?id=519645
+					!(element.containsConstructorAcceptingPluginParameter(extendsClause.superType))) {
 					body = '''// not used'''
 				} else {
 					body = '''super(plugin);'''

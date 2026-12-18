@@ -1,10 +1,12 @@
 /*******************************************************************************
- * Copyright (c) 2013 RCP Vision (http://www.rcp-vision.com) and others.
+ * Copyright (c) 2013, 2026 RCP Vision (http://www.rcp-vision.com) and others.
  * All rights reserved. This program and the accompanying materials
- * are made available under the terms of the Eclipse Public License v1.0
- * which accompanies this distribution, and is available at
- * http://www.eclipse.org/legal/epl-v10.html
- * 
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ *
  * Contributors:
  * Lorenzo Bettini - initial API and implementation
  *******************************************************************************/
@@ -29,13 +31,13 @@ import com.google.inject.name.Named;
 /**
  * Default implementation for {@link ILabelProvider} that uses polymorphic dispatch to invoke methods at runtime,
  * it also implements {@link IFontProvider} and {@link IColorProvider}.
- * 
- * You can define {@link #text(Object)} and {@link #image(Object)} methods specifying the input type. 
+ *
+ * You can define {@link #text(Object)} and {@link #image(Object)} methods specifying the input type.
  * The framework will select the correct implementation depending on the runtime type of the argument.
- * 
+ *
  * The same holds for {@link #font(Object)}, {@link #foreground(Object)} and {@link #background(Object)}.
- * 
- * @author Lorenzo Bettini - Initial contribution and API 
+ *
+ * @author Lorenzo Bettini - Initial contribution and API
  * @author Francesco Guidieri - Javadocs :-)
  */
 public class ViewerLabelProvider implements ILabelProvider, IFontProvider, IColorProvider {
@@ -55,23 +57,23 @@ public class ViewerLabelProvider implements ILabelProvider, IFontProvider, IColo
 	@Named(EmfParsleyConstants.ITERABLE_STRING_MAX_LENGTH)
 	private int iterableStringMaxLength;
 
-	private PolymorphicDispatcher<String> textDispatcher = PolymorphicDispatcher
+	private final PolymorphicDispatcher<String> textDispatcher = PolymorphicDispatcher
 			.createForSingleTarget("text", 1, 1, this);
 
-	private PolymorphicDispatcher<Object> imageDispatcher = PolymorphicDispatcher
+	private final PolymorphicDispatcher<Object> imageDispatcher = PolymorphicDispatcher
 			.createForSingleTarget("image", 1, 1, this);
 
-	private PolymorphicDispatcher<Font> fontDispatcher = PolymorphicDispatcher
+	private final PolymorphicDispatcher<Font> fontDispatcher = PolymorphicDispatcher
 			.createForSingleTarget("font", 1, 1, this);
 
-	private PolymorphicDispatcher<Color> foregroundDispatcher = PolymorphicDispatcher
+	private final PolymorphicDispatcher<Color> foregroundDispatcher = PolymorphicDispatcher
 			.createForSingleTarget("foreground", 1, 1, this);
 
-	private PolymorphicDispatcher<Color> backgroundDispatcher = PolymorphicDispatcher
+	private final PolymorphicDispatcher<Color> backgroundDispatcher = PolymorphicDispatcher
 			.createForSingleTarget("background", 1, 1, this);
 
 	protected ILabelProvider delegateLabelProvider;
-	
+
 	@Inject
 	public ViewerLabelProvider(AdapterFactoryLabelProvider delegate) {
 		delegateLabelProvider = delegate;
@@ -141,7 +143,10 @@ public class ViewerLabelProvider implements ILabelProvider, IFontProvider, IColo
 	}
 
 	/**
-	 * This method will be linked at runtime, belonging to the real input type at runtime.
+	 * This method will be linked at runtime, belonging to the real input type at
+	 * runtime.
+	 *
+	 * @param element the element for which we return the text
 	 * @return the text representation of the input parameter
 	 */
 	public String text(Object element) {
@@ -149,7 +154,10 @@ public class ViewerLabelProvider implements ILabelProvider, IFontProvider, IColo
 	}
 
 	/**
-	 * This method will be linked at runtime, belonging to the real input type at runtime.
+	 * This method will be linked at runtime, belonging to the real input type at
+	 * runtime.
+	 *
+	 * @param element the element for which we return the image
 	 * @return the image that represents the input
 	 */
 	public Object image(Object element) {
@@ -205,6 +213,8 @@ public class ViewerLabelProvider implements ILabelProvider, IFontProvider, IColo
 
 	/**
 	 * This method will be linked at runtime, belonging to the real input type at runtime.
+	 *
+	 * @param element the element for which we return the font
 	 * @return the font that represents the input
 	 */
 	public Font font(Object element) {
@@ -221,6 +231,8 @@ public class ViewerLabelProvider implements ILabelProvider, IFontProvider, IColo
 
 	/**
 	 * This method will be linked at runtime, belonging to the real input type at runtime.
+	 *
+	 * @param element the element for which we return the foreground
 	 * @return the foreground color
 	 */
 	public Color foreground(Object element) {
@@ -237,6 +249,8 @@ public class ViewerLabelProvider implements ILabelProvider, IFontProvider, IColo
 
 	/**
 	 * This method will be linked at runtime, belonging to the real input type at runtime.
+	 *
+	 * @param element the element for which we return the background
 	 * @return the background color
 	 */
 	public Color background(Object element) {

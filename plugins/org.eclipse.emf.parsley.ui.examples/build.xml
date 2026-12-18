@@ -23,7 +23,7 @@
 		<sequential>
 			<delete file="@{target}/@{name}.zip" />
 			<zip destfile="@{target}/@{name}.zip" basedir="@{source}/@{name}" 
-				excludes="bin,bin/**,xtend-gen,xtend-gen/**,**/*._trace,**/*.smap,.antlr-generator*.jar,target,target/**,nodist,nodist/**,old,old/**,**/hs_*.log,**/*_Internal.launch" />
+				excludes="template-tp,template-tp/**,pom.xml,bin,bin/**,emfparsley-gen/**/*.java,emfparsley-gen/**/*.xml_emfparsley_gen,xtend-gen,xtend-gen/**,**/*._trace,**/*.smap,.antlr-generator*.jar,target,target/**,nodist,nodist/**,old,old/**,**/hs_*.log,**/*_Internal.launch" />
 		</sequential>
 	</macrodef>
 	
@@ -35,10 +35,6 @@
 	<target name="zip_all_examples">
 		<zip_example name="org.eclipse.emf.parsley.examples.mail.rcp" />
 		<zip_example name="org.eclipse.emf.parsley.examples.mail.model" />
-		<zip_example name="org.eclipse.emf.parsley.examples.mail.accountsview" />
-		<zip_example name="org.eclipse.emf.parsley.examples.mail.mailsview" />
-		<zip_example name="org.eclipse.emf.parsley.examples.mail.messageview" />
-		<zip_example name="org.eclipse.emf.parsley.examples.mail.product.feature" />
 		<zip_example name="org.eclipse.emf.parsley.examples.firstexample" />
 		<zip_example name="org.eclipse.emf.parsley.examples.eclipse4" />
 		<zip_example name="org.eclipse.emf.parsley.examples.eclipse4.parsleypart" />
