@@ -1,21 +1,237 @@
-# Development Eclipse EMF Parsley
+# Developing Eclipse EMF Parsley
 
-Build and target-platform resolution require JDK 25. EMF Parsley bundles remain
-compiled with a Java 21 source and target level.
+## Build prerequisites
+
+Use JDK 25 for Maven and target-platform resolution. The bundles use Java 21
+source and target levels. Check the JDK in your shell with `java -version` and
+the JDK Maven actually uses with `./mvnw -version`.
+
+Run the commands in this guide from the repository root. Pass
+`-f releng/org.eclipse.emf.parsley.parent/pom.xml` to start from the parent
+reactor. The Maven Wrapper pins Maven 3.9.12. On Windows, use `mvnw.cmd`.
+The command examples use POSIX shell syntax.
+The first build may need network access for the wrapper distribution, Maven
+dependencies, and Eclipse p2 repositories.
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| [plugins/](plugins/) | Runtime and UI bundles, shared code, and RAP variants |
+| [dsl/](dsl/) | Xtext grammar, generators, Eclipse tooling, and DSL tests |
+| [tests/](tests/) | Runtime, CDO, and SWTBot tests, test models, and coverage aggregation |
+| [examples/](examples/), [features/](features/), [doc/](doc/) | Examples, Eclipse features, and documentation |
+| [releng/org.eclipse.emf.parsley.parent/](releng/org.eclipse.emf.parsley.parent/) | Maven/Tycho reactor and build profiles |
+| [devtools/org.eclipse.emf.parsley.targetplatform/](devtools/org.eclipse.emf.parsley.targetplatform/) | Eclipse target definitions |
+
+Follow the surrounding Java and Xtend style and the existing JUnit 4
+conventions. Edit the Java, Xtend, grammar, or model sources and regenerate
+derived files in directories such as `xtend-gen/`, `src-gen/`, and
+`emfparsley-gen/`. Review generated changes before including them in a patch.
+
+## Focused builds and tests
+
+For routine development, choose the test module that covers your change and
+run it with its dependencies in the parent reactor.
+
+```sh
+./mvnw -f releng/org.eclipse.emf.parsley.parent/pom.xml \
+  -Prcp-build clean verify -pl :org.eclipse.emf.parsley.tests -am \
+  -Djgit.dirtyWorkingTree=ignore -Dtycho.localArtifacts=ignore
+```
+
+`-pl :artifactId` selects a project and `-am` builds the projects it depends on
+in the reactor. Use `verify` to include Tycho integration-test executions.
+`-Djgit.dirtyWorkingTree=ignore` allows local edits when Tycho computes
+qualifiers. `-Dtycho.localArtifacts=ignore` keeps previously installed Tycho
+artifacts out of target-platform resolution.
+
+| Area | Module selector |
+| --- | --- |
+| Runtime, providers, viewers, widgets, and databinding | `:org.eclipse.emf.parsley.tests` |
+| DSL parsing, validation, scoping, and generation | `:org.eclipse.emf.parsley.dsl.tests` |
+| DSL Eclipse UI and builders | `:org.eclipse.emf.parsley.dsl.ui.tests` |
+| CDO integration | `:org.eclipse.emf.parsley.cdo.tests` |
+| SWTBot workbench integration | `:org.eclipse.emf.parsley.tests.swtbot` |
+| SWTBot examples, e4, and CDO | `:org.eclipse.emf.parsley.tests.swtbot.examples`, `:org.eclipse.emf.parsley.tests.swtbot.e4`, `:org.eclipse.emf.parsley.tests.swtbot.cdo` |
+
+Separate multiple selectors with commas. The `org.eclipse.emf.parsley.tests.views`
+bundle supplies test views to other modules.
+
+### Run a single test class or method
+
+The runtime test module uses Maven Surefire. Use `-Dtest=ClassName` for one
+class. Add `#methodName` and quote the selector for one method.
+
+```sh
+./mvnw -f releng/org.eclipse.emf.parsley.parent/pom.xml \
+  -Prcp-build verify -pl :org.eclipse.emf.parsley.tests -am \
+  -Dtest=TextUndoRedoTest -Dsurefire.failIfNoSpecifiedTests=false \
+  -Djgit.dirtyWorkingTree=ignore -Dtycho.localArtifacts=ignore
+
+./mvnw -f releng/org.eclipse.emf.parsley.parent/pom.xml \
+  -Prcp-build verify -pl :org.eclipse.emf.parsley.tests -am \
+  '-Dtest=TextUndoRedoTest#testUndo' -Dsurefire.failIfNoSpecifiedTests=false \
+  -Djgit.dirtyWorkingTree=ignore -Dtycho.localArtifacts=ignore
+```
+
+`-Dsurefire.failIfNoSpecifiedTests=false` lets Maven Surefire executions in
+other reactor modules continue when the selector matches no tests. Check the
+selected module's `target/surefire-reports/` for the expected class or method,
+since a typo can also produce zero matches.
+
+The DSL, CDO, and SWTBot test bundles use Tycho Surefire. In Tycho 5.0.4,
+`-Dtest=ClassName` matches a test source file, so use a class selector here.
+Tycho also accepts `-DtestClass=fully.qualified.ClassName` when `-Dtest` is
+omitted.
+
+```sh
+./mvnw -f releng/org.eclipse.emf.parsley.parent/pom.xml \
+  -Prcp-build verify -pl :org.eclipse.emf.parsley.dsl.tests -am \
+  -Dtest=EmfParsleyDslParsingTest -Dsurefire.failIfNoSpecifiedTests=false \
+  -Djgit.dirtyWorkingTree=ignore -Dtycho.localArtifacts=ignore
+```
+
+The parent sets Tycho's `failIfNoTests` to `false`. Check the reports for
+the selected class here as well. For SWTBot, `-Dtest` overrides Tycho's include
+and exclude patterns, so check which executions ran the selected class when
+the module defines separate test executions.
+
+### Incremental builds
+
+Use `clean verify` for a fresh checkout or clean regeneration. The Maven
+launches under `dsl/*tests/` and
+[the SWTBot test module](tests/org.eclipse.emf.parsley.tests.swtbot/launches/)
+also show an incremental workflow using `verify` and these optional flags.
+
+| Flag | Effect |
+| --- | --- |
+| `-DskipXtend=true` | Reuse generated Java from Xtend |
+| `-Dmwe2.skip=true` | Reuse generated Xtext language infrastructure |
+| `-Dxtext.generator.skip=true` | Reuse generated code from Parsley DSL inputs in the SWTBot reactor |
+
+Use each shortcut only when its generated files already exist and the inputs
+are unchanged. Keep the corresponding generators enabled after changes to
+Xtend, grammar, MWE2, or Parsley DSL sources. The `clean` phase removes
+`xtend-gen/` contents, so leave Xtend generation enabled for clean builds.
+
+## Running SWT and SWTBot tests
+
+Many tests create SWT widgets, including tests in the plain JUnit runtime
+module. They need a graphical display and the native SWT libraries. On
+headless Linux, ordinary SWT tests can use Xvfb with GTK installed. SWT
+still needs a display when `-Djava.awt.headless=true` is set.
+
+```sh
+env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE GDK_BACKEND=x11 \
+  xvfb-run -a -s '-screen 0 1920x1080x24' \
+  ./mvnw -f releng/org.eclipse.emf.parsley.parent/pom.xml \
+    -Prcp-build verify -pl :org.eclipse.emf.parsley.tests -am \
+    -Djgit.dirtyWorkingTree=ignore -Dtycho.localArtifacts=ignore
+```
+
+### SWTBot on a desktop
+
+SWTBot uses the Eclipse workbench and needs a graphical session with working
+window focus and activation. Run from a desktop terminal and leave the mouse
+and keyboard free while the suite runs. Avoid a bare `xvfb-run` for SWTBot.
+The [Linux CI workflow](.github/workflows/maven.yml) starts Metacity alongside
+Xvfb for the full RCP build.
+
+```sh
+./mvnw -f releng/org.eclipse.emf.parsley.parent/pom.xml \
+  -Prcp-build verify -pl :org.eclipse.emf.parsley.tests.swtbot -am \
+  -Djgit.dirtyWorkingTree=ignore -Dtycho.localArtifacts=ignore
+```
+
+Select the examples, e4, or CDO modules from the table for those suites.
+For a focused run that can omit the PDE editor and wizard tests in the main
+SWTBot module, add `-Dswtbot.pde.tests.skip=true`, as in the repository's
+**no PDE tests** launch. Leave it off when verifying those tests or running
+the complete module.
+
+### SWTBot in a Xephyr window on Linux
+
+With Xephyr installed, start a nested X server from a terminal in your desktop
+session. Use a free display number and keep that terminal open.
+
+```sh
+Xephyr :50 -screen 1600x1000 -nolisten tcp
+```
+
+In a second terminal at the repository root, run Maven on that display.
+
+```sh
+env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE DISPLAY=:50 GDK_BACKEND=x11 \
+  ./mvnw -f releng/org.eclipse.emf.parsley.parent/pom.xml \
+    -Prcp-build verify -pl :org.eclipse.emf.parsley.tests.swtbot -am \
+    -Djgit.dirtyWorkingTree=ignore -Dtycho.localArtifacts=ignore
+```
+
+If workbench windows have focus or activation problems, start a window manager
+such as Openbox on the nested display before running Maven. When the run
+finishes, press Ctrl+C in the first terminal to stop Xephyr.
+
+### Inspect test results
+
+Check the Maven reactor summary and test counts. In the affected modules,
+look for JUnit reports under `target/surefire-reports/` and Tycho logs under
+`target/`, including the workbench log at `target/work/data/.metadata/.log`
+when present. SWTBot failure screenshots are stored in the test module's
+`screenshots/` directory. Check for failures that passed on retry when
+investigating intermittent SWTBot tests.
+
+## Full builds and profiles
+
+Run the relevant full build for changes to shared build configuration, target
+platforms, features, or update-site packaging. The RCP build includes SWTBot,
+so use a display setup described above.
+
+```sh
+# RCP bundles, DSL, tests, features, and update site
+./mvnw -f releng/org.eclipse.emf.parsley.parent/pom.xml -Prcp-build clean verify
+
+# RAP bundles and update site
+./mvnw -f releng/org.eclipse.emf.parsley.parent/pom.xml -Prap-build clean verify
+
+# RAP examples against the update site just built
+./mvnw -f releng/org.eclipse.emf.parsley.parent/pom.xml -Prap-examples clean verify
+
+# Maven-consumable artifacts and Maven examples
+./mvnw -f releng/org.eclipse.emf.parsley.parent/pom.xml -Pmaven clean verify
+```
+
+Run `rap-examples` after a successful `rap-build` in the same checkout so it
+can use the generated target definition. Select `rcp-build` explicitly when
+combining it with other profiles, since another profile can disable the
+default activation. Use `-Prcp-build,jacoco` for the CI-style RCP coverage
+build. The aggregate report is under
+`tests/org.eclipse.emf.parsley.tests.coverage/target/site/jacoco-aggregate/`.
 
 ## Update to a new Eclipse release
 
-* Update the Oomph file `org.eclipse.emf.parsley.oomph/EMFParsley.setup`: add another target platform node (copying the latest existing one) for the current Eclipse release, in "Modular Target" both for "RCP" and "RAP".
-    * For RCP, use the Eclipse staging repository and update the Orbit update site for the current release.
-    * For RAP, retain the compatible Eclipse release repository and add the staging repository for Xtext and MWE2.
-    * Change the default value of `eclipse.target.platform` to the new target platform
-* Run the Oomph workflow (when run from Eclipse already Oomphed, change the Target Plarform to the latest one).
+1. In [EMFParsley.setup](devtools/org.eclipse.emf.parsley.oomph/EMFParsley.setup),
+   copy the latest target platform node for the new release under both the
+   RCP and RAP sections of **Modular Target**.
+   - For RCP, use the Eclipse staging repository and update the Orbit update
+     site for the release.
+   - For RAP, retain the compatible Eclipse release repository and add the
+     staging repository for Xtext and MWE2.
+2. Set the default value of `eclipse.target.platform` to the new target
+   platform.
+3. Run the Oomph workflow. In an Eclipse installation already set up by
+   Oomph, select the new target platform when rerunning the workflow.
 
 ## Update to a new Xtext release
 
-* Update the Oomph file `org.eclipse.emf.parsley.oomph/EMFParsley.setup`: use the Eclipse staging repository for Xtext and MWE2 and change the Xtext version range in "master / P2 Directory / Xtext Releases".
-* Update the Xtext version in `/org.eclipse.emf.parsley.workspace/feature.xml`.
-* Update the Xtext version in  `/org.eclipse.emf.parsley.dsl.feature/feature.xml`.
-* Update the `.target` files to use the Eclipse staging repository for Xtext and MWE2.
-* Update the properties for Xtext and MWE2 in the parent POM.
-* Run the Oomph workflow.
+1. In [EMFParsley.setup](devtools/org.eclipse.emf.parsley.oomph/EMFParsley.setup),
+   use the Eclipse staging repository for Xtext and MWE2. Update the Xtext
+   version range under **master / P2 Directory / Xtext Releases**.
+2. Update the Xtext version in the
+   [workspace feature](devtools/org.eclipse.emf.parsley.workspace/feature.xml)
+   and the [DSL feature](features/org.eclipse.emf.parsley.dsl.feature/feature.xml).
+3. Update the [target definitions](devtools/org.eclipse.emf.parsley.targetplatform/)
+   to use the Eclipse staging repository for Xtext and MWE2.
+4. Update the Xtext and MWE2 properties in the
+   [parent POM](releng/org.eclipse.emf.parsley.parent/pom.xml).
+5. Run the Oomph workflow.
