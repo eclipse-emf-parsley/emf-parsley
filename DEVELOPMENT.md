@@ -134,7 +134,7 @@ env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE GDK_BACKEND=x11 \
 
 SWTBot uses the Eclipse workbench and needs a graphical session with working
 window focus and activation. Run from a desktop terminal and leave the mouse
-and keyboard free while the suite runs. On Linux, use the Xvfb and Metacity
+and keyboard free while the suite runs. On Linux, use the Xvfb and Openbox
 setup below when you need an unattended run, or Xephyr when you want to watch
 the workbench in a separate window.
 
@@ -152,15 +152,14 @@ the complete module.
 
 ### SWTBot without desktop windows on Linux
 
-The [Linux CI workflow](.github/workflows/maven.yml) runs the full RCP build
-on Xvfb with Metacity. The command below uses the same display and window
-manager combination for the focused SWTBot module. It needs Xvfb, Metacity,
+The command below runs the focused SWTBot module on Xvfb with Openbox,
+as in Edelta's local setup. It needs Xvfb, Openbox,
 `xauth`, `mcookie`, `xdpyinfo`, `xprop`, and `dbus-run-session`, in addition
 to the native SWT libraries. On Debian or Ubuntu, the package names for the
-display server and window manager are `xvfb` and `metacity`.
+display server and window manager are `xvfb` and `openbox`.
 
 Run this from the repository root. Set `DISPLAY` to a free display number.
-The script waits for both Xvfb and Metacity before starting Maven and cleans
+The script waits for both Xvfb and Openbox before starting Maven and cleans
 up their processes when Maven exits.
 
 ```sh
@@ -202,7 +201,7 @@ for attempt in {1..40}; do
   sleep 0.25
 done
 
-metacity --sm-disable &
+openbox &
 wm_pid=$!
 for attempt in {1..40}; do
   if xprop -root _NET_SUPPORTING_WM_CHECK | grep -q 'window id'; then
@@ -212,7 +211,7 @@ for attempt in {1..40}; do
     exit
   fi
   if ! kill -0 "$wm_pid" 2>/dev/null || [ "$attempt" -eq 40 ]; then
-    echo "Metacity did not become ready on $DISPLAY." >&2
+    echo "Openbox did not become ready on $DISPLAY." >&2
     exit 1
   fi
   sleep 0.25
@@ -220,9 +219,14 @@ done
 BASH
 ```
 
-To run the same RCP reactor and JaCoCo profile as Linux CI, replace
-`-Prcp-build verify -pl :org.eclipse.emf.parsley.tests.swtbot -am` with
-`-Prcp-build,jacoco clean verify` in the Maven command.
+### Reproduce the Linux CI setup locally
+
+The [Linux CI workflow](.github/workflows/maven.yml) uses Xvfb with Metacity.
+To reproduce that setup, install Metacity and replace `openbox &` in the
+script with `metacity --sm-disable --replace &`. Use
+`-Prcp-build,jacoco clean verify` in place of
+`-Prcp-build verify -pl :org.eclipse.emf.parsley.tests.swtbot -am` to run the
+full RCP reactor with JaCoCo.
 
 ### Watch SWTBot in a Xephyr window on Linux
 
@@ -243,18 +247,18 @@ env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE DISPLAY=:50 GDK_BACKEND=x11 \
     -Djgit.dirtyWorkingTree=ignore -Dtycho.localArtifacts=ignore
 ```
 
-If workbench windows have focus or activation problems, start Metacity on the
+If workbench windows have focus or activation problems, start Openbox on the
 nested display. In a separate terminal, run the following and leave it running
 during the test.
 
 ```sh
 env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE DISPLAY=:50 GDK_BACKEND=x11 \
-  dbus-run-session -- metacity --sm-disable
+  dbus-run-session -- openbox
 ```
 
 Before retrying Maven, run `xprop -display :50 -root _NET_SUPPORTING_WM_CHECK`
 and check that it reports a window ID. When the run finishes, press Ctrl+C in
-the Metacity terminal if you started it, then in the Xephyr terminal.
+the Openbox terminal if you started it, then in the Xephyr terminal.
 
 ### Diagnose SWTBot failures
 
