@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2015, 2026 RCP Vision (http://www.rcp-vision.com) and others.
+ * Copyright (c) 2015, 2026 Lorenzo Bettini and others.
  * All rights reserved. This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
  * which is available at
@@ -65,6 +65,8 @@ import com.google.inject.Injector;
  * can be shared between views in order to ensure that objects of the same type
  * are presented in the same way everywhere.
  * <p>
+ * 
+ * @author Lorenzo Bettini - initial API and implementation
  */
 
 @SuppressWarnings("restriction")
