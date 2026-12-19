@@ -28,7 +28,6 @@ import org.eclipse.ui.part.MultiPageEditorPart;
 import org.eclipse.ui.part.PageBookView;
 import org.junit.Before;
 import org.junit.Test;
-import org.junit.runner.JUnitCore;
 
 /**
  * Exercises real contributed editors and views and their scoped cleanup.
@@ -83,7 +82,7 @@ public class WorkbenchPartsHarnessTest extends AbstractWorkbenchTest {
 		FailingSetupFixture.existingFile = existingFile;
 		FailingSetupFixture.editedFile = editedFile;
 		try {
-			var result = JUnitCore.runClasses(FailingSetupFixture.class);
+			var result = FixtureRunner.run(FailingSetupFixture.class);
 			assertEquals(result.getFailures().toString(), 1, result.getFailureCount());
 			var failure = result.getFailures().getFirst().getException();
 			assertTrue(failure.toString(), failure instanceof AssertionError);
@@ -147,7 +146,7 @@ public class WorkbenchPartsHarnessTest extends AbstractWorkbenchTest {
 			}
 		}
 
-		@Test
+		@FixtureRunner.Body
 		public void testBodyIsSkipped() {
 			fail("test body ran after failed setup");
 		}

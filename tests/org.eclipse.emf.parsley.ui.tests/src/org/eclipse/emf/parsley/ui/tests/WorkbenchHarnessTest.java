@@ -24,8 +24,8 @@ import org.eclipse.ui.PartInitException;
 import org.eclipse.ui.PlatformUI;
 import org.junit.Before;
 import org.junit.Test;
-import org.junit.runner.JUnitCore;
 import org.junit.runner.Result;
+import org.junit.runners.model.InitializationError;
 
 /**
  * Exercises the harness in a running Eclipse workbench.
@@ -95,7 +95,7 @@ public class WorkbenchHarnessTest extends AbstractWorkbenchTest {
 	}
 
 	@Test
-	public void cleansUpFailedSetupAndPreservesExistingView() throws PartInitException {
+	public void cleansUpFailedSetupAndPreservesExistingView() throws PartInitException, InitializationError {
 		assertDeliberateSetupFailure();
 		assertNull(findView(HarnessTestView.ID));
 
@@ -105,8 +105,8 @@ public class WorkbenchHarnessTest extends AbstractWorkbenchTest {
 		assertSame(Display.getCurrent(), getDisplay());
 	}
 
-	private void assertDeliberateSetupFailure() {
-		Result result = JUnitCore.runClasses(FailingSetupFixture.class);
+	private void assertDeliberateSetupFailure() throws InitializationError {
+		Result result = FixtureRunner.run(FailingSetupFixture.class);
 		assertEquals(result.getFailures().toString(), 1, result.getFailureCount());
 		Throwable failure = result.getFailures().getFirst().getException();
 		assertTrue(failure instanceof AssertionError);
@@ -126,7 +126,7 @@ public class WorkbenchHarnessTest extends AbstractWorkbenchTest {
 			fail("deliberate setup failure");
 		}
 
-		@Test
+		@FixtureRunner.Body
 		public void testBodyIsSkipped() {
 			fail("test body ran after failed setup");
 		}

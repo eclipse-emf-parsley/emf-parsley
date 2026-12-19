@@ -70,11 +70,13 @@ Run the new suite in a graphical session with JDK 25.
 ```
 
 Use `-Dui.tests.skip=true` to skip this suite independently. In Eclipse,
-import the harness and test projects with the repository's `simrel` target active
-and run **Workbench Harness Tests** as a JUnit Plug-in Test. This launch
-runs the three generic harness test classes on the workbench UI thread and
-clears its dedicated test workspace. **WorkbenchHarnessTest** remains
-available as a focused launch for the original workbench smoke tests.
+import the harness and test projects with the repository's `simrel` target
+active. Right-click the `org.eclipse.emf.parsley.ui.tests` project and
+choose **Run As > JUnit Plug-in Test**. The project launch runs tests on
+the workbench UI thread in a dedicated test workspace. The cleanup fixtures
+use a separate method annotation, so Eclipse discovers only their enclosing
+tests. Those tests run the fixtures explicitly and check the deliberate
+failures and subsequent cleanup.
 
 `AbstractWorkbenchTest` owns the projects it creates or imports and closes
 the editors and views it opens before deleting those projects. Use
