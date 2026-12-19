@@ -37,6 +37,7 @@ import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.FileLocator;
 import org.eclipse.core.runtime.ICoreRunnable;
 import org.eclipse.core.runtime.IPath;
+import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.Status;
 import org.osgi.framework.Bundle;
 import org.xml.sax.SAXException;
@@ -282,17 +283,7 @@ public final class WorkspaceTestUtils {
 			}
 			List<IResource> created = new ArrayList<>();
 			try {
-				for (int i = 1; i < path.segmentCount(); i++) {
-					IFolder folder = project.getFolder(path.uptoSegment(i));
-					if (folder.isLinked() || folder.isVirtual() || Files.isSymbolicLink(localPath(folder))) {
-						throw failure("Unsupported destination folder: " + folder.getFullPath(), null);
-					}
-					if (!folder.exists()) {
-						requireAbsent(folder);
-						created.add(folder);
-						folder.create(false, true, monitor);
-					}
-				}
+				createParentFolders(project, path, created, monitor);
 				requireAbsent(file);
 				created.add(file);
 				file.create(new ByteArrayInputStream(contents), false, monitor);
@@ -300,21 +291,40 @@ public final class WorkspaceTestUtils {
 					file.setCharset(charset, monitor);
 				}
 			} catch (CoreException | RuntimeException e) {
-				for (IResource resource : created.reversed()) {
-					try {
-						if (resource.exists()) {
-							resource.delete(true, monitor);
-						} else {
-							Files.deleteIfExists(localPath(resource));
-						}
-					} catch (CoreException | IOException | RuntimeException cleanup) {
-						e.addSuppressed(cleanup);
-					}
-				}
+				rollbackCreatedResources(created, monitor, e);
 				throw e;
 			}
 		});
 		return file;
+	}
+
+	private static void createParentFolders(IProject project, IPath filePath, List<IResource> created,
+			IProgressMonitor monitor) throws CoreException {
+		for (int i = 1; i < filePath.segmentCount(); i++) {
+			IFolder folder = project.getFolder(filePath.uptoSegment(i));
+			if (folder.isLinked() || folder.isVirtual() || Files.isSymbolicLink(localPath(folder))) {
+				throw failure("Unsupported destination folder: " + folder.getFullPath(), null);
+			}
+			if (!folder.exists()) {
+				requireAbsent(folder);
+				created.add(folder);
+				folder.create(false, true, monitor);
+			}
+		}
+	}
+
+	private static void rollbackCreatedResources(List<IResource> created, IProgressMonitor monitor, Throwable failure) {
+		for (IResource resource : created.reversed()) {
+			try {
+				if (resource.exists()) {
+					resource.delete(true, monitor);
+				} else {
+					Files.deleteIfExists(localPath(resource));
+				}
+			} catch (CoreException | IOException | RuntimeException cleanup) {
+				failure.addSuppressed(cleanup);
+			}
+		}
 	}
 
 	private static IPath validateRelativePath(String path) throws CoreException {
