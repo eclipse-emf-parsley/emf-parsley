@@ -33,6 +33,7 @@ import org.eclipse.core.resources.IncrementalProjectBuilder;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
+import org.eclipse.core.runtime.Platform;
 import org.eclipse.emf.parsley.ui.junit4.AbstractWorkbenchTest;
 import org.junit.Rule;
 import org.junit.Test;
@@ -145,7 +146,9 @@ public class WorkspaceHarnessTest extends AbstractWorkbenchTest {
 			entry(output, "invalid/.project", description("harness-invalid-import", "").getBytes(StandardCharsets.UTF_8));
 			entry(output, "invalid/bad:name", new byte[] { 1 });
 		}
-		Bundle packaged = bundle().getBundleContext().installBundle(jar.toUri().toString());
+		// PDE can load the tests without starting their bundle.
+		var frameworkContext = Platform.getBundle("org.eclipse.osgi").getBundleContext();
+		Bundle packaged = frameworkContext.installBundle(jar.toUri().toString());
 		try {
 			var imported = importProject(packaged, FIXTURE);
 			assertArrayEquals(readBundle(FIXTURE + "/" + PAYLOAD), read(imported.getFile(PAYLOAD)));
