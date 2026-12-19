@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -169,17 +170,38 @@ public final class WorkspaceTestUtils {
 			}
 			return importProject(fixture);
 		}
-		IProject imported = null;
-		try (var archive = FileSystems.newFileSystem(location)) {
-			imported = importProject(archive.getPath("/").resolve(bundleDirectory));
+		return importArchive(location, bundleDirectory);
+	}
+
+	private static IProject importArchive(Path location, String bundleDirectory) throws CoreException {
+		String fixture = bundleDirectory + " in " + location;
+		FileSystem archive;
+		try {
+			archive = FileSystems.newFileSystem(location);
 		} catch (IOException e) {
-			CoreException failure = failure("Cannot read project fixture " + bundleDirectory + " in " + location, e);
-			if (imported != null) {
-				try {
-					imported.delete(true, true, null);
-				} catch (CoreException | RuntimeException cleanup) {
-					failure.addSuppressed(cleanup);
-				}
+			throw failure("Cannot open project fixture " + fixture, e);
+		}
+
+		IProject imported;
+		try {
+			imported = importProject(archive.getPath("/").resolve(bundleDirectory));
+		} catch (CoreException | RuntimeException | Error e) { // NOSONAR: we need to ensure closing the archive
+			try {
+				archive.close();
+			} catch (IOException | RuntimeException cleanup) {
+				e.addSuppressed(cleanup);
+			}
+			throw e;
+		}
+
+		try {
+			archive.close();
+		} catch (IOException | RuntimeException e) {
+			CoreException failure = failure("Cannot close project fixture " + fixture, e);
+			try {
+				imported.delete(true, true, null);
+			} catch (CoreException | RuntimeException cleanup) {
+				failure.addSuppressed(cleanup);
 			}
 			throw failure;
 		}
