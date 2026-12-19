@@ -13,27 +13,37 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
+import org.eclipse.core.resources.IFile;
+import org.eclipse.core.resources.IProject;
 import org.eclipse.core.runtime.Adapters;
+import org.eclipse.core.runtime.CoreException;
 import org.eclipse.swt.widgets.Display;
+import org.eclipse.ui.IEditorPart;
+import org.eclipse.ui.IEditorReference;
 import org.eclipse.ui.ISaveablePart;
 import org.eclipse.ui.IViewPart;
 import org.eclipse.ui.IViewReference;
 import org.eclipse.ui.IWorkbench;
 import org.eclipse.ui.IWorkbenchPage;
+import org.eclipse.ui.IWorkbenchPart;
 import org.eclipse.ui.IWorkbenchWindow;
 import org.eclipse.ui.PartInitException;
 import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.intro.IIntroManager;
 import org.eclipse.ui.intro.IIntroPart;
+import org.eclipse.ui.part.FileEditorInput;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.runners.model.MultipleFailureException;
+import org.osgi.framework.Bundle;
 
 /**
  * Base for JUnit 4 plug-in tests running on the workbench UI thread in a
@@ -48,6 +58,10 @@ public abstract class AbstractWorkbenchTest {
 	private static final int MAX_PENDING_DISPATCHES = 100;
 	private static final int IDLE_POLL_MILLIS = 10;
 
+	private static final int EDITOR_MATCH = IWorkbenchPage.MATCH_INPUT | IWorkbenchPage.MATCH_ID;
+
+	private final List<IProject> ownedProjects = new ArrayList<>();
+	private final List<IEditorReference> openedEditors = new ArrayList<>();
 	private final List<IViewReference> openedViews = new ArrayList<>();
 	private IWorkbench workbench;
 	private Display display;
@@ -75,7 +89,9 @@ public abstract class AbstractWorkbenchTest {
 	}
 
 	/**
-	 * Closes views created through {@link #openView(String)} in reverse order.
+	 * Closes owned editors without saving, then owned views, then deletes
+	 * owned projects. Each group is cleaned up in reverse acquisition order.
+	 * If a part remains open, projects are retained and reported.
 	 * JUnit runs this after subclass teardown, including when setup fails.
 	 *
 	 * @throws Exception if a close fails or JUnit aggregates several failures
@@ -83,6 +99,13 @@ public abstract class AbstractWorkbenchTest {
 	@After
 	public final void tearDownWorkbench() throws Exception {
 		List<Throwable> failures = new ArrayList<>();
+		for (IEditorReference reference : openedEditors.reversed()) {
+			try {
+				closeEditor(reference);
+			} catch (Throwable failure) {
+				failures.add(failure);
+			}
+		}
 		for (IViewReference reference : openedViews.reversed()) {
 			try {
 				closeView(reference);
@@ -90,8 +113,26 @@ public abstract class AbstractWorkbenchTest {
 				failures.add(failure);
 			}
 		}
+		if (!ownedProjects.isEmpty() && hasOpenOwnedParts()) {
+			failures.add(new AssertionError("Retained projects because test-owned parts are still open: " + ownedProjects));
+		} else {
+			for (IProject project : ownedProjects.reversed()) {
+				try {
+					project.delete(true, true, null);
+				} catch (Throwable failure) {
+					failures.add(failure);
+				}
+			}
+		}
+		ownedProjects.clear();
+		openedEditors.clear();
 		openedViews.clear();
 		MultipleFailureException.assertEmpty(failures);
+	}
+
+	private boolean hasOpenOwnedParts() {
+		return openedEditors.stream().anyMatch(this::isOpen)
+				|| openedViews.stream().anyMatch(this::isOpen);
 	}
 
 	/**
@@ -154,15 +195,64 @@ public abstract class AbstractWorkbenchTest {
 	 * @throws PartInitException if the workbench cannot initialize the view
 	 */
 	protected final IViewPart openView(String id) throws PartInitException {
+		return openView(id, (String) null);
+	}
+
+	/**
+	 * Opens and activates a view on the test page and tracks a new reference
+	 * for teardown, including a reference left behind by a failed open.
+	 *
+	 * @param id the contributed view ID
+	 * @param secondaryId the secondary instance ID, or null for the primary view
+	 * @return the opened or reused view
+	 * @throws PartInitException if the view cannot be initialized
+	 */
+	protected final IViewPart openView(String id, String secondaryId) throws PartInitException {
 		IWorkbenchPage activePage = getActivePage();
-		IViewReference existing = activePage.findViewReference(id, null);
-		IViewPart view = activePage.showView(id);
-		if (existing == null) {
-			IViewReference opened = activePage.findViewReference(id, null);
-			assertNotNull("No workbench reference for opened view " + id, opened);
-			openedViews.add(opened);
+		IViewReference existing = activePage.findViewReference(id, secondaryId);
+		try {
+			return activePage.showView(id, secondaryId, IWorkbenchPage.VIEW_ACTIVATE);
+		} finally {
+			IViewReference opened = activePage.findViewReference(id, secondaryId);
+			if (opened != null && opened != existing) {
+				openedViews.add(opened);
+			}
 		}
-		return view;
+	}
+
+	/**
+	 * Opens and activates a primary view on the test page and checks its type.
+	 *
+	 * @param <T> the expected view type
+	 * @param id the contributed view ID
+	 * @param type the expected view class
+	 * @return the actual view instance
+	 * @throws PartInitException if the view cannot be initialized
+	 * @throws AssertionError if the opened view has another type
+	 */
+	protected final <T extends IViewPart> T openView(String id, Class<T> type) throws PartInitException {
+		return openView(id, null, type);
+	}
+
+	/**
+	 * Opens and activates a view instance on the test page and checks its type.
+	 * An unexpected type still leaves a newly opened view owned by the test.
+	 *
+	 * @param <T> the expected view type
+	 * @param id the contributed view ID
+	 * @param secondaryId the secondary instance ID, or null for the primary view
+	 * @param type the expected view class
+	 * @return the actual view instance
+	 * @throws PartInitException if the view cannot be initialized
+	 * @throws AssertionError if the opened view has another type
+	 */
+	protected final <T extends IViewPart> T openView(String id, String secondaryId, Class<T> type)
+			throws PartInitException {
+		return requireType(openView(id, secondaryId), type, "View " + viewId(id, secondaryId));
+	}
+
+	private static String viewId(String id, String secondaryId) {
+		return secondaryId == null ? id : id + ":" + secondaryId;
 	}
 
 	/**
@@ -172,7 +262,18 @@ public abstract class AbstractWorkbenchTest {
 	 * @return the instantiated view, or {@code null} if absent or uninstantiated
 	 */
 	protected final IViewPart findView(String id) {
-		IViewReference reference = getActivePage().findViewReference(id, null);
+		return findView(id, null);
+	}
+
+	/**
+	 * Looks up a view without restoring it.
+	 *
+	 * @param id the contributed view ID
+	 * @param secondaryId the secondary instance ID, or null for the primary view
+	 * @return the instantiated view, or null if absent or uninstantiated
+	 */
+	protected final IViewPart findView(String id, String secondaryId) {
+		IViewReference reference = getActivePage().findViewReference(id, secondaryId);
 		return reference == null ? null : reference.getView(false);
 	}
 
@@ -185,7 +286,19 @@ public abstract class AbstractWorkbenchTest {
 	 *         does not close it
 	 */
 	protected final void closeView(String id) {
-		IViewReference reference = getActivePage().findViewReference(id, null);
+		closeView(id, null);
+	}
+
+	/**
+	 * Closes the indicated view, including a pre-existing view. An absent
+	 * view is ignored.
+	 *
+	 * @param id the contributed view ID
+	 * @param secondaryId the secondary instance ID, or null for the primary view
+	 * @throws AssertionError if the view requires a save or refuses to close
+	 */
+	protected final void closeView(String id, String secondaryId) {
+		IViewReference reference = getActivePage().findViewReference(id, secondaryId);
 		if (reference != null) {
 			closeView(reference);
 			openedViews.remove(reference);
@@ -194,8 +307,8 @@ public abstract class AbstractWorkbenchTest {
 
 	private void closeView(IViewReference reference) {
 		IWorkbenchPage activePage = getActivePage();
-		String id = reference.getId();
-		if (activePage.findViewReference(id, null) != reference) {
+		String id = viewId(reference.getId(), reference.getSecondaryId());
+		if (!isOpen(reference)) {
 			return;
 		}
 		IViewPart view = reference.getView(false);
@@ -204,7 +317,216 @@ public abstract class AbstractWorkbenchTest {
 				saveable == null || !saveable.isSaveOnCloseNeeded());
 		activePage.hideView(reference);
 		assertTrue("The workbench did not close view " + id,
-				activePage.findViewReference(id, null) != reference);
+				!isOpen(reference));
+	}
+
+	private boolean isOpen(IViewReference reference) {
+		return page.findViewReference(reference.getId(), reference.getSecondaryId()) == reference;
+	}
+
+	private boolean isOpen(IEditorReference reference) {
+		return Arrays.stream(page.getEditorReferences()).anyMatch(candidate -> candidate == reference);
+	}
+
+	/**
+	 * Opens and activates an internal editor for an accessible workspace file.
+	 * A matching editor is reused. A new editor is closed at teardown.
+	 *
+	 * @param file the accessible workspace file
+	 * @param editorId the registered internal editor ID
+	 * @return the opened or reused editor
+	 * @throws PartInitException if the file or editor is unavailable or opening fails
+	 */
+	protected final IEditorPart openEditor(IFile file, String editorId) throws PartInitException {
+		IWorkbenchPage activePage = getActivePage();
+		var descriptor = getWorkbench().getEditorRegistry().findEditor(editorId);
+		if (!file.isAccessible() || descriptor == null || !descriptor.isInternal()) {
+			throw new PartInitException("Cannot open internal editor " + editorId + " for " + file.getFullPath());
+		}
+		var input = new FileEditorInput(file);
+		IEditorReference[] before = activePage.getEditorReferences();
+		try {
+			IEditorPart editor = activePage.openEditor(input, editorId, true, EDITOR_MATCH);
+			assertNotNull("No editor returned for " + editorId + " on " + file.getFullPath(), editor);
+			trackEditor((IEditorReference) activePage.getReference(editor), before);
+			return editor;
+		} catch (PartInitException | RuntimeException | Error failure) {
+			try {
+				for (IEditorReference reference : activePage.findEditors(input, editorId, EDITOR_MATCH)) {
+					trackEditor(reference, before);
+				}
+			} catch (RuntimeException | Error trackingFailure) {
+				failure.addSuppressed(trackingFailure);
+			}
+			throw failure;
+		}
+	}
+
+	private void trackEditor(IEditorReference reference, IEditorReference[] before) {
+		if (reference != null && Arrays.stream(before).noneMatch(existing -> existing == reference)
+				&& !openedEditors.contains(reference)) {
+			openedEditors.add(reference);
+		}
+	}
+
+	/**
+	 * Opens and activates an internal editor and checks its type after tracking
+	 * any newly opened editor for teardown.
+	 *
+	 * @param <T> the expected editor type
+	 * @param file the accessible workspace file
+	 * @param editorId the registered internal editor ID
+	 * @param type the expected editor class
+	 * @return the actual editor instance
+	 * @throws PartInitException if the file or editor is unavailable or opening fails
+	 * @throws AssertionError if the opened editor has another type
+	 */
+	protected final <T extends IEditorPart> T openEditor(IFile file, String editorId, Class<T> type)
+			throws PartInitException {
+		return requireType(openEditor(file, editorId), type, "Editor " + editorId + " on " + file.getFullPath());
+	}
+
+	private static <T> T requireType(IWorkbenchPart part, Class<T> type, String description) {
+		assertTrue(description + " expected " + type.getName() + " but was "
+				+ (part == null ? "null" : part.getClass().getName()), type.isInstance(part));
+		return type.cast(part);
+	}
+
+	/**
+	 * Finds an instantiated editor for this input and ID without restoring it.
+	 *
+	 * @param file the workspace file used as editor input
+	 * @param editorId the editor contribution ID
+	 * @return the first instantiated match in workbench order, or null
+	 */
+	protected final IEditorPart findEditor(IFile file, String editorId) {
+		for (IEditorReference reference : getActivePage().findEditors(new FileEditorInput(file), editorId, EDITOR_MATCH)) {
+			IEditorPart editor = reference.getEditor(false);
+			if (editor != null) {
+				return editor;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Closes an editor on the test page, including a pre-existing editor.
+	 * An editor absent from this page is ignored. Unsaved changes are discarded.
+	 * Call the workbench save API first when the test requires persistence.
+	 *
+	 * @param editor the editor instance to close
+	 * @throws AssertionError if the workbench refuses to close it
+	 */
+	protected final void closeEditor(IEditorPart editor) {
+		if (getActivePage().getReference(editor) instanceof IEditorReference reference) {
+			closeEditor(reference);
+			openedEditors.remove(reference);
+		}
+	}
+
+	private void closeEditor(IEditorReference reference) {
+		if (isOpen(reference)) {
+			assertTrue("The workbench did not close editor " + reference.getId() + " (" + reference.getName() + ")",
+					getActivePage().closeEditors(new IEditorReference[] { reference }, false) && !isOpen(reference));
+		}
+	}
+
+	/**
+	 * Activates an open part on the captured page.
+	 *
+	 * @param part the open editor or view instance
+	 * @throws AssertionError if the part does not belong to the page or
+	 *         does not become active
+	 */
+	protected final void activatePart(IWorkbenchPart part) {
+		IWorkbenchPage activePage = getActivePage();
+		assertNotNull("Part is not open on the test page", activePage.getReference(part));
+		activePage.activate(part);
+		assertTrue("The workbench did not activate " + part.getTitle(), activePage.getActivePart() == part);
+	}
+
+	/**
+	 * Creates a fresh workspace project owned by this test.
+	 *
+	 * @param name the new project name
+	 * @return the open project
+	 * @throws CoreException if the project cannot be created or already exists
+	 * @see WorkspaceTestUtils#createProject(String)
+	 */
+	protected final IProject createProject(String name) throws CoreException {
+		getDisplay();
+		return ownProject(WorkspaceTestUtils.createProject(name));
+	}
+
+	/**
+	 * Creates a new UTF-8 file in a project owned by this test.
+	 *
+	 * @param project the open test-owned project
+	 * @param relativePath the project-relative path
+	 * @param contents the text to encode as UTF-8
+	 * @return the new file
+	 * @throws CoreException if the path conflicts or creation fails
+	 * @throws AssertionError if the project is not owned by this test
+	 * @see WorkspaceTestUtils#createFile(IProject, String, String)
+	 */
+	protected final IFile createFile(IProject project, String relativePath, String contents) throws CoreException {
+		requireOwnedProject(project);
+		return WorkspaceTestUtils.createFile(project, relativePath, contents);
+	}
+
+	/**
+	 * Copies a bundle file into a fresh path in a project owned by this test.
+	 *
+	 * @param project the open test-owned project
+	 * @param relativePath the destination path relative to the project
+	 * @param bundle the bundle containing the entry
+	 * @param bundlePath the file path relative to the bundle root
+	 * @return the new file containing the original bytes
+	 * @throws CoreException if the entry cannot be copied or the destination conflicts
+	 * @throws AssertionError if the project is not owned by this test
+	 * @see WorkspaceTestUtils#createFileFromBundle(IProject, String, Bundle, String)
+	 */
+	protected final IFile createFileFromBundle(IProject project, String relativePath, Bundle bundle, String bundlePath)
+			throws CoreException {
+		requireOwnedProject(project);
+		return WorkspaceTestUtils.createFileFromBundle(project, relativePath, bundle, bundlePath);
+	}
+
+	/**
+	 * Imports a fresh copy of the fixture and owns the resulting project.
+	 *
+	 * @param fixtureDirectory the absolute path to the project fixture
+	 * @return the new open project
+	 * @throws CoreException if the fixture cannot be imported or the destination conflicts
+	 * @see WorkspaceTestUtils#importProject(Path)
+	 */
+	protected final IProject importProject(Path fixtureDirectory) throws CoreException {
+		getDisplay();
+		return ownProject(WorkspaceTestUtils.importProject(fixtureDirectory));
+	}
+
+	/**
+	 * Imports a bundled fixture and owns the resulting project.
+	 *
+	 * @param bundle the bundle containing the project fixture
+	 * @param bundleDirectory the fixture directory relative to the bundle root
+	 * @return the new open project
+	 * @throws CoreException if the fixture cannot be imported or the destination conflicts
+	 * @see WorkspaceTestUtils#importProject(Bundle, String)
+	 */
+	protected final IProject importProject(Bundle bundle, String bundleDirectory) throws CoreException {
+		getDisplay();
+		return ownProject(WorkspaceTestUtils.importProject(bundle, bundleDirectory));
+	}
+
+	private IProject ownProject(IProject project) {
+		ownedProjects.add(project);
+		return project;
+	}
+
+	private void requireOwnedProject(IProject project) {
+		getDisplay();
+		assertTrue("Project is not owned by this test: " + project.getFullPath(), ownedProjects.contains(project));
 	}
 
 	/**

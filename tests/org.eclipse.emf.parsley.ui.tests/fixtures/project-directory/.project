@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<projectDescription>
+	<name>harness-imported-project</name>
+	<comment>Harness import fixture</comment>
+	<projects/>
+	<buildSpec>
+		<buildCommand>
+			<name>org.eclipse.emf.parsley.ui.tests.fixtureBuilder</name>
+			<arguments>
+				<dictionary><key>fixture</key><value>preserved</value></dictionary>
+			</arguments>
+		</buildCommand>
+	</buildSpec>
+	<natures>
+		<nature>org.eclipse.emf.parsley.ui.tests.fixtureNature</nature>
+	</natures>
+</projectDescription>

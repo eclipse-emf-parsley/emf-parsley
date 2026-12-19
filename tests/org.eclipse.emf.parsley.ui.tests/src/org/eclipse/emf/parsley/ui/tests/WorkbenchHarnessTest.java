@@ -63,7 +63,7 @@ public class WorkbenchHarnessTest extends AbstractWorkbenchTest {
 		boolean[] queued = { false };
 		display.asyncExec(() -> queued[0] = true);
 		processPendingEvents();
-		assertTrue("Queued callback should have run", queued[0]);
+		waitUntil("queued callback", 5000, () -> queued[0]);
 
 		boolean[] completed = { false };
 		Runnable complete = () -> completed[0] = true;

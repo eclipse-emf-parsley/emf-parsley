@@ -71,8 +71,16 @@ Run the new suite in a graphical session with JDK 25.
 
 Use `-Dui.tests.skip=true` to skip this suite independently. In Eclipse,
 import the harness and test projects with the repository's `simrel` target active
-and run **WorkbenchHarnessTest** as a JUnit Plug-in Test. The launch uses
-the workbench UI thread and clears its dedicated test workspace.
+and run **Workbench Harness Tests** as a JUnit Plug-in Test. This launch
+runs the three generic harness test classes on the workbench UI thread and
+clears its dedicated test workspace. **WorkbenchHarnessTest** remains
+available as a focused launch for the original workbench smoke tests.
+
+`AbstractWorkbenchTest` owns the projects it creates or imports and closes
+the editors and views it opens before deleting those projects. Use
+`WorkspaceTestUtils` for fixture operations in plug-in tests that only need
+workspace services. Bundle project fixtures must include their `.project`
+description and be listed in the contributing test bundle's packaging.
 
 `processPendingEvents()` performs bounded event processing and can leave
 events in the queue. Use `waitUntil()` to observe a specific asynchronous
