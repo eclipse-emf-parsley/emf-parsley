@@ -231,6 +231,7 @@
 		use -Dxtext.generator.skip=true
 		-->
 
+		<ui.tests.skip>false</ui.tests.skip>
 		<dsl.tests.skip>false</dsl.tests.skip>
 		<simple.tests.skip>false</simple.tests.skip>
 		<swtbot.tests.skip>false</swtbot.tests.skip>
@@ -286,12 +287,14 @@
 				<module>../../plugins/org.eclipse.emf.parsley.runtime</module>
 				<module>../../plugins/org.eclipse.emf.parsley</module>
 				<module>../../plugins/org.eclipse.emf.parsley.junit4</module>
+				<module>../../plugins/org.eclipse.emf.parsley.ui.junit4</module>
 				<module>../../examples/org.eclipse.emf.parsley.examples.testing.maven</module>
 				<module>../../plugins/org.eclipse.emf.parsley.junit4.parsley</module>
 				<module>../../examples/org.eclipse.emf.parsley.examples.maven</module>
 
 				<module>../../tests/org.eclipse.emf.parsley.tests.models</module>
 				<module>../../tests/org.eclipse.emf.parsley.tests</module>
+				<module>../../tests/org.eclipse.emf.parsley.ui.tests</module>
 				<module>../../tests/org.eclipse.emf.parsley.tests.views</module>
 
 				<module>../../plugins/org.eclipse.emf.parsley.views</module>

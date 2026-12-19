@@ -51,12 +51,32 @@ artifacts out of target-platform resolution.
 | Runtime, providers, viewers, widgets, and databinding | `:org.eclipse.emf.parsley.tests` |
 | DSL parsing, validation, scoping, and generation | `:org.eclipse.emf.parsley.dsl.tests` |
 | DSL Eclipse UI and builders | `:org.eclipse.emf.parsley.dsl.ui.tests` |
+| Generic JUnit 4 workbench harness | `:org.eclipse.emf.parsley.ui.tests` |
 | CDO integration | `:org.eclipse.emf.parsley.cdo.tests` |
 | SWTBot workbench integration | `:org.eclipse.emf.parsley.tests.swtbot` |
 | SWTBot examples, e4, and CDO | `:org.eclipse.emf.parsley.tests.swtbot.examples`, `:org.eclipse.emf.parsley.tests.swtbot.e4`, `:org.eclipse.emf.parsley.tests.swtbot.cdo` |
 
 Separate multiple selectors with commas. The `org.eclipse.emf.parsley.tests.views`
 bundle supplies test views to other modules.
+
+### Run the JUnit 4 workbench harness tests
+
+Run the new suite in a graphical session with JDK 25.
+
+```sh
+./mvnw -f releng/org.eclipse.emf.parsley.parent/pom.xml \
+  -Prcp-build clean verify -pl :org.eclipse.emf.parsley.ui.tests -am \
+  -Djgit.dirtyWorkingTree=ignore -Dtycho.localArtifacts=ignore
+```
+
+Use `-Dui.tests.skip=true` to skip this suite independently. In Eclipse,
+import the harness and test projects with the repository's `simrel` target active
+and run **WorkbenchHarnessTest** as a JUnit Plug-in Test. The launch uses
+the workbench UI thread and clears its dedicated test workspace.
+
+`processPendingEvents()` performs bounded event processing and can leave
+events in the queue. Use `waitUntil()` to observe a specific asynchronous
+outcome.
 
 ### Run a single test class or method
 

@@ -1,0 +1,134 @@
+/*******************************************************************************
+ * Copyright (c) 2026 Lorenzo Bettini and others.
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at
+ * https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ *******************************************************************************/
+package org.eclipse.emf.parsley.ui.tests;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+import org.eclipse.emf.parsley.ui.junit4.AbstractWorkbenchTest;
+import org.eclipse.swt.widgets.Display;
+import org.eclipse.ui.IViewPart;
+import org.eclipse.ui.PartInitException;
+import org.eclipse.ui.PlatformUI;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.JUnitCore;
+import org.junit.runner.Result;
+
+/**
+ * Exercises the harness in a running Eclipse workbench.
+ *
+ * @author Lorenzo Bettini
+ */
+public class WorkbenchHarnessTest extends AbstractWorkbenchTest {
+
+	@Test
+	public void accessesWorkbenchOnUiThread() {
+		assertSame(PlatformUI.getWorkbench(), getWorkbench());
+		assertSame(getWorkbench().getActiveWorkbenchWindow(), getWorkbenchWindow());
+		assertSame(getWorkbenchWindow().getActivePage(), getActivePage());
+		assertSame(getWorkbench().getDisplay(), getDisplay());
+		assertSame(Display.getCurrent(), getDisplay());
+		assertNull(getWorkbench().getIntroManager().getIntro());
+	}
+
+	@Test
+	public void opensFindsAndClosesContributedView() throws PartInitException {
+		assertNull(findView(HarnessTestView.ID));
+		IViewPart view = openView(HarnessTestView.ID);
+		assertTrue(view instanceof HarnessTestView);
+		assertSame(view, findView(HarnessTestView.ID));
+		assertSame(view, openView(HarnessTestView.ID));
+
+		closeView(HarnessTestView.ID);
+		assertNull(findView(HarnessTestView.ID));
+		assertNotSame(view, openView(HarnessTestView.ID));
+	}
+
+	@Test
+	public void processesAsynchronousEvents() {
+		Display display = getDisplay();
+		boolean[] queued = { false };
+		display.asyncExec(() -> queued[0] = true);
+		processPendingEvents();
+		assertTrue("Queued callback should have run", queued[0]);
+
+		boolean[] completed = { false };
+		Runnable complete = () -> completed[0] = true;
+		display.asyncExec(() -> display.asyncExec(() -> display.timerExec(25, complete)));
+		try {
+			waitUntil("nested timer callback", 5000, () -> completed[0]);
+		} finally {
+			display.timerExec(-1, complete);
+		}
+	}
+
+	@Test
+	public void reportsConditionTimeout() {
+		AssertionError failure = assertThrows(AssertionError.class,
+				() -> waitUntil("unreachable state", 50, () -> false));
+		assertTrue(failure.getMessage().contains("unreachable state"));
+		assertTrue(failure.getMessage().contains("50 ms"));
+		assertTrue(failure.getMessage().contains("condition remained false"));
+	}
+
+	@Test
+	public void propagatesConditionFailures() {
+		AssertionError mismatch = new AssertionError("ordinary assertion");
+		assertSame(mismatch, assertThrows(AssertionError.class,
+				() -> waitUntil("assertion", 5000, () -> { throw mismatch; })));
+		IllegalStateException error = new IllegalStateException("condition error");
+		assertSame(error, assertThrows(IllegalStateException.class,
+				() -> waitUntil("exception", 5000, () -> { throw error; })));
+	}
+
+	@Test
+	public void cleansUpFailedSetupAndPreservesExistingView() throws PartInitException {
+		assertDeliberateSetupFailure();
+		assertNull(findView(HarnessTestView.ID));
+
+		IViewPart existing = openView(HarnessTestView.ID);
+		assertDeliberateSetupFailure();
+		assertSame(existing, findView(HarnessTestView.ID));
+		assertSame(Display.getCurrent(), getDisplay());
+	}
+
+	private void assertDeliberateSetupFailure() {
+		Result result = JUnitCore.runClasses(FailingSetupFixture.class);
+		assertEquals(result.getFailures().toString(), 1, result.getFailureCount());
+		Throwable failure = result.getFailures().getFirst().getException();
+		assertTrue(failure instanceof AssertionError);
+		assertEquals("deliberate setup failure", failure.getMessage());
+	}
+
+	/**
+	 * Opens a view and deliberately fails during JUnit setup.
+	 *
+	 * @author Lorenzo Bettini
+	 */
+	public static class FailingSetupFixture extends AbstractWorkbenchTest {
+
+		@Before
+		public void openViewAndFail() throws PartInitException {
+			openView(HarnessTestView.ID);
+			fail("deliberate setup failure");
+		}
+
+		@Test
+		public void testBodyIsSkipped() {
+			fail("test body ran after failed setup");
+		}
+	}
+}
