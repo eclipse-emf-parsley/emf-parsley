@@ -38,7 +38,8 @@ import org.junit.runners.model.MultipleFailureException;
 /**
  * Base for JUnit 4 plug-in tests running on the workbench UI thread in a
  * dedicated test workspace. Subclasses can use their own {@code @Before} and
- * {@code @After} methods for additional fixtures.
+ * {@code @After} methods for additional fixtures. Call the protected helpers
+ * on the workbench UI thread after setup.
  *
  * @author Lorenzo Bettini
  */
@@ -53,6 +54,13 @@ public abstract class AbstractWorkbenchTest {
 	private IWorkbenchWindow window;
 	private IWorkbenchPage page;
 
+	/**
+	 * Runs the harness setup before subclass fixture setup. Closes Welcome if
+	 * present and captures the active window and page.
+	 *
+	 * @throws AssertionError if the workbench or its active window or page is
+	 *         unavailable, the caller is off the UI thread, or Welcome cannot close
+	 */
 	@Before
 	public final void setUpWorkbench() {
 		assertTrue("Launch this test with the PDE UI harness", PlatformUI.isWorkbenchRunning());
@@ -66,6 +74,12 @@ public abstract class AbstractWorkbenchTest {
 		assertNotNull("The workbench window has no active page", page);
 	}
 
+	/**
+	 * Closes views created through {@link #openView(String)} in reverse order.
+	 * JUnit runs this after subclass teardown, including when setup fails.
+	 *
+	 * @throws Exception if a close fails or JUnit aggregates several failures
+	 */
 	@After
 	public final void tearDownWorkbench() throws Exception {
 		List<Throwable> failures = new ArrayList<>();
@@ -80,27 +94,48 @@ public abstract class AbstractWorkbenchTest {
 		MultipleFailureException.assertEmpty(failures);
 	}
 
+	/**
+	 * @return the running Eclipse workbench used by this test
+	 */
 	protected final IWorkbench getWorkbench() {
 		getDisplay();
 		return workbench;
 	}
 
+	/**
+	 * Returns the existing workbench display. The workbench owns its lifecycle.
+	 *
+	 * @return the live workbench display
+	 * @throws AssertionError if setup has not obtained a live display or the
+	 *         caller is off its UI thread
+	 */
 	protected final Display getDisplay() {
 		assertTrue("Run this test on the workbench UI thread with useUIThread=true",
 				display != null && !display.isDisposed() && Display.getCurrent() == display);
 		return display;
 	}
 
+	/**
+	 * @return the workbench window that was active during setup
+	 */
 	protected final IWorkbenchWindow getWorkbenchWindow() {
 		getDisplay();
 		return window;
 	}
 
+	/**
+	 * @return the workbench page that was active during setup
+	 */
 	protected final IWorkbenchPage getActivePage() {
 		getDisplay();
 		return page;
 	}
 
+	/**
+	 * Closes Welcome if it is open. Setup calls this automatically.
+	 *
+	 * @throws AssertionError if the workbench refuses to close Welcome
+	 */
 	protected final void closeWelcomePage() {
 		IIntroManager manager = getWorkbench().getIntroManager();
 		IIntroPart intro = manager.getIntro();
@@ -109,7 +144,15 @@ public abstract class AbstractWorkbenchTest {
 		}
 	}
 
-	/** Opens a primary view and arranges cleanup if this test created it. */
+	/**
+	 * Opens and activates a primary view on the page captured during setup.
+	 * Teardown closes it if this call created the view. A pre-existing view
+	 * remains open unless the test explicitly closes it.
+	 *
+	 * @param id the primary view ID declared by the workbench contribution
+	 * @return the opened or reused view instance
+	 * @throws PartInitException if the workbench cannot initialize the view
+	 */
 	protected final IViewPart openView(String id) throws PartInitException {
 		IWorkbenchPage activePage = getActivePage();
 		IViewReference existing = activePage.findViewReference(id, null);
@@ -122,13 +165,25 @@ public abstract class AbstractWorkbenchTest {
 		return view;
 	}
 
-	/** Returns an instantiated primary view, or {@code null}. */
+	/**
+	 * Looks up a primary view on the test page without restoring it.
+	 *
+	 * @param id the primary view ID
+	 * @return the instantiated view, or {@code null} if absent or uninstantiated
+	 */
 	protected final IViewPart findView(String id) {
 		IViewReference reference = getActivePage().findViewReference(id, null);
 		return reference == null ? null : reference.getView(false);
 	}
 
-	/** Closes the primary view if present. Views requiring a save are left open. */
+	/**
+	 * Closes a primary view on the test page, including a pre-existing view.
+	 * If the view is absent, this method returns without taking action.
+	 *
+	 * @param id the primary view ID
+	 * @throws AssertionError if the view requires a save or the workbench
+	 *         does not close it
+	 */
 	protected final void closeView(String id) {
 		IViewReference reference = getActivePage().findViewReference(id, null);
 		if (reference != null) {
@@ -155,7 +210,7 @@ public abstract class AbstractWorkbenchTest {
 	/**
 	 * Dispatches pending events until SWT reports idle or the dispatch limit is
 	 * reached. This does not guarantee that the entire queue has been exhausted.
-	 * Use {@link #waitUntil} to observe a specific asynchronous outcome.
+	 * Use {@link #waitUntil(String, int, BooleanSupplier)} to observe a specific asynchronous outcome.
 	 */
 	protected final void processPendingEvents() {
 		Display uiDisplay = getDisplay();
@@ -167,8 +222,17 @@ public abstract class AbstractWorkbenchTest {
 	}
 
 	/**
-	 * Waits for a read-only condition while dispatching UI events. A callback
-	 * that blocks inside the dispatcher can overrun the deadline.
+	 * Evaluates the condition immediately, then rechecks it while dispatching
+	 * UI events until it is true or the deadline expires. Exceptions and
+	 * assertion failures from the condition propagate immediately. A blocking
+	 * condition or dispatched callback can overrun the deadline.
+	 *
+	 * @param description the expected outcome, used in the timeout message
+	 * @param timeoutMillis the positive wait limit in milliseconds
+	 * @param condition a read-only check that returns true when the outcome is observed
+	 * @throws NullPointerException if the description or condition is null
+	 * @throws IllegalArgumentException if the timeout is not positive
+	 * @throws AssertionError if the deadline expires before the condition is observed
 	 */
 	protected final void waitUntil(String description, int timeoutMillis, BooleanSupplier condition) {
 		Display uiDisplay = getDisplay();
