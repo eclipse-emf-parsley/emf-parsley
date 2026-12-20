@@ -47,7 +47,7 @@ import org.junit.Test;
  *
  * @author Lorenzo Bettini
  */
-public class ParsleyOnSelectionWorkbenchTest extends AbstractEmfParsleyWorkbenchTest {
+public class EmfParsleyOnSelectionWorkbenchTest extends AbstractEmfParsleyWorkbenchTest {
 
 	private static final String LIBRARY_TREE_VIEW_ID = "org.eclipse.emf.parsley.tests.swtbot.views.libraryview";
 
