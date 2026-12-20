@@ -23,11 +23,9 @@ import java.util.List;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.emf.common.util.URI;
-import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.parsley.editors.EmfTreeEditor;
 import org.eclipse.emf.parsley.examples.library.Book;
 import org.eclipse.emf.parsley.examples.library.Library;
-import org.eclipse.emf.parsley.examples.library.Writer;
 import org.eclipse.emf.parsley.tests.views.library.LibraryFixtures;
 import org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryBooksTableView;
 import org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryTreeViewWithResourceURI;
