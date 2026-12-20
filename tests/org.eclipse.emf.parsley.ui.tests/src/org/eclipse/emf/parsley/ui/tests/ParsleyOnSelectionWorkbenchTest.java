@@ -18,7 +18,6 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
 import org.eclipse.core.resources.IFile;
@@ -250,7 +249,7 @@ public class ParsleyOnSelectionWorkbenchTest extends AbstractEmfParsleyWorkbench
 
 	private static List<String> sorted(List<String> strings) {
 		var result = new ArrayList<>(strings);
-		Collections.sort(result);
+		result.sort(null);
 		return result;
 	}
 }
