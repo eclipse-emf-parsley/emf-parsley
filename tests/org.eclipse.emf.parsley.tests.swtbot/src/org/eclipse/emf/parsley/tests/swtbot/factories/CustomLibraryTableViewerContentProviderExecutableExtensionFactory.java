@@ -16,7 +16,7 @@ import org.eclipse.emf.parsley.EmfParsleyGuiceModule;
 import org.eclipse.emf.parsley.edit.ui.provider.TableViewerContentProvider;
 import org.eclipse.emf.parsley.tests.swtbot.EmfParsleyGuiceModuleWithConfigurator;
 import org.eclipse.emf.parsley.tests.swtbot.activator.EmfParsleySwtBotTestsActivator;
-import org.eclipse.emf.parsley.tests.swtbot.providers.CustomLibraryTableViewerContentProvider;
+import org.eclipse.emf.parsley.tests.views.library.CustomLibraryTableViewerContentProvider;
 
 /**
  * Uses a custom table viewer content provider

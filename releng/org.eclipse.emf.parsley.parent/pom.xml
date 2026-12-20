@@ -288,6 +288,7 @@
 				<module>../../plugins/org.eclipse.emf.parsley</module>
 				<module>../../plugins/org.eclipse.emf.parsley.junit4</module>
 				<module>../../plugins/org.eclipse.emf.parsley.ui.junit4</module>
+				<module>../../plugins/org.eclipse.emf.parsley.ui.junit4.parsley</module>
 				<module>../../examples/org.eclipse.emf.parsley.examples.testing.maven</module>
 				<module>../../plugins/org.eclipse.emf.parsley.junit4.parsley</module>
 				<module>../../examples/org.eclipse.emf.parsley.examples.maven</module>

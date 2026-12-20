@@ -10,10 +10,11 @@
  * Contributors:
  * Lorenzo Bettini - Initial contribution and API
  *******************************************************************************/
-package org.eclipse.emf.parsley.tests.swtbot.views;
+package org.eclipse.emf.parsley.tests.views.library;
 
 
 import org.eclipse.emf.common.util.URI;
+import org.eclipse.emf.parsley.tests.views.ViewsActivator;
 import org.eclipse.emf.parsley.views.OnSelectionTreeView;
 import org.eclipse.swt.widgets.Composite;
 
@@ -25,7 +26,8 @@ import org.eclipse.swt.widgets.Composite;
  */
 public class TestOnSelectionLibraryTreeViewWithResourceURI extends OnSelectionTreeView {
 
-	public static final String resourceUri = "platform:/plugin/org.eclipse.emf.parsley.tests.swtbot/models/My.extlibrary";
+	public static final String resourceUri = "platform:/plugin/" + ViewsActivator.PLUGIN_ID + "/"
+			+ LibraryFixtures.MODEL_ENTRY;
 
 	public TestOnSelectionLibraryTreeViewWithResourceURI() {
 

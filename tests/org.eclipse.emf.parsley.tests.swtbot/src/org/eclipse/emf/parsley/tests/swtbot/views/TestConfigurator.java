@@ -17,15 +17,18 @@ import org.eclipse.emf.ecore.EClass;
 import org.eclipse.emf.parsley.config.Configurator;
 import org.eclipse.emf.parsley.examples.library.EXTLibraryPackage;
 import org.eclipse.emf.parsley.tests.swtbot.EmfParsleySWTBotAbstractTests;
+import org.eclipse.emf.parsley.tests.views.library.LibraryTableConfigurator;
 
 /**
  * A {@link Configurator} used in tests to provide the needed configurations for
- * the views in this package.
+ * the views in this package. The configuration of the shared
+ * {@link org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryBooksTableView}
+ * is inherited from {@link LibraryTableConfigurator}.
  * 
  * @author Lorenzo Bettini - Initial contribution and API
  *
  */
-public class TestConfigurator extends Configurator {
+public class TestConfigurator extends LibraryTableConfigurator {
 
 	public URI resourceURI(TestSaveableTreeView requestor) {
 		return URI.createPlatformResourceURI(
@@ -72,10 +75,6 @@ public class TestConfigurator extends Configurator {
 	public URI resourceURI(TestSaveableResourceTableFormView requestor) {
 		return URI.createPlatformResourceURI(
 				EmfParsleySWTBotAbstractTests.MY_EXTLIBRARY_RELATIVE_PATH, true);
-	}
-
-	public EClass eClass(TestOnSelectionLibraryBooksTableView requestor) {
-		return EXTLibraryPackage.Literals.BOOK;
 	}
 
 	public EClass eClass(TestOnSelectionLibraryBooksTableFormView requestor) {

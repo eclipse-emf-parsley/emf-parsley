@@ -17,7 +17,9 @@ import static com.google.inject.Guice.createInjector;
 import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.util.HashMap;
 import java.util.Map;
@@ -25,6 +27,7 @@ import java.util.Map;
 import org.eclipse.core.runtime.FileLocator;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.Path;
+import org.eclipse.core.runtime.URIUtil;
 import org.eclipse.emf.parsley.EmfParsleyExtensionFactory;
 import org.eclipse.emf.parsley.tests.swtbot.factories.CustomContentProviderLibraryExecutableExtensionFactory;
 import org.eclipse.emf.parsley.tests.swtbot.factories.CustomContentProviderLibraryModule;
@@ -34,7 +37,9 @@ import org.eclipse.emf.parsley.tests.swtbot.factories.CustomLibraryExecutableExt
 import org.eclipse.emf.parsley.tests.swtbot.factories.CustomLibraryModule;
 import org.eclipse.emf.parsley.tests.swtbot.factories.resourcelistening.ResourceListeningLibraryExecutableExtensionFactory;
 import org.eclipse.emf.parsley.tests.swtbot.factories.resourcelistening.ResourceListeningLibraryModule;
+import org.eclipse.emf.parsley.tests.views.library.LibraryFixtures;
 import org.eclipse.ui.plugin.AbstractUIPlugin;
+import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
 
 import com.google.inject.Injector;
@@ -145,12 +150,34 @@ public class EmfParsleySwtBotTestsActivator extends AbstractUIPlugin {
 	}
 
 	public static File localFile(String filename) throws IOException {
+		if (LibraryFixtures.MODEL_FILENAME.equals(filename)) {
+			return sharedLibraryFile();
+		}
 		IPath path = new Path("models/" + filename);
 		URL url = FileLocator.find(getDefault().getBundle(), path, null);
 		url = FileLocator.resolve(url);
 		url.toExternalForm();
 		File f = new File(url.getFile());
 		return f;
+	}
+
+	/**
+	 * The Library model is shared with other UI tests through the fixture
+	 * bundle, which may be installed as a directory or as a JAR.
+	 */
+	private static File sharedLibraryFile() throws IOException {
+		Bundle bundle = LibraryFixtures.bundle();
+		URL entry = bundle.getEntry(LibraryFixtures.MODEL_ENTRY);
+		if (entry == null) {
+			throw new FileNotFoundException(
+					LibraryFixtures.MODEL_ENTRY + " not found in bundle " + bundle.getSymbolicName());
+		}
+		URL fileUrl = FileLocator.toFileURL(entry);
+		try {
+			return URIUtil.toFile(URIUtil.toURI(fileUrl));
+		} catch (URISyntaxException e) {
+			throw new IOException("Cannot convert " + fileUrl + " to a file", e);
+		}
 	}
 
 	private static String readFileAsString(File file) throws IOException {

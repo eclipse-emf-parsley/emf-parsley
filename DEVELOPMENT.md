@@ -51,17 +51,24 @@ artifacts out of target-platform resolution.
 | Runtime, providers, viewers, widgets, and databinding | `:org.eclipse.emf.parsley.tests` |
 | DSL parsing, validation, scoping, and generation | `:org.eclipse.emf.parsley.dsl.tests` |
 | DSL Eclipse UI and builders | `:org.eclipse.emf.parsley.dsl.ui.tests` |
-| Generic JUnit 4 workbench harness | `:org.eclipse.emf.parsley.ui.tests` |
+| JUnit 4 workbench harness and Parsley workbench parts | `:org.eclipse.emf.parsley.ui.tests` |
 | CDO integration | `:org.eclipse.emf.parsley.cdo.tests` |
 | SWTBot workbench integration | `:org.eclipse.emf.parsley.tests.swtbot` |
 | SWTBot examples, e4, and CDO | `:org.eclipse.emf.parsley.tests.swtbot.examples`, `:org.eclipse.emf.parsley.tests.swtbot.e4`, `:org.eclipse.emf.parsley.tests.swtbot.cdo` |
 
 Separate multiple selectors with commas. The `org.eclipse.emf.parsley.tests.views`
-bundle supplies test views to other modules.
+bundle supplies test views to other modules. Its `library` package and
+`fixtures/MyTestProject` directory hold the Library views, Guice factories and
+model shared by the JUnit 4 workbench tests and the SWTBot tests.
 
 ### Run the JUnit 4 workbench harness tests
 
-Run the new suite in a graphical session with JDK 25.
+The `org.eclipse.emf.parsley.ui.tests` module tests the generic
+`org.eclipse.emf.parsley.ui.junit4` harness and, through
+`org.eclipse.emf.parsley.ui.junit4.parsley`, Parsley views and editors
+contributed to the workbench. Only the test module and the Parsley harness
+depend on Parsley; keep the generic harness free of EMF, Parsley and SWTBot.
+Run the suite in a graphical session with JDK 25.
 
 ```sh
 ./mvnw -f releng/org.eclipse.emf.parsley.parent/pom.xml \
@@ -83,6 +90,11 @@ the editors and views it opens before deleting those projects. Use
 `WorkspaceTestUtils` for fixture operations in plug-in tests that only need
 workspace services. Bundle project fixtures must include their `.project`
 description and be listed in the contributing test bundle's packaging.
+
+`AbstractEmfParsleyWorkbenchTest` adds access to the live viewers of
+opened Parsley views and editors and to the resources they already loaded.
+Open the parts through their contributed IDs, so that their executable
+extension factories create them.
 
 `processPendingEvents()` performs bounded event processing and can leave
 events in the queue. Use `waitUntil()` to observe a specific asynchronous
@@ -179,6 +191,11 @@ For a focused run that can omit the PDE editor and wizard tests in the main
 SWTBot module, add `-Dswtbot.pde.tests.skip=true`, as in the repository's
 **no PDE tests** launch. Leave it off when verifying those tests or running
 the complete module.
+
+Add `clean` after changing a shared fixture constant such as
+`TestOnSelectionLibraryTreeViewWithResourceURI.resourceUri` in `tests.views`.
+Java inlines compile-time constants into the SWTBot test classes, and an
+incremental Tycho build does not recompile those unchanged dependents.
 
 ### SWTBot without desktop windows on Linux
 

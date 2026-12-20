@@ -1,0 +1,14 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: EMF Parsley Workbench JUnit 4 Support for Parsley Parts
+Bundle-Vendor: Eclipse Modeling Project
+Bundle-Version: 1.20.0.qualifier
+Bundle-SymbolicName: org.eclipse.emf.parsley.ui.junit4.parsley
+Bundle-RequiredExecutionEnvironment: JavaSE-21
+Require-Bundle: org.eclipse.emf.parsley.ui.junit4;visibility:=reexport,
+ org.eclipse.ui,
+ org.eclipse.emf.ecore,
+ org.eclipse.emf.parsley.editors,
+ org.junit;bundle-version="[4.13.0,5.0.0)"
+Export-Package: org.eclipse.emf.parsley.ui.junit4.parsley
+Automatic-Module-Name: org.eclipse.emf.parsley.ui.junit4.parsley

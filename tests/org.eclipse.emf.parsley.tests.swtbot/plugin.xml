@@ -60,14 +60,7 @@
           point="org.eclipse.ui.views">
        <view
              category="org.eclipse.emf.parsley"
-             class="org.eclipse.emf.parsley.tests.swtbot.factories.EmfParsleyTestsExecutableExtensionFactory:org.eclipse.emf.parsley.tests.swtbot.views.TestOnSelectionLibraryTreeViewWithResourceURI"
-             id="org.eclipse.emf.parsley.tests.swtbot.views.libraryview"
-             name="TestOnSelectionLibraryTreeViewWithResourceURI"
-             restorable="true">
-       </view>
-       <view
-             category="org.eclipse.emf.parsley"
-             class="org.eclipse.emf.parsley.tests.swtbot.factories.CustomLabelExecutableExtensionFactory:org.eclipse.emf.parsley.tests.swtbot.views.TestOnSelectionLibraryTreeViewWithResourceURI"
+             class="org.eclipse.emf.parsley.tests.swtbot.factories.CustomLabelExecutableExtensionFactory:org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryTreeViewWithResourceURI"
              id="org.eclipse.emf.parsley.tests.swtbot.views.libraryviewcustom"
              name="TestOnSelectionLibraryTreeViewWithResourceURI Custom Label"
              restorable="true">
@@ -175,7 +168,7 @@
        </view>
        <view
              category="org.eclipse.emf.parsley"
-             class="org.eclipse.emf.parsley.tests.swtbot.factories.CustomLibraryExecutableExtensionFactory:org.eclipse.emf.parsley.tests.swtbot.views.TestOnSelectionLibraryBooksTableView"
+             class="org.eclipse.emf.parsley.tests.swtbot.factories.CustomLibraryExecutableExtensionFactory:org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryBooksTableView"
              id="org.eclipse.emf.parsley.tests.swtbot.views.librarybookstableview"
              name="Library Books Table View"
              restorable="true">
@@ -185,13 +178,6 @@
              class="org.eclipse.emf.parsley.tests.swtbot.factories.CustomLibraryExecutableExtensionFactory:org.eclipse.emf.parsley.tests.swtbot.views.TestOnSelectionLibraryBooksTableFormView"
              id="org.eclipse.emf.parsley.tests.swtbot.views.librarybookstableformview"
              name="Library Books Table Form View"
-             restorable="true">
-       </view>
-       <view
-             category="org.eclipse.emf.parsley"
-             class="org.eclipse.emf.parsley.tests.swtbot.factories.CustomLibraryTableViewerContentProviderExecutableExtensionFactory:org.eclipse.emf.parsley.tests.swtbot.views.TestOnSelectionLibraryBooksTableView"
-             id="org.eclipse.emf.parsley.tests.swtbot.views.librarybookstableviewcustomcontentprovider"
-             name="Library Books Table View With Custom Content Provider"
              restorable="true">
        </view>
        <view
