@@ -9,9 +9,12 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.ui.tests;
 
+import org.eclipse.jface.viewers.ArrayContentProvider;
+import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.layout.GridData;
+import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Composite;
-import org.eclipse.swt.widgets.Label;
 import org.eclipse.ui.part.ViewPart;
 
 /**
@@ -23,16 +26,23 @@ public class HarnessTestView extends ViewPart {
 
 	static final String ID = "org.eclipse.emf.parsley.ui.tests.harnessView";
 
-	private Label label;
+	private TableViewer viewer;
 
 	@Override
 	public void createPartControl(Composite parent) {
-		label = new Label(parent, SWT.NONE);
-		label.setText("Workbench harness");
+		parent.setLayout(new GridLayout());
+		viewer = new TableViewer(parent, SWT.SINGLE);
+		viewer.getTable().setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
+		viewer.setContentProvider(ArrayContentProvider.getInstance());
+		getSite().setSelectionProvider(viewer);
+	}
+
+	TableViewer viewer() {
+		return viewer;
 	}
 
 	@Override
 	public void setFocus() {
-		label.setFocus();
+		viewer.getControl().setFocus();
 	}
 }

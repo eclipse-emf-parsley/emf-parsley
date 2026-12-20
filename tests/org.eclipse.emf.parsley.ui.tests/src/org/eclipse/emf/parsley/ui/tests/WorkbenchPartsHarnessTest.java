@@ -24,6 +24,8 @@ import java.nio.charset.StandardCharsets;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.emf.parsley.ui.junit4.AbstractWorkbenchTest;
+import org.eclipse.jface.viewers.TableViewer;
+import org.eclipse.swt.widgets.Shell;
 import org.eclipse.ui.part.MultiPageEditorPart;
 import org.eclipse.ui.part.PageBookView;
 import org.junit.Before;
@@ -35,6 +37,64 @@ import org.junit.Test;
  * @author Lorenzo Bettini
  */
 public class WorkbenchPartsHarnessTest extends AbstractWorkbenchTest {
+
+	@Test
+	public void selectsAndClearsInTheActiveView() throws Exception {
+		var view = openView(HarnessTestView.ID, HarnessTestView.class);
+		var viewer = requireTableViewer(view.viewer());
+		var element = new Object();
+		viewer.setInput(new Object[] { element });
+		activatePart(view);
+		select(viewer, element);
+		assertPartSelection(view, viewer, element);
+
+		clearSelection(viewer);
+		assertTrue(viewer.getSelection().isEmpty());
+		assertTrue(view.getSite().getSelectionProvider().getSelection().isEmpty());
+		assertTrue(getWorkbenchWindow().getSelectionService().getSelection().isEmpty());
+	}
+
+	@Test
+	public void rejectsInactivePartsAndMismatchedSelectionSources() throws Exception {
+		var first = openView(HarnessTestView.ID, HarnessTestView.class);
+		var second = openView(HarnessTestView.ID, "selection", HarnessTestView.class);
+		var element = new Object();
+		first.viewer().setInput(new Object[] { element });
+		activatePart(second);
+		select(first.viewer(), element);
+		var inactive = assertThrows(AssertionError.class,
+				() -> assertPartSelection(first, first.viewer(), element));
+		assertTrue(inactive.getMessage(), inactive.getMessage().contains("active part"));
+		assertSame(second, getActivePage().getActivePart());
+
+		var other = new Object();
+		second.viewer().setInput(new Object[] { other });
+		select(second.viewer(), other);
+		var wrongPartSelection = assertThrows(AssertionError.class,
+				() -> assertPartSelection(second, first.viewer(), element));
+		assertTrue(wrongPartSelection.getMessage(),
+				wrongPartSelection.getMessage().contains("registered selection provider"));
+		var wrongSource = assertThrows(AssertionError.class,
+				() -> assertPartSelection(second, second.viewer(), element));
+		assertTrue(wrongSource.getMessage(), wrongSource.getMessage().contains("part selection source"));
+	}
+
+	@Test
+	public void reportsMismatchedAndDisposedViewers() {
+		var shell = new Shell(getWorkbenchWindow().getShell());
+		try {
+			var viewer = new TableViewer(shell);
+			assertSame(viewer, requireTableViewer(viewer));
+			var wrongType = assertThrows(AssertionError.class, () -> requireTreeViewer(viewer));
+			assertTrue(wrongType.getMessage(), wrongType.getMessage().contains("expected viewer"));
+			assertTrue(wrongType.getMessage(), wrongType.getMessage().contains(TableViewer.class.getName()));
+			viewer.getControl().dispose();
+			var disposed = assertThrows(AssertionError.class, () -> requireTableViewer(viewer));
+			assertTrue(disposed.getMessage(), disposed.getMessage().contains("missing or disposed"));
+		} finally {
+			shell.dispose();
+		}
+	}
 
 	@Test
 	public void opensTypedPrimaryAndSecondaryViews() throws Exception {

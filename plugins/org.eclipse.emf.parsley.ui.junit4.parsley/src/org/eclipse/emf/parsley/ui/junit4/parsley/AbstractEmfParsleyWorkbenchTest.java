@@ -12,6 +12,7 @@ package org.eclipse.emf.parsley.ui.junit4.parsley;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import org.eclipse.core.resources.IFile;
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.ecore.resource.ResourceSet;
@@ -19,8 +20,8 @@ import org.eclipse.emf.parsley.editors.EmfAbstractEditor;
 import org.eclipse.emf.parsley.ui.junit4.AbstractWorkbenchTest;
 import org.eclipse.emf.parsley.viewers.IStructuredViewerProvider;
 import org.eclipse.jface.viewers.StructuredViewer;
-import org.eclipse.jface.viewers.Viewer;
-import org.eclipse.swt.widgets.Control;
+import org.eclipse.jface.viewers.TableViewer;
+import org.eclipse.jface.viewers.TreeViewer;
 
 /**
  * Base for JUnit 4 plug-in tests of EMF Parsley views and editors contributed
@@ -68,8 +69,65 @@ public abstract class AbstractEmfParsleyWorkbenchTest extends AbstractWorkbenchT
 	}
 
 	/**
+	 * Returns the live tree viewer of an open Parsley view on the workbench UI thread.
+	 *
+	 * @param part the open part providing a viewer
+	 * @return the part's tree viewer
+	 * @throws AssertionError if the checks of {@link #viewViewer(IStructuredViewerProvider, Class)} fail
+	 */
+	protected final TreeViewer viewTreeViewer(IStructuredViewerProvider part) {
+		return viewViewer(part, TreeViewer.class);
+	}
+
+	/**
+	 * Returns the live table viewer of an open Parsley view on the workbench UI thread.
+	 *
+	 * @param part the open part providing a viewer
+	 * @return the part's table viewer
+	 * @throws AssertionError if the checks of {@link #viewViewer(IStructuredViewerProvider, Class)} fail
+	 */
+	protected final TableViewer viewTableViewer(IStructuredViewerProvider part) {
+		return viewViewer(part, TableViewer.class);
+	}
+
+	/**
+	 * Returns the live main tree viewer of an open Parsley editor on the workbench UI thread.
+	 *
+	 * @param editor the open editor
+	 * @return the editor's tree viewer
+	 * @throws AssertionError if the checks of {@link #editorViewer(EmfAbstractEditor, Class)} fail
+	 */
+	protected final TreeViewer editorTreeViewer(EmfAbstractEditor editor) {
+		return editorViewer(editor, TreeViewer.class);
+	}
+
+	/**
+	 * Returns the live main table viewer of an open Parsley editor on the workbench UI thread.
+	 *
+	 * @param editor the open editor
+	 * @return the editor's table viewer
+	 * @throws AssertionError if the checks of {@link #editorViewer(EmfAbstractEditor, Class)} fail
+	 */
+	protected final TableViewer editorTableViewer(EmfAbstractEditor editor) {
+		return editorViewer(editor, TableViewer.class);
+	}
+
+	/**
+	 * Converts a workspace file handle to an encoded EMF platform resource URI.
+	 * This only uses the handle's path and can be called from any thread.
+	 *
+	 * @param file the non-null workspace file handle
+	 * @return the platform resource URI for the file's full workspace path
+	 */
+	protected static URI platformResourceURI(IFile file) {
+		return URI.createPlatformResourceURI(file.getFullPath().toString(), true);
+	}
+
+	/**
 	 * Returns a resource already loaded in the resource set used as the input
-	 * of a viewer, without loading, creating or replacing any resource.
+	 * of a viewer, without loading, creating or replacing any resource. Searches
+	 * the set's own resource list in order using its URI converter to normalize
+	 * the requested and candidate URIs.
 	 *
 	 * @param viewer the live viewer whose input is a {@link ResourceSet}
 	 * @param uri the URI of the expected resource
@@ -82,20 +140,17 @@ public abstract class AbstractEmfParsleyWorkbenchTest extends AbstractWorkbenchT
 		getDisplay();
 		Object input = viewer.getInput();
 		assertTrue("Expected a ResourceSet viewer input but was " + input, input instanceof ResourceSet);
-		Resource resource = ((ResourceSet) input).getResource(uri, false);
-		assertNotNull("Resource " + uri + " is not in the viewer input " + ((ResourceSet) input).getResources(),
-				resource);
+		var resourceSet = (ResourceSet) input;
+		var converter = resourceSet.getURIConverter();
+		var normalizedURI = converter.normalize(uri);
+		Resource resource = resourceSet.getResources().stream()
+				.filter(candidate -> candidate.getURI() != null
+						&& normalizedURI.equals(converter.normalize(candidate.getURI())))
+				.findFirst()
+				.orElse(null);
+		assertNotNull("Resource " + uri + " is not in the viewer input " + resourceSet.getResources(), resource);
 		assertTrue("Resource " + uri + " is not loaded", resource.isLoaded());
 		assertTrue("Resource " + uri + " has errors: " + resource.getErrors(), resource.getErrors().isEmpty());
 		return resource;
-	}
-
-	private static <V extends StructuredViewer> V requireLiveViewer(Viewer viewer, Class<V> type, Object owner) {
-		assertTrue(owner + " expected viewer " + type.getName() + " but was "
-				+ (viewer == null ? "null" : viewer.getClass().getName()), type.isInstance(viewer));
-		Control control = viewer.getControl();
-		assertTrue("The viewer control of " + owner + " is missing or disposed",
-				control != null && !control.isDisposed());
-		return type.cast(viewer);
 	}
 }

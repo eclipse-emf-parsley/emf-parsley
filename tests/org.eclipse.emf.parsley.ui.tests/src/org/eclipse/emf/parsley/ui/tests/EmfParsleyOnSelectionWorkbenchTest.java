@@ -9,15 +9,16 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.ui.tests;
 
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSameElementsIgnoringOrder;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findColumnIndex;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import org.eclipse.core.resources.IFile;
@@ -29,16 +30,8 @@ import org.eclipse.emf.parsley.tests.views.library.LibraryFixtures;
 import org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryBooksTableView;
 import org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryTreeViewWithResourceURI;
 import org.eclipse.emf.parsley.ui.junit4.parsley.AbstractEmfParsleyWorkbenchTest;
-import org.eclipse.jface.viewers.ISelection;
-import org.eclipse.jface.viewers.ISelectionProvider;
-import org.eclipse.jface.viewers.IStructuredSelection;
-import org.eclipse.jface.viewers.StructuredSelection;
 import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.jface.viewers.TreeViewer;
-import org.eclipse.swt.widgets.Table;
-import org.eclipse.swt.widgets.TableColumn;
-import org.eclipse.swt.widgets.TableItem;
-import org.eclipse.swt.widgets.TreeItem;
 import org.junit.Test;
 
 /**
@@ -65,26 +58,24 @@ public class EmfParsleyOnSelectionWorkbenchTest extends AbstractEmfParsleyWorkbe
 
 	private static final String AUTHOR_HEADER = "author";
 
-	private static final List<String> EXPECTED_BOOK_ROWS = sorted(Arrays.asList(
-			"Lorenzo's Book | " + WRITER_LABEL,
-			"Another Book | " + WRITER_LABEL));
+	private static final List<String> BOOK_TITLES = List.of("Lorenzo's Book", "Another Book");
 
 	@Test
 	public void testOnSelectionLibraryTreeViewWithResourceURI() throws Exception {
 		var view = openView(LIBRARY_TREE_VIEW_ID, TestOnSelectionLibraryTreeViewWithResourceURI.class);
-		var viewer = viewViewer(view, TreeViewer.class);
+		var viewer = viewTreeViewer(view);
 		assertEquals(SHARED_LIBRARY_URI, TestOnSelectionLibraryTreeViewWithResourceURI.resourceUri);
 		var resource = getLoadedResource(viewer, URI.createURI(SHARED_LIBRARY_URI));
 		var library = (Library) resource.getContents().get(0);
 		var writer = library.getWriters().get(0);
 
-		var resourceItem = itemWithData(viewer.getTree().getItems(), resource);
+		var resourceItem = findUniqueItemByData(viewer.getTree().getItems(), resource);
 		assertEquals(SHARED_LIBRARY_URI, resourceItem.getText());
 		viewer.expandToLevel(resource, 1);
-		var libraryItem = itemWithData(resourceItem.getItems(), library);
+		var libraryItem = findUniqueItemByData(resourceItem.getItems(), library);
 		assertEquals(LIBRARY_LABEL, libraryItem.getText());
 		viewer.expandToLevel(library, 1);
-		var writerItem = itemWithData(libraryItem.getItems(), writer);
+		var writerItem = findUniqueItemByData(libraryItem.getItems(), writer);
 		assertEquals(WRITER_LABEL, writerItem.getText());
 	}
 
@@ -92,18 +83,18 @@ public class EmfParsleyOnSelectionWorkbenchTest extends AbstractEmfParsleyWorkbe
 	public void testOnSelectionLibraryBooksTableViewWithCustomContentProvider() throws Exception {
 		var file = importLibraryProject();
 		var view = openView(BOOKS_TABLE_VIEW_ID, TestOnSelectionLibraryBooksTableView.class);
-		var table = viewViewer(view, TableViewer.class);
+		var table = viewTableViewer(view);
 		// as in the original test, the headers are shown before any selection
-		columnIndex(table.getTable(), AUTHOR_HEADER);
-		columnIndex(table.getTable(), TITLE_HEADER);
+		findColumnIndex(table.getTable(), AUTHOR_HEADER);
+		findColumnIndex(table.getTable(), TITLE_HEADER);
 
 		var editor = openEditor(file, TREE_EDITOR_ID, EmfTreeEditor.class);
-		var editorTree = editorViewer(editor, TreeViewer.class);
+		var editorTree = editorTreeViewer(editor);
 		var resource = getLoadedResource(editorTree, platformResourceURI(file));
 		var library = (Library) resource.getContents().get(0);
 		var writer = library.getWriters().get(0);
 		var books = libraryBooks(library);
-		assertSameElements(books, writer.getBooks());
+		assertSameElementsIgnoringOrder(books, writer.getBooks());
 		activatePart(editor);
 
 		selectAndAssertBooksDisplayed(editor, editorTree, table, library, books);
@@ -116,9 +107,9 @@ public class EmfParsleyOnSelectionWorkbenchTest extends AbstractEmfParsleyWorkbe
 	public void testReopenedBooksTableViewReceivesNewEditorSelection() throws Exception {
 		var file = importLibraryProject();
 		var firstView = openView(BOOKS_TABLE_VIEW_ID, TestOnSelectionLibraryBooksTableView.class);
-		var firstTable = viewViewer(firstView, TableViewer.class);
+		var firstTable = viewTableViewer(firstView);
 		var editor = openEditor(file, TREE_EDITOR_ID, EmfTreeEditor.class);
-		var editorTree = editorViewer(editor, TreeViewer.class);
+		var editorTree = editorTreeViewer(editor);
 		var resource = getLoadedResource(editorTree, platformResourceURI(file));
 		var library = (Library) resource.getContents().get(0);
 		var writer = library.getWriters().get(0);
@@ -131,11 +122,11 @@ public class EmfParsleyOnSelectionWorkbenchTest extends AbstractEmfParsleyWorkbe
 		assertNull(findView(BOOKS_TABLE_VIEW_ID));
 		assertTrue("The closed view control is not disposed", firstControl.isDisposed());
 		select(editorTree, resource);
-		assertEditorSelection(editor, editorTree, resource);
+		assertPartSelection(editor, editorTree, resource);
 
 		var reopenedView = openView(BOOKS_TABLE_VIEW_ID, TestOnSelectionLibraryBooksTableView.class);
 		assertNotSame(firstView, reopenedView);
-		var reopenedTable = viewViewer(reopenedView, TableViewer.class);
+		var reopenedTable = viewTableViewer(reopenedView);
 		activatePart(editor);
 		selectAndAssertBooksDisplayed(editor, editorTree, reopenedTable, writer, books);
 	}
@@ -146,10 +137,6 @@ public class EmfParsleyOnSelectionWorkbenchTest extends AbstractEmfParsleyWorkbe
 		var file = project.getFile(LibraryFixtures.MODEL_FILENAME);
 		assertTrue(file + " was not imported", file.isAccessible());
 		return file;
-	}
-
-	private static URI platformResourceURI(IFile file) {
-		return URI.createPlatformResourceURI(file.getFullPath().toString(), true);
 	}
 
 	private static List<Book> libraryBooks(Library library) {
@@ -166,90 +153,31 @@ public class EmfParsleyOnSelectionWorkbenchTest extends AbstractEmfParsleyWorkbe
 	 */
 	private void selectAndAssertBooksDisplayed(EmfTreeEditor editor, TreeViewer editorTree, TableViewer table,
 			Object element, List<Book> expectedBooks) {
-		editorTree.setSelection(StructuredSelection.EMPTY);
+		clearSelection(editorTree);
 		assertTrue(getWorkbenchWindow().getSelectionService().getSelection().isEmpty());
 		assertNull(table.getInput());
 		assertEquals(0, table.getTable().getItemCount());
 
 		select(editorTree, element);
-		assertEditorSelection(editor, editorTree, element);
+		assertPartSelection(editor, editorTree, element);
 		assertSame(element, table.getInput());
 		assertBooksDisplayed(table, expectedBooks);
 	}
 
-	private static void select(TreeViewer viewer, Object element) {
-		viewer.setSelection(new StructuredSelection(element), true);
-	}
-
-	private void assertEditorSelection(EmfTreeEditor editor, TreeViewer editorTree, Object expected) {
-		assertSingleSelection("editor viewer", expected, editorTree.getSelection());
-		ISelectionProvider provider = editor.getSite().getSelectionProvider();
-		assertNotNull("The editor has no registered selection provider", provider);
-		assertSingleSelection("registered selection provider", expected, provider.getSelection());
-		assertSingleSelection("workbench selection service", expected,
-				getWorkbenchWindow().getSelectionService().getSelection());
-	}
-
-	private static void assertSingleSelection(String source, Object expected, ISelection selection) {
-		assertTrue(source + " selection is not structured: " + selection,
-				selection instanceof IStructuredSelection);
-		var structured = (IStructuredSelection) selection;
-		assertEquals(source + " selection: " + structured, 1, structured.size());
-		assertSame(source + " selection", expected, structured.getFirstElement());
-	}
-
 	private static void assertBooksDisplayed(TableViewer viewer, List<Book> expectedBooks) {
 		var table = viewer.getTable();
-		var titleColumn = columnIndex(table, TITLE_HEADER);
-		var authorColumn = columnIndex(table, AUTHOR_HEADER);
-		var displayedBooks = new ArrayList<Object>();
-		var displayedRows = new ArrayList<String>();
-		for (TableItem item : table.getItems()) {
-			displayedBooks.add(item.getData());
-			displayedRows.add(item.getText(titleColumn) + " | " + item.getText(authorColumn));
+		var titleColumn = findColumnIndex(table, TITLE_HEADER);
+		var authorColumn = findColumnIndex(table, AUTHOR_HEADER);
+		var items = table.getItems();
+		assertEquals("Displayed book count", expectedBooks.size(), items.length);
+		for (String title : BOOK_TITLES) {
+			var book = expectedBooks.stream()
+					.filter(candidate -> title.equals(candidate.getTitle()))
+					.findFirst()
+					.orElseThrow(() -> new AssertionError("Missing fixture book with title " + title));
+			var row = findUniqueItemByData(items, book);
+			assertEquals("Title for " + book, title, row.getText(titleColumn));
+			assertEquals("Author for " + book, WRITER_LABEL, row.getText(authorColumn));
 		}
-		assertSameElements(expectedBooks, displayedBooks);
-		assertEquals(EXPECTED_BOOK_ROWS, sorted(displayedRows));
-	}
-
-	private static int columnIndex(Table table, String header) {
-		TableColumn[] columns = table.getColumns();
-		var headers = new ArrayList<String>();
-		for (int i = 0; i < columns.length; i++) {
-			if (header.equals(columns[i].getText())) {
-				return i;
-			}
-			headers.add(columns[i].getText());
-		}
-		throw new AssertionError("No column '" + header + "' in " + headers);
-	}
-
-	private static TreeItem itemWithData(TreeItem[] items, Object data) {
-		TreeItem found = null;
-		for (TreeItem item : items) {
-			if (item.getData() == data) {
-				assertNull("More than one tree item shows " + data, found);
-				found = item;
-			}
-		}
-		assertNotNull("No tree item shows " + data, found);
-		return found;
-	}
-
-	/**
-	 * Compares by identity, ignoring the order, which is not part of the
-	 * contract.
-	 */
-	private static void assertSameElements(List<?> expected, List<?> actual) {
-		assertEquals("Elements: " + actual, expected.size(), actual.size());
-		for (Object element : expected) {
-			assertTrue("Missing " + element + " in " + actual, actual.stream().anyMatch(e -> e == element));
-		}
-	}
-
-	private static List<String> sorted(List<String> strings) {
-		var result = new ArrayList<>(strings);
-		result.sort(null);
-		return result;
 	}
 }

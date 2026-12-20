@@ -9,7 +9,9 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.ui.junit4;
 
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSingleSelection;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -25,6 +27,13 @@ import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.runtime.Adapters;
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.jface.viewers.ISelectionProvider;
+import org.eclipse.jface.viewers.StructuredSelection;
+import org.eclipse.jface.viewers.StructuredViewer;
+import org.eclipse.jface.viewers.TableViewer;
+import org.eclipse.jface.viewers.TreeViewer;
+import org.eclipse.jface.viewers.Viewer;
+import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.ui.IEditorPart;
 import org.eclipse.ui.IEditorReference;
@@ -443,6 +452,102 @@ public abstract class AbstractWorkbenchTest {
 		assertNotNull("Part is not open on the test page", activePage.getReference(part));
 		activePage.activate(part);
 		assertTrue("The workbench did not activate " + part.getTitle(), activePage.getActivePart() == part);
+	}
+
+	/**
+	 * Checks a viewer's type and that its control is live on the workbench UI thread.
+	 *
+	 * @param <V> the expected viewer type
+	 * @param viewer the actual viewer, which may be missing
+	 * @param type the expected viewer class
+	 * @param owner the viewer's owner or other diagnostic context
+	 * @return the same viewer cast to the requested type
+	 * @throws AssertionError if the caller is off the workbench UI thread,
+	 *         the viewer is missing or of a different type, or its control is
+	 *         missing or disposed
+	 */
+	protected final <V extends Viewer> V requireLiveViewer(Viewer viewer, Class<V> type, Object owner) {
+		getDisplay();
+		assertTrue(owner + " expected viewer " + type.getName() + " but was "
+				+ (viewer == null ? "null" : viewer.getClass().getName()), type.isInstance(viewer));
+		Control control = viewer.getControl();
+		assertTrue("The viewer control of " + owner + " is missing or disposed",
+				control != null && !control.isDisposed());
+		return type.cast(viewer);
+	}
+
+	/**
+	 * Checks and casts an actual viewer on the workbench UI thread.
+	 *
+	 * @param viewer the viewer to check
+	 * @return the same viewer as a live tree viewer
+	 * @throws AssertionError if the viewer fails the checks of
+	 *         {@link #requireLiveViewer(Viewer, Class, Object)}
+	 */
+	protected final TreeViewer requireTreeViewer(Viewer viewer) {
+		return requireLiveViewer(viewer, TreeViewer.class, viewer);
+	}
+
+	/**
+	 * Checks and casts an actual viewer on the workbench UI thread.
+	 *
+	 * @param viewer the viewer to check
+	 * @return the same viewer as a live table viewer
+	 * @throws AssertionError if the viewer fails the checks of
+	 *         {@link #requireLiveViewer(Viewer, Class, Object)}
+	 */
+	protected final TableViewer requireTableViewer(Viewer viewer) {
+		return requireLiveViewer(viewer, TableViewer.class, viewer);
+	}
+
+	/**
+	 * Requests selection and reveal of a single element in a live viewer on the
+	 * workbench UI thread.
+	 *
+	 * @param viewer the live viewer
+	 * @param element the non-null element to select
+	 * @throws AssertionError if the caller is off the workbench UI thread or
+	 *         the viewer or its control is unavailable
+	 */
+	protected final void select(StructuredViewer viewer, Object element) {
+		requireLiveViewer(viewer, StructuredViewer.class, viewer)
+				.setSelection(new StructuredSelection(element), true);
+	}
+
+	/**
+	 * Clears the selection of a live viewer on the workbench UI thread.
+	 *
+	 * @param viewer the live viewer
+	 * @throws AssertionError if the caller is off the workbench UI thread or
+	 *         the viewer or its control is unavailable
+	 */
+	protected final void clearSelection(StructuredViewer viewer) {
+		requireLiveViewer(viewer, StructuredViewer.class, viewer).setSelection(StructuredSelection.EMPTY);
+	}
+
+	/**
+	 * Checks the current selection of an already active editor or view on the
+	 * workbench UI thread. The source, the site's registered provider and the
+	 * window selection service must each report exactly one element of the
+	 * expected identity. This assertion observes their current state immediately.
+	 *
+	 * @param part the active part in the test window
+	 * @param source the actual selection source, usually the part's live viewer
+	 * @param expected the expected selected object
+	 * @throws AssertionError if the part is inactive, either provider is missing,
+	 *         the selection differs at any source, or the caller is off the
+	 *         workbench UI thread
+	 */
+	protected final void assertPartSelection(IWorkbenchPart part, ISelectionProvider source, Object expected) {
+		var testWindow = getWorkbenchWindow();
+		assertNotNull("Expected an active workbench part", part);
+		assertSame("Expected the active part in the test window", part, testWindow.getPartService().getActivePart());
+		assertNotNull("The part has no supplied selection source", source);
+		assertSingleSelection("part selection source", expected, source.getSelection());
+		ISelectionProvider provider = part.getSite().getSelectionProvider();
+		assertNotNull("The part has no registered selection provider", provider);
+		assertSingleSelection("registered selection provider", expected, provider.getSelection());
+		assertSingleSelection("workbench selection service", expected, testWindow.getSelectionService().getSelection());
 	}
 
 	/**

@@ -67,7 +67,10 @@ The `org.eclipse.emf.parsley.ui.tests` module tests the generic
 `org.eclipse.emf.parsley.ui.junit4` harness and, through
 `org.eclipse.emf.parsley.ui.junit4.parsley`, Parsley views and editors
 contributed to the workbench. Only the test module and the Parsley harness
-depend on Parsley; keep the generic harness free of EMF, Parsley and SWTBot.
+depend on Parsley application bundles. The generic workbench harness uses
+stateless assertions from `org.eclipse.emf.parsley.junit4`, which brings EMF
+and Data Binding through its existing dependencies. It borrows the workbench
+display and has no SWTBot dependency.
 Run the suite in a graphical session with JDK 25.
 
 ```sh
