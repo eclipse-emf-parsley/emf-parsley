@@ -5,13 +5,13 @@
 	<projects/>
 	<buildSpec>
 		<buildCommand>
-			<name>org.eclipse.emf.parsley.ui.tests.fixtureBuilder</name>
+			<name>org.eclipse.emf.parsley.ui.junit4.tests.fixtureBuilder</name>
 			<arguments>
 				<dictionary><key>fixture</key><value>preserved</value></dictionary>
 			</arguments>
 		</buildCommand>
 	</buildSpec>
 	<natures>
-		<nature>org.eclipse.emf.parsley.ui.tests.fixtureNature</nature>
+		<nature>org.eclipse.emf.parsley.ui.junit4.tests.fixtureNature</nature>
 	</natures>
 </projectDescription>

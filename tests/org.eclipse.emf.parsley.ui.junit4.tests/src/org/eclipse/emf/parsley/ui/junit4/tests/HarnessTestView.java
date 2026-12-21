@@ -7,7 +7,7 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  *******************************************************************************/
-package org.eclipse.emf.parsley.ui.tests;
+package org.eclipse.emf.parsley.ui.junit4.tests;
 
 import org.eclipse.jface.viewers.ArrayContentProvider;
 import org.eclipse.jface.viewers.TableViewer;
@@ -24,7 +24,7 @@ import org.eclipse.ui.part.ViewPart;
  */
 public class HarnessTestView extends ViewPart {
 
-	static final String ID = "org.eclipse.emf.parsley.ui.tests.harnessView";
+	static final String ID = "org.eclipse.emf.parsley.ui.junit4.tests.harnessView";
 
 	private TableViewer viewer;
 

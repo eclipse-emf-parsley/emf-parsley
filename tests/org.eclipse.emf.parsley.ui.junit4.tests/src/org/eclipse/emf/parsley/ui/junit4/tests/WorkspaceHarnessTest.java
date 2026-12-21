@@ -7,7 +7,7 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  *******************************************************************************/
-package org.eclipse.emf.parsley.ui.tests;
+package org.eclipse.emf.parsley.ui.junit4.tests;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -50,8 +50,8 @@ public class WorkspaceHarnessTest extends AbstractWorkbenchTest {
 
 	private static final String FIXTURE = "fixtures/project-directory";
 	private static final String PROJECT = "harness-imported-project";
-	private static final String NATURE = "org.eclipse.emf.parsley.ui.tests.fixtureNature";
-	private static final String BUILDER = "org.eclipse.emf.parsley.ui.tests.fixtureBuilder";
+	private static final String NATURE = "org.eclipse.emf.parsley.ui.junit4.tests.fixtureNature";
+	private static final String BUILDER = "org.eclipse.emf.parsley.ui.junit4.tests.fixtureBuilder";
 	private static final String PAYLOAD = "nested/content.txt";
 
 	@Rule
@@ -137,7 +137,7 @@ public class WorkspaceHarnessTest extends AbstractWorkbenchTest {
 		var attributes = manifest.getMainAttributes();
 		attributes.put(Attributes.Name.MANIFEST_VERSION, "1.0");
 		attributes.putValue("Bundle-ManifestVersion", "2");
-		attributes.putValue("Bundle-SymbolicName", "org.eclipse.emf.parsley.ui.tests.fixtureJar");
+		attributes.putValue("Bundle-SymbolicName", "org.eclipse.emf.parsley.ui.junit4.tests.fixtureJar");
 		byte[] binary = { 0, (byte) 0xFF, (byte) 0x80 };
 		try (var output = new JarOutputStream(Files.newOutputStream(jar), manifest)) {
 			entry(output, FIXTURE + "/.project", readBundle(FIXTURE + "/.project"));

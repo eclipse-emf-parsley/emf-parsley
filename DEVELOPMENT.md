@@ -19,7 +19,7 @@ dependencies, and Eclipse p2 repositories.
 | --- | --- |
 | [plugins/](plugins/) | Runtime and UI bundles, shared code, and RAP variants |
 | [dsl/](dsl/) | Xtext grammar, generators, Eclipse tooling, and DSL tests |
-| [tests/](tests/) | Runtime, CDO, and SWTBot tests, test models, and coverage aggregation |
+| [tests/](tests/) | Harness self-tests, application and workbench integration tests, CDO and SWTBot tests, shared fixtures, and coverage aggregation |
 | [examples/](examples/), [features/](features/), [doc/](doc/) | Examples, Eclipse features, and documentation |
 | [releng/org.eclipse.emf.parsley.parent/](releng/org.eclipse.emf.parsley.parent/) | Maven/Tycho reactor and build profiles |
 | [devtools/org.eclipse.emf.parsley.targetplatform/](devtools/org.eclipse.emf.parsley.targetplatform/) | Eclipse target definitions |
@@ -51,9 +51,11 @@ artifacts out of target-platform resolution.
 | Runtime, providers, viewers, widgets, and databinding | `:org.eclipse.emf.parsley.tests` |
 | DSL parsing, validation, scoping, and generation | `:org.eclipse.emf.parsley.dsl.tests` |
 | DSL Eclipse UI and builders | `:org.eclipse.emf.parsley.dsl.ui.tests` |
-| JUnit 4 workbench harness and Parsley workbench parts | `:org.eclipse.emf.parsley.ui.tests` |
+| Standalone JUnit 4 harness self-tests | `:org.eclipse.emf.parsley.junit4.tests` |
+| Workbench JUnit 4 harness self-tests | `:org.eclipse.emf.parsley.ui.junit4.tests` |
+| Parsley workbench integration | `:org.eclipse.emf.parsley.ui.tests` |
 | CDO integration | `:org.eclipse.emf.parsley.cdo.tests` |
-| SWTBot workbench integration | `:org.eclipse.emf.parsley.tests.swtbot` |
+| SWTBot functional and native interaction tests | `:org.eclipse.emf.parsley.tests.swtbot` |
 | SWTBot examples, e4, and CDO | `:org.eclipse.emf.parsley.tests.swtbot.examples`, `:org.eclipse.emf.parsley.tests.swtbot.e4`, `:org.eclipse.emf.parsley.tests.swtbot.cdo` |
 
 Separate multiple selectors with commas. The `org.eclipse.emf.parsley.tests.views`
@@ -61,32 +63,34 @@ bundle supplies test views to other modules. Its `library` package and
 `fixtures/MyTestProject` directory hold the Library views, Guice factories and
 model shared by the JUnit 4 workbench tests and the SWTBot tests.
 
-### Run the JUnit 4 workbench harness tests
+### Run the standalone and workbench suites
 
-The `org.eclipse.emf.parsley.ui.tests` module tests the generic
-`org.eclipse.emf.parsley.ui.junit4` harness and, through
-`org.eclipse.emf.parsley.ui.junit4.parsley`, Parsley views and editors
-contributed to the workbench. Only the test module and the Parsley harness
-depend on Parsley application bundles. The generic workbench harness uses
-stateless assertions from `org.eclipse.emf.parsley.junit4`, which brings EMF
-and Data Binding through its existing dependencies. It borrows the workbench
-display and has no SWTBot dependency.
-Run the suite in a graphical session with JDK 25.
+The standalone harness self-tests and Parsley application tests run in plain
+JUnit 4 through Maven Surefire. The workbench harness self-tests and Parsley
+workbench integration tests run through Tycho on the workbench UI thread.
+Both harness self-test projects exercise generic and Parsley-specific support.
+The workbench self-test project owns the contributed generic view and editor
+and the workspace import fixture. The application workbench suite uses the
+shared Library fixtures in `org.eclipse.emf.parsley.tests.views`.
+
+Use the selectors above with the focused build command. To run both harness
+self-test projects in a graphical session with JDK 25, use:
 
 ```sh
 ./mvnw -f releng/org.eclipse.emf.parsley.parent/pom.xml \
-  -Prcp-build clean verify -pl :org.eclipse.emf.parsley.ui.tests -am \
+  -Prcp-build clean verify \
+  -pl :org.eclipse.emf.parsley.junit4.tests,:org.eclipse.emf.parsley.ui.junit4.tests -am \
   -Djgit.dirtyWorkingTree=ignore -Dtycho.localArtifacts=ignore
 ```
 
-Use `-Dui.tests.skip=true` to skip this suite independently. In Eclipse,
-import the harness and test projects with the repository's `simrel` target
-active. Right-click the `org.eclipse.emf.parsley.ui.tests` project and
-choose **Run As > JUnit Plug-in Test**. The project launch runs tests on
-the workbench UI thread in a dedicated test workspace. The cleanup fixtures
-use a separate method annotation, so Eclipse discovers only their enclosing
-tests. Those tests run the fixtures explicitly and check the deliberate
-failures and subsequent cleanup.
+`-Dsimple.tests.skip=true` skips the standalone layer.
+`-Dui.tests.skip=true` skips the two JUnit 4 workbench suites.
+In Eclipse, import the projects with the repository's `simrel` target active.
+Use **Run As > JUnit Test** on either standalone project and
+**Run As > JUnit Plug-in Test** on either workbench project. The shared
+workbench launches use separate test workspaces and run on the UI thread.
+The deliberately failing cleanup fixtures use a separate method annotation
+so only their enclosing tests are discovered.
 
 `AbstractWorkbenchTest` owns the projects it creates or imports and closes
 the editors and views it opens before deleting those projects. Use
@@ -105,7 +109,7 @@ outcome.
 
 ### Run a single test class or method
 
-The runtime test module uses Maven Surefire. Use `-Dtest=ClassName` for one
+The standalone test projects use Maven Surefire. Use `-Dtest=ClassName` for one
 class. Add `#methodName` and quote the selector for one method.
 
 ```sh
@@ -125,7 +129,7 @@ other reactor modules continue when the selector matches no tests. Check the
 selected module's `target/surefire-reports/` for the expected class or method,
 since a typo can also produce zero matches.
 
-The DSL, CDO, and SWTBot test bundles use Tycho Surefire. In Tycho 5.0.4,
+The workbench, DSL, CDO, and SWTBot test bundles use Tycho Surefire. In Tycho 5.0.4,
 `-Dtest=ClassName` matches a test source file, so use a class selector here.
 Tycho also accepts `-DtestClass=fully.qualified.ClassName` when `-Dtest` is
 omitted.

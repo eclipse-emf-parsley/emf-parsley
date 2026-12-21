@@ -7,7 +7,7 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  *******************************************************************************/
-package org.eclipse.emf.parsley.ui.tests;
+package org.eclipse.emf.parsley.ui.junit4.tests;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -32,7 +32,7 @@ import org.eclipse.ui.part.EditorPart;
  */
 public class HarnessTestEditor extends EditorPart {
 
-	static final String ID = "org.eclipse.emf.parsley.ui.tests.harnessEditor";
+	static final String ID = "org.eclipse.emf.parsley.ui.junit4.tests.harnessEditor";
 
 	private IFile file;
 	private String initialText;

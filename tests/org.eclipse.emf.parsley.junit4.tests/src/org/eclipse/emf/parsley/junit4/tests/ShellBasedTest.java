@@ -6,11 +6,11 @@
  * https://www.eclipse.org/legal/epl-2.0
  *
  * SPDX-License-Identifier: EPL-2.0
- * 
+ *
  * Contributors:
  * Lorenzo Bettini - Initial contribution and API
  *******************************************************************************/
-package org.eclipse.emf.parsley.tests;
+package org.eclipse.emf.parsley.junit4.tests;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -23,7 +23,7 @@ import org.junit.Test;
 
 /**
  * Check that failures in shell based tests are caught and reported, and other tests.
- * 
+ *
  * @author Lorenzo Bettini
  */
 public class ShellBasedTest extends AbstractEmfParsleyShellBasedTest {

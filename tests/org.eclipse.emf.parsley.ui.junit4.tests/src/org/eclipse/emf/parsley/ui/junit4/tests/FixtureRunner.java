@@ -7,7 +7,7 @@
  *
  * SPDX-License-Identifier: EPL-2.0
  *******************************************************************************/
-package org.eclipse.emf.parsley.ui.tests;
+package org.eclipse.emf.parsley.ui.junit4.tests;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
