@@ -84,10 +84,21 @@
 			<version>${project.version}</version>
 			<scope>test</scope>
 		</dependency>
-		<!-- Keep execution data from the standalone self-tests moved out of parsley.tests. -->
 		<dependency>
 			<groupId>${project.groupId}</groupId>
 			<artifactId>org.eclipse.emf.parsley.junit4.tests</artifactId>
+			<version>${project.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>${project.groupId}</groupId>
+			<artifactId>org.eclipse.emf.parsley.ui.tests</artifactId>
+			<version>${project.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>${project.groupId}</groupId>
+			<artifactId>org.eclipse.emf.parsley.ui.junit4.tests</artifactId>
 			<version>${project.version}</version>
 			<scope>test</scope>
 		</dependency>
