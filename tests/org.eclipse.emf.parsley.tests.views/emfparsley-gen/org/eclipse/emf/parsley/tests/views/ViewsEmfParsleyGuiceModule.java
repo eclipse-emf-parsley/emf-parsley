@@ -9,6 +9,7 @@ import org.eclipse.emf.parsley.tests.views.config.ViewsConfigurator;
 import org.eclipse.emf.parsley.tests.views.resource.ViewsResourceManager;
 import org.eclipse.emf.parsley.tests.views.ui.provider.ViewsTableFeaturesProvider;
 import org.eclipse.emf.parsley.ui.provider.TableFeaturesProvider;
+import org.eclipse.emf.parsley.viewers.TableViewerCellEditorFactory;
 import org.eclipse.emf.parsley.viewers.TableViewerColumnBuilder;
 import org.eclipse.emf.parsley.viewers.TableViewerEditableColumnBuilder;
 import org.eclipse.ui.plugin.AbstractUIPlugin;
@@ -34,6 +35,10 @@ public class ViewsEmfParsleyGuiceModule extends EmfParsleyGuiceModule {
   @Override
   public Class<? extends TableViewerColumnBuilder> bindTableViewerColumnBuilder() {
     return TableViewerEditableColumnBuilder.class;
+  }
+
+  public Class<? extends TableViewerCellEditorFactory> bindTableViewerCellEditorFactory() {
+    return ObservingTableViewerCellEditorFactory.class;
   }
 
   @Override

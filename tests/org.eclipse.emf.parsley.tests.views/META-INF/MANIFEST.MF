@@ -18,5 +18,6 @@ Require-Bundle: org.eclipse.core.runtime,
 Import-Package: org.apache.log4j,
  org.apache.commons.logging
 Bundle-RequiredExecutionEnvironment: JavaSE-21
-Export-Package: org.eclipse.emf.parsley.tests.views.library
+Export-Package: org.eclipse.emf.parsley.tests.views;x-friends:="org.eclipse.emf.parsley.ui.tests",
+ org.eclipse.emf.parsley.tests.views.library
 Automatic-Module-Name: org.eclipse.emf.parsley.tests.views

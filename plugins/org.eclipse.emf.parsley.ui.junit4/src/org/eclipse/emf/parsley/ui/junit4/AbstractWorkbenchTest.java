@@ -13,20 +13,18 @@ import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSing
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
-import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.runtime.Adapters;
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.emf.parsley.junit4.ui.util.SwtEventWait;
 import org.eclipse.jface.viewers.ISelectionProvider;
 import org.eclipse.jface.viewers.StructuredSelection;
 import org.eclipse.jface.viewers.StructuredViewer;
@@ -65,7 +63,6 @@ import org.osgi.framework.Bundle;
 public abstract class AbstractWorkbenchTest {
 
 	private static final int MAX_PENDING_DISPATCHES = 100;
-	private static final int IDLE_POLL_MILLIS = 10;
 
 	private static final int EDITOR_MATCH = IWorkbenchPage.MATCH_INPUT | IWorkbenchPage.MATCH_ID;
 
@@ -662,35 +659,6 @@ public abstract class AbstractWorkbenchTest {
 	 * @throws AssertionError if the deadline expires before the condition is observed
 	 */
 	protected final void waitUntil(String description, int timeoutMillis, BooleanSupplier condition) {
-		Display uiDisplay = getDisplay();
-		Objects.requireNonNull(description);
-		Objects.requireNonNull(condition);
-		if (timeoutMillis <= 0) {
-			throw new IllegalArgumentException("Timeout must be positive");
-		}
-		long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis);
-		Runnable wakeup = () -> { };
-		do {
-			if (condition.getAsBoolean()) {
-				return;
-			}
-			if (deadline - System.nanoTime() <= 0) {
-				break;
-			}
-			if (!uiDisplay.readAndDispatch()) {
-				long remaining = deadline - System.nanoTime();
-				if (remaining <= 0) {
-					break;
-				}
-				int delay = (int) Math.clamp(TimeUnit.NANOSECONDS.toMillis(remaining), 1, IDLE_POLL_MILLIS);
-				uiDisplay.timerExec(delay, wakeup);
-				try {
-					uiDisplay.sleep();
-				} finally {
-					uiDisplay.timerExec(-1, wakeup);
-				}
-			}
-		} while (deadline - System.nanoTime() > 0);
-		fail("Timed out after " + timeoutMillis + " ms waiting for " + description + " (condition remained false)");
+		SwtEventWait.waitUntil(getDisplay(), description, timeoutMillis, condition);
 	}
 }

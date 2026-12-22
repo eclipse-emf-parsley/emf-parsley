@@ -4,9 +4,11 @@ import org.eclipse.emf.parsley.resource.ValidateBeforeSaveStrategy
 import org.eclipse.emf.parsley.tests.models.testmodels.ClassForControls
 import org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsFactory
 import org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage
+import org.eclipse.emf.parsley.tests.views.ObservingTableViewerCellEditorFactory
 import org.eclipse.emf.parsley.tests.views.ViewsSaveableEditableTableView
 import org.eclipse.emf.parsley.tests.views.ViewsSaveableTreeFormView
 import org.eclipse.emf.parsley.tests.views.ViewsSaveableTreeView
+import org.eclipse.emf.parsley.viewers.TableViewerCellEditorFactory
 import org.eclipse.emf.parsley.viewers.TableViewerColumnBuilder
 import org.eclipse.emf.parsley.viewers.TableViewerEditableColumnBuilder
 
@@ -37,6 +39,7 @@ module org.eclipse.emf.parsley.tests.views {
 	bindings {
 		type ResourceSaveStrategy -> ValidateBeforeSaveStrategy
 		type TableViewerColumnBuilder -> TableViewerEditableColumnBuilder
+		type TableViewerCellEditorFactory -> ObservingTableViewerCellEditorFactory
 	}
 	
 	configurator {
