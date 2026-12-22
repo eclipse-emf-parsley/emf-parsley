@@ -15,5 +15,8 @@ Require-Bundle: org.eclipse.ui,
  org.eclipse.emf.parsley.examples.library,
  org.eclipse.emf.parsley.examples.editors,
  org.eclipse.emf.parsley.tests.views
+Import-Package: org.eclipse.emf.edit.ui.view,
+ org.eclipse.ui.views.contentoutline,
+ org.eclipse.ui.views.properties;ui.views=split
 Automatic-Module-Name: org.eclipse.emf.parsley.ui.tests
 
