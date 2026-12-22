@@ -13,16 +13,22 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 import org.eclipse.jface.viewers.ISelection;
 import org.eclipse.jface.viewers.IStructuredSelection;
 import org.eclipse.swt.widgets.Item;
 import org.eclipse.swt.widgets.Table;
+import org.eclipse.swt.widgets.TableColumn;
+import org.eclipse.swt.widgets.TableItem;
+import org.eclipse.swt.widgets.Tree;
+import org.eclipse.swt.widgets.TreeColumn;
+import org.eclipse.swt.widgets.TreeItem;
 
 /**
  * Immediate assertions on JFace selections, SWT widgets and object identities.
@@ -61,14 +67,193 @@ public final class ViewerAssertions {
 	 * @throws AssertionError if no column or multiple columns match
 	 */
 	public static int findColumnIndex(Table table, String header) {
-		var headers = new ArrayList<String>();
-		for (var column : table.getColumns()) {
-			headers.add(column.getText());
-		}
+		return findColumnIndex(columnHeaders(table), header);
+	}
+
+	/**
+	 * Finds a unique exact column header on the tree's SWT thread.
+	 *
+	 * @param tree the live tree
+	 * @param header the exact header text
+	 * @return the zero-based creation index, used by SWT item accessors
+	 * @throws AssertionError if no column or multiple columns match
+	 */
+	public static int findColumnIndex(Tree tree, String header) {
+		return findColumnIndex(columnHeaders(tree), header);
+	}
+
+	/**
+	 * Reads explicit headers in creation order, including empty and repeated text.
+	 *
+	 * @param table the live table, accessed on its owning SWT thread
+	 * @return an immutable snapshot, empty if there are no explicit columns
+	 */
+	public static List<String> columnHeaders(Table table) {
+		return Arrays.stream(table.getColumns()).map(TableColumn::getText).toList();
+	}
+
+	/**
+	 * Reads explicit headers in creation order, including empty and repeated text.
+	 *
+	 * @param tree the live tree, accessed on its owning SWT thread
+	 * @return an immutable snapshot, empty if there are no explicit columns
+	 */
+	public static List<String> columnHeaders(Tree tree) {
+		return Arrays.stream(tree.getColumns()).map(TreeColumn::getText).toList();
+	}
+
+	private static int findColumnIndex(List<String> headers, String header) {
 		int index = headers.indexOf(header);
 		assertTrue("No column '" + header + "' in " + headers, index >= 0);
 		assertEquals("More than one column '" + header + "' in " + headers, index, headers.lastIndexOf(header));
 		return index;
+	}
+
+	/**
+	 * Reads first-column text in the supplied item order.
+	 *
+	 * @param items live, already populated table items on their owning SWT thread
+	 * @return raw text with a newline after each row, or an empty string
+	 */
+	public static String tableItemsRepresentation(TableItem[] items) {
+		var buffer = new StringBuilder();
+		for (TableItem item : items) {
+			buffer.append(item.getText()).append('\n');
+		}
+		return buffer.toString();
+	}
+
+	/**
+	 * Reads first-column text in depth-first preorder, in SWT sibling order.
+	 * Includes existing items under collapsed nodes. This traversal is for
+	 * populated nonvirtual trees and performs no expansion or population.
+	 *
+	 * @param items live starting items at depth zero on their owning SWT thread
+	 * @param indentWidth spaces added at each level
+	 * @return raw text with a newline after each item, or an empty string
+	 */
+	public static String treeItemsRepresentation(TreeItem[] items, int indentWidth) {
+		var buffer = new StringBuilder();
+		appendTreeItems(items, buffer, 0, indentWidth);
+		return buffer.toString();
+	}
+
+	private static void appendTreeItems(TreeItem[] items, StringBuilder buffer, int indent, int indentWidth) {
+		for (TreeItem item : items) {
+			for (int i = 0; i < indent; i++) {
+				buffer.append(' ');
+			}
+			buffer.append(item.getText()).append('\n');
+			appendTreeItems(item.getItems(), buffer, indent + indentWidth, indentWidth);
+		}
+	}
+
+	/**
+	 * Compares the first-column labels of the supplied rows in order.
+	 *
+	 * @param items live, already populated table items on their owning SWT thread
+	 * @param expected the expected snapshot, trimmed with carriage returns removed
+	 * @throws AssertionError if the normalized snapshots differ
+	 */
+	public static void assertTableLabels(TableItem[] items, CharSequence expected) {
+		assertLabelSnapshot(expected, () -> tableItemsRepresentation(items));
+	}
+
+	/**
+	 * Compares the first-column labels of existing tree items in depth-first
+	 * preorder, with two spaces per level.
+	 *
+	 * @param items live starting items in a populated nonvirtual tree on its owning SWT thread
+	 * @param expected the expected snapshot, trimmed with carriage returns removed
+	 * @throws AssertionError if the normalized snapshots differ
+	 */
+	public static void assertTreeLabels(TreeItem[] items, CharSequence expected) {
+		assertLabelSnapshot(expected, () -> treeItemsRepresentation(items, 2));
+	}
+
+	/**
+	 * Compares snapshots after trimming each whole string and removing carriage
+	 * returns. Normalizes the expected value before invoking the supplier once
+	 * on the caller's thread.
+	 *
+	 * @param expected the expected snapshot
+	 * @param actual supplies the observed snapshot synchronously
+	 * @throws AssertionError if the normalized snapshots differ
+	 */
+	public static void assertLabelSnapshot(CharSequence expected, Supplier<String> actual) {
+		assertEquals(normalizeSnapshot(expected.toString()), normalizeSnapshot(actual.get()));
+	}
+
+	private static String normalizeSnapshot(String text) {
+		return text.trim().replace("\r", "");
+	}
+
+	/**
+	 * Checks exact text at a table item's zero-based creation column.
+	 *
+	 * @param item the live, populated item on its owning SWT thread
+	 * @param columnIndex the creation index, or zero for an implicit column
+	 * @param expected the exact cell text
+	 * @throws AssertionError if the index is invalid or the text differs
+	 */
+	public static void assertCellText(TableItem item, int columnIndex, String expected) {
+		assertCellText(item, columnIndex, expected, null);
+	}
+
+	/**
+	 * Checks exact text at a uniquely named table column.
+	 *
+	 * @param item the live, populated item on its owning SWT thread
+	 * @param header the exact explicit header
+	 * @param expected the exact cell text
+	 * @throws AssertionError if the header is missing or ambiguous, or the text differs
+	 */
+	public static void assertCellText(TableItem item, String header, String expected) {
+		assertCellText(item, findColumnIndex(item.getParent(), header), expected, header);
+	}
+
+	private static void assertCellText(TableItem item, int columnIndex, String expected, String header) {
+		assertValidColumnIndex(columnIndex, item.getParent().getColumnCount());
+		assertEquals(cellDescription(item, columnIndex, header), expected, item.getText(columnIndex));
+	}
+
+	/**
+	 * Checks exact text at a tree item's zero-based creation column.
+	 *
+	 * @param item the live, populated item on its owning SWT thread
+	 * @param columnIndex the creation index, or zero for an implicit column
+	 * @param expected the exact cell text
+	 * @throws AssertionError if the index is invalid or the text differs
+	 */
+	public static void assertCellText(TreeItem item, int columnIndex, String expected) {
+		assertCellText(item, columnIndex, expected, null);
+	}
+
+	/**
+	 * Checks exact text at a uniquely named tree column.
+	 *
+	 * @param item the live, populated item on its owning SWT thread
+	 * @param header the exact explicit header
+	 * @param expected the exact cell text
+	 * @throws AssertionError if the header is missing or ambiguous, or the text differs
+	 */
+	public static void assertCellText(TreeItem item, String header, String expected) {
+		assertCellText(item, findColumnIndex(item.getParent(), header), expected, header);
+	}
+
+	private static void assertCellText(TreeItem item, int columnIndex, String expected, String header) {
+		assertValidColumnIndex(columnIndex, item.getParent().getColumnCount());
+		assertEquals(cellDescription(item, columnIndex, header), expected, item.getText(columnIndex));
+	}
+
+	private static void assertValidColumnIndex(int index, int columnCount) {
+		assertTrue("Invalid column index " + index + " for " + columnCount
+				+ " explicit columns (columnless widgets have implicit column 0)",
+				index >= 0 && index < Math.max(1, columnCount));
+	}
+
+	private static String cellDescription(Item item, int index, String header) {
+		return "Cell in " + item + " at column " + index + (header == null ? "" : " ('" + header + "')");
 	}
 
 	/**

@@ -9,6 +9,7 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.ui.tests;
 
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSameElementsIgnoringOrder;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findColumnIndex;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
@@ -70,13 +71,13 @@ public class EmfParsleyOnSelectionWorkbenchTest extends AbstractEmfParsleyWorkbe
 		var writer = library.getWriters().get(0);
 
 		var resourceItem = findUniqueItemByData(viewer.getTree().getItems(), resource);
-		assertEquals(SHARED_LIBRARY_URI, resourceItem.getText());
+		assertCellText(resourceItem, 0, SHARED_LIBRARY_URI);
 		viewer.expandToLevel(resource, 1);
 		var libraryItem = findUniqueItemByData(resourceItem.getItems(), library);
-		assertEquals(LIBRARY_LABEL, libraryItem.getText());
+		assertCellText(libraryItem, 0, LIBRARY_LABEL);
 		viewer.expandToLevel(library, 1);
 		var writerItem = findUniqueItemByData(libraryItem.getItems(), writer);
-		assertEquals(WRITER_LABEL, writerItem.getText());
+		assertCellText(writerItem, 0, WRITER_LABEL);
 	}
 
 	@Test
@@ -142,7 +143,7 @@ public class EmfParsleyOnSelectionWorkbenchTest extends AbstractEmfParsleyWorkbe
 	private static List<Book> libraryBooks(Library library) {
 		var books = new ArrayList<Book>();
 		library.getStock().stream().filter(Book.class::isInstance).map(Book.class::cast).forEach(books::add);
-		assertEquals(2, books.size());
+		assertEquals("Fixture book count", BOOK_TITLES.size(), books.size());
 		return books;
 	}
 
@@ -165,19 +166,14 @@ public class EmfParsleyOnSelectionWorkbenchTest extends AbstractEmfParsleyWorkbe
 	}
 
 	private static void assertBooksDisplayed(TableViewer viewer, List<Book> expectedBooks) {
-		var table = viewer.getTable();
-		var titleColumn = findColumnIndex(table, TITLE_HEADER);
-		var authorColumn = findColumnIndex(table, AUTHOR_HEADER);
-		var items = table.getItems();
-		assertEquals("Displayed book count", expectedBooks.size(), items.length);
+		var items = viewer.getTable().getItems();
+		assertEquals("Displayed book count", BOOK_TITLES.size(), items.length);
 		for (String title : BOOK_TITLES) {
-			var book = expectedBooks.stream()
-					.filter(candidate -> title.equals(candidate.getTitle()))
-					.findFirst()
-					.orElseThrow(() -> new AssertionError("Missing fixture book with title " + title));
-			var row = findUniqueItemByData(items, book);
-			assertEquals("Title for " + book, title, row.getText(titleColumn));
-			assertEquals("Author for " + book, WRITER_LABEL, row.getText(authorColumn));
+			var matches = expectedBooks.stream().filter(book -> title.equals(book.getTitle())).toList();
+			assertEquals("Fixture books with title " + title, 1, matches.size());
+			var row = findUniqueItemByData(items, matches.get(0));
+			assertCellText(row, TITLE_HEADER, title);
+			assertCellText(row, AUTHOR_HEADER, WRITER_LABEL);
 		}
 	}
 }

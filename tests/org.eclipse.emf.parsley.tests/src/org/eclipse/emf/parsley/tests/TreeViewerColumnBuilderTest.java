@@ -12,6 +12,8 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.tests;
 
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.columnHeaders;
 import static org.junit.Assert.assertEquals;
 
 import java.lang.reflect.Field;
@@ -44,8 +46,9 @@ public class TreeViewerColumnBuilderTest extends AbstractViewerTest {
 		syncExecVoid(() -> {
 			// the first column is the tree so we skip it
 			// the first feature of ClassForControls
-			assertEquals("booleanFeature", treeViewer.getTree().getColumns()[1].getText());
-			assertEquals("booleanObjectFeature", treeViewer.getTree().getColumns()[2].getText());
+			var headers = columnHeaders(treeViewer.getTree());
+			assertEquals("booleanFeature", headers.get(1));
+			assertEquals("booleanObjectFeature", headers.get(2));
 		});
 	}
 
@@ -60,8 +63,9 @@ public class TreeViewerColumnBuilderTest extends AbstractViewerTest {
 		syncExecVoid(() -> {
 			// the first column is the tree so we skip it
 			// custom caption
-			assertEquals("bool", treeViewer.getTree().getColumns()[1].getText());
-			assertEquals("booleanObjectFeature", treeViewer.getTree().getColumns()[2].getText());
+			var headers = columnHeaders(treeViewer.getTree());
+			assertEquals("bool", headers.get(1));
+			assertEquals("booleanObjectFeature", headers.get(2));
 		});
 	}
 
@@ -77,8 +81,9 @@ public class TreeViewerColumnBuilderTest extends AbstractViewerTest {
 		syncExecVoid(() -> {
 			// the first column is the tree so we skip it
 			// the first feature of ClassForControls
-			assertEquals("booleanFeature", treeViewer.getTree().getColumns()[1].getText());
-			assertEquals("booleanObjectFeature", treeViewer.getTree().getColumns()[2].getText());
+			var headers = columnHeaders(treeViewer.getTree());
+			assertEquals("booleanFeature", headers.get(1));
+			assertEquals("booleanObjectFeature", headers.get(2));
 		});
 	}
 
@@ -96,8 +101,9 @@ public class TreeViewerColumnBuilderTest extends AbstractViewerTest {
 		syncExecVoid(() -> {
 			// the first column is the tree so we skip it
 			// custom caption
-			assertEquals("bool", treeViewer.getTree().getColumns()[1].getText());
-			assertEquals("booleanObjectFeature", treeViewer.getTree().getColumns()[2].getText());
+			var headers = columnHeaders(treeViewer.getTree());
+			assertEquals("bool", headers.get(1));
+			assertEquals("booleanObjectFeature", headers.get(2));
 		});
 	}
 
@@ -142,9 +148,7 @@ public class TreeViewerColumnBuilderTest extends AbstractViewerTest {
 			fixtures.getTestContainer(), fixtures.getTestPackage().getClassWithName()
 		);
 		syncExecVoid(() -> {
-			assertEquals("Class With Name name 0",
-				treeViewer.getTree().getItems()[0].getText(0)
-			);
+			assertCellText(treeViewer.getTree().getItems()[0], 0, "Class With Name name 0");
 		});
 	}
 

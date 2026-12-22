@@ -20,12 +20,12 @@ import java.util.function.Supplier;
 
 import org.eclipse.core.databinding.observable.Realm;
 import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions;
 import org.eclipse.emf.parsley.junit4.util.TestDefaultRealm;
 import org.eclipse.jface.databinding.swt.DisplayRealm;
 import org.eclipse.jface.viewers.ComboViewer;
 import org.eclipse.jface.viewers.ISelectionProvider;
 import org.eclipse.jface.viewers.StructuredSelection;
-import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Control;
@@ -58,11 +58,7 @@ public abstract class AbstractEmfParsleyControlBasedTest extends
 	protected void assertCheckbox(final Control control, final boolean checked) {
 		assertControlClass(control, Button.class);
 		final Button button = ((Button) control);
-		syncExecVoid(() -> {
-			assertTrue("not a checkbox",
-					(button.getStyle() & SWT.CHECK) != 0);
-			assertEquals(checked, button.getSelection());
-		});
+		syncExecVoid(() -> ControlAssertions.assertCheckbox(button, checked));
 	}
 
 	protected void assertLabel(final Control control, final String expectedText) {
@@ -92,11 +88,7 @@ public abstract class AbstractEmfParsleyControlBasedTest extends
 			final String expectedElements, final int selected) {
 		assertControlClass(control, Combo.class);
 		final Combo combo = ((Combo) control);
-		syncExecVoid(() -> {
-			String actualElements = String.join(", ", combo.getItems());
-			assertEquals(expectedElements, actualElements);
-			assertEquals(selected, combo.getSelectionIndex());
-		});
+		syncExecVoid(() -> ControlAssertions.assertCombo(combo, expectedElements, selected));
 	}
 
 	protected void assertText(final Control control, final String expectedText) {

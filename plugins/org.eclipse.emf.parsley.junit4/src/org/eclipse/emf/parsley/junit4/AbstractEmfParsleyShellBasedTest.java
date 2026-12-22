@@ -12,12 +12,13 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.junit4;
 
-import static org.junit.Assert.assertEquals;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertLabelSnapshot;
 
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 import org.eclipse.emf.parsley.junit4.ui.util.DisplayHelperTestRule;
+import org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions;
 import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.jface.viewers.TreeViewer;
 import org.eclipse.swt.widgets.Display;
@@ -136,60 +137,55 @@ public abstract class AbstractEmfParsleyShellBasedTest {
 	}
 
 	/**
-	 * A string representation of the table is built; this string representation is then compared
-	 * with the expected representation.
+	 * Compares the first-column text of the table's items in order.
 	 *
-	 * @param tableViewer
-	 * @param expected
+	 * @param tableViewer the live viewer, accessed on its owning SWT thread
+	 * @param expected the expected snapshot
+	 * @throws AssertionError if the normalized snapshots differ
 	 */
 	protected void assertTable(TableViewer tableViewer, CharSequence expected) {
-		assertEquals(expected.toString().trim().replace("\r", ""),
-				tableItemsRepresentation(tableViewer.getTable().getItems()).trim().replace("\r", ""));
-	}
-
-	protected String tableItemsRepresentation(TableItem[] items) {
-		var buffer = new StringBuilder();
-		for (TableItem item : items) {
-			buffer.append(item.getText()).append("\n");
-		}
-		return buffer.toString();
+		assertLabelSnapshot(expected, () -> tableItemsRepresentation(tableViewer.getTable().getItems()));
 	}
 
 	/**
-	 * A string representation of the tree is built where children are indented
-	 * of TAB_INDENT number of tabs; this string representation is then compared
-	 * with the expected representation.
+	 * Reads the supplied table items in order.
 	 *
-	 * @param treeViewer
-	 * @param expected
+	 * @param items live, populated items on their owning SWT thread
+	 * @return the raw first-column text, with a newline after each row
 	 */
-	protected void assertAllLabels(TreeViewer treeViewer, CharSequence expected) {
-		assertEquals(expected.toString().trim().replace("\r", ""),
-				treeItemsRepresentation(getTreeItems(treeViewer)).trim().replace("\r", ""));
+	protected String tableItemsRepresentation(TableItem[] items) {
+		return ViewerAssertions.tableItemsRepresentation(items);
 	}
 
+	/**
+	 * Compares the first-column text of the materialized tree items in preorder,
+	 * with {@link #TAB_INDENT} spaces per level.
+	 *
+	 * @param treeViewer the live viewer, accessed on its owning SWT thread
+	 * @param expected the expected snapshot
+	 * @throws AssertionError if the normalized snapshots differ
+	 */
+	protected void assertAllLabels(TreeViewer treeViewer, CharSequence expected) {
+		assertLabelSnapshot(expected, () -> treeItemsRepresentation(getTreeItems(treeViewer)));
+	}
+
+	/**
+	 * Supplies the starting items for the tree snapshot.
+	 *
+	 * @param treeViewer the live viewer, accessed on its owning SWT thread
+	 * @return the root items by default, in SWT item order
+	 */
 	protected TreeItem[] getTreeItems(TreeViewer treeViewer) {
 		return treeViewer.getTree().getItems();
 	}
 
+	/**
+	 * Reads first-column text from the supplied items and their existing descendants.
+	 *
+	 * @param items live, populated items on their owning SWT thread
+	 * @return the raw indented text, with a newline after each item
+	 */
 	protected String treeItemsRepresentation(TreeItem[] items) {
-		var buffer = new StringBuilder();
-		// skip the root node
-		treeItemsRepresentation(items, buffer, 0);
-		return buffer.toString();
-	}
-
-	private void treeItemsRepresentation(TreeItem[] items, StringBuilder buffer, int tabs) {
-		for (TreeItem item : items) {
-			treeItemRepresentation(item, buffer, tabs);
-		}
-	}
-
-	private void treeItemRepresentation(TreeItem item, StringBuilder buffer, int tabs) {
-		for (int i = 0; i < tabs; ++i) {
-			buffer.append(" ");
-		}
-		buffer.append(item.getText() + "\n");
-		treeItemsRepresentation(item.getItems(), buffer, tabs + TAB_INDENT);
+		return ViewerAssertions.treeItemsRepresentation(items, TAB_INDENT);
 	}
 }

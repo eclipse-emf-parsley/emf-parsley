@@ -9,25 +9,37 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.junit4.tests;
 
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertLabelSnapshot;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSameElementsIgnoringOrder;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSingleSelection;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTableLabels;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTreeLabels;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.columnHeaders;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findColumnIndex;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.eclipse.emf.parsley.junit4.AbstractEmfParsleyShellBasedTest;
 import org.eclipse.jface.viewers.ISelection;
 import org.eclipse.jface.viewers.StructuredSelection;
+import org.eclipse.jface.viewers.TableViewer;
+import org.eclipse.jface.viewers.TreeViewer;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.TableColumn;
+import org.eclipse.swt.widgets.TableItem;
 import org.eclipse.swt.widgets.Tree;
+import org.eclipse.swt.widgets.TreeColumn;
 import org.eclipse.swt.widgets.TreeItem;
+import org.junit.ComparisonFailure;
 import org.junit.Test;
 
 /**
@@ -69,15 +81,22 @@ public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 	public void findsUniqueExactHeaderByCreationIndex() {
 		syncExecVoid(() -> {
 			var table = new Table(getShell(), SWT.NONE);
-			new TableColumn(table, SWT.NONE).setText("title");
+			var title = new TableColumn(table, SWT.NONE);
+			title.setText("title");
 			new TableColumn(table, SWT.NONE).setText("author");
 			table.setColumnOrder(new int[] { 1, 0 });
+			var headers = columnHeaders(table);
+			assertEquals(List.of("title", "author"), headers);
+			assertThrows(UnsupportedOperationException.class, () -> headers.set(0, "other"));
 			assertEquals(1, findColumnIndex(table, "author"));
 			var missing = assertThrows(AssertionError.class, () -> findColumnIndex(table, "Author"));
 			assertTrue(missing.getMessage(), missing.getMessage().contains("No column 'Author' in [title, author]"));
 			new TableColumn(table, SWT.NONE).setText("author");
 			var ambiguous = assertThrows(AssertionError.class, () -> findColumnIndex(table, "author"));
 			assertTrue(ambiguous.getMessage(), ambiguous.getMessage().contains("More than one column 'author'"));
+			title.setText("renamed");
+			assertEquals(List.of("renamed", "author", "author"), columnHeaders(table));
+			assertEquals(List.of("title", "author"), headers);
 		});
 	}
 
@@ -101,6 +120,224 @@ public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 			equal.setData(expected);
 			var ambiguous = assertThrows(AssertionError.class, () -> findUniqueItemByData(tree.getItems(), expected));
 			assertTrue(ambiguous.getMessage(), ambiguous.getMessage().contains("More than one item shows book"));
+		});
+	}
+	@Test
+	public void tableSnapshotUsesFirstColumnAndRowOrder() {
+		syncExecVoid(() -> {
+			var viewer = new TableViewer(getShell(), SWT.NONE);
+			var table = viewer.getTable();
+			new TableColumn(table, SWT.NONE);
+			new TableColumn(table, SWT.NONE);
+			var first = new TableItem(table, SWT.NONE);
+			first.setText(new String[] { "first", "other" });
+			var second = new TableItem(table, SWT.NONE);
+			second.setText(new String[] { "second", "also other" });
+			table.setColumnOrder(new int[] { 1, 0 });
+
+			assertEquals("first\nsecond\n", tableItemsRepresentation(table.getItems()));
+			assertTableLabels(table.getItems(), "first\nsecond");
+			var failure = assertThrows(ComparisonFailure.class,
+					() -> assertTableLabels(table.getItems(), "second\nfirst"));
+			assertEquals("second\nfirst", failure.getExpected());
+			assertEquals("first\nsecond", failure.getActual());
+		});
+	}
+
+	@Test
+	public void treeSnapshotUsesMaterializedPreorder() {
+		syncExecVoid(() -> {
+			var viewer = new TreeViewer(getShell(), SWT.NONE);
+			var tree = viewer.getTree();
+			new TreeColumn(tree, SWT.NONE);
+			new TreeColumn(tree, SWT.NONE);
+			var root = new TreeItem(tree, SWT.NONE);
+			root.setText(new String[] { "root", "other" });
+			var first = new TreeItem(root, SWT.NONE);
+			first.setText("first");
+			new TreeItem(first, SWT.NONE).setText("grandchild");
+			new TreeItem(root, SWT.NONE).setText("second");
+			var leaf = new TreeItem(tree, SWT.NONE);
+			leaf.setText("leaf");
+			root.setExpanded(false);
+
+			var expected = "root\n  first\n    grandchild\n  second\nleaf";
+			assertEquals(expected + "\n", treeItemsRepresentation(tree.getItems()));
+			assertTreeLabels(tree.getItems(), expected);
+			assertFalse(root.getExpanded());
+			assertEquals(2, root.getItemCount());
+			assertEquals(1, first.getItemCount());
+			assertEquals(0, leaf.getItemCount());
+		});
+	}
+
+	@Test
+	public void emptySnapshotsAndNormalizationPreserveComparisonBehavior() {
+		syncExecVoid(() -> {
+			var table = new TableViewer(getShell(), SWT.NONE);
+			var tree = new TreeViewer(getShell(), SWT.NONE);
+			var rows = table.getTable().getItems();
+			var roots = tree.getTree().getItems();
+			assertEquals("", tableItemsRepresentation(rows));
+			assertEquals("", treeItemsRepresentation(roots));
+			assertTableLabels(rows, " \r\n ");
+			assertTreeLabels(roots, " \r\n ");
+
+			var expected = new StringBuilder(" root\r\n  child \r\n");
+			var calls = new AtomicInteger();
+			assertLabelSnapshot(expected, () -> {
+				calls.incrementAndGet();
+				expected.setLength(0);
+				return "\nroot\r\n  child\r\n";
+			});
+			assertEquals(1, calls.get());
+
+			var failure = assertThrows(ComparisonFailure.class,
+					() -> assertLabelSnapshot("root\r\n child", () -> " root\r\n  child\r\n "));
+			assertEquals("root\n child", failure.getExpected());
+			assertEquals("root\n  child", failure.getActual());
+		});
+	}
+
+	@Test
+	public void treeHeadersUseCreationOrderAndRequireUniqueExactMatches() {
+		syncExecVoid(() -> {
+			var tree = new Tree(getShell(), SWT.NONE);
+			new TreeColumn(tree, SWT.NONE);
+			var value = new TreeColumn(tree, SWT.NONE);
+			value.setText("value");
+			tree.setColumnOrder(new int[] { 1, 0 });
+
+			var headers = columnHeaders(tree);
+			assertEquals(List.of("", "value"), headers);
+			assertEquals(1, findColumnIndex(tree, "value"));
+			assertThrows(UnsupportedOperationException.class, () -> headers.add("other"));
+			var missing = assertThrows(AssertionError.class, () -> findColumnIndex(tree, "Value"));
+			assertTrue(missing.getMessage(), missing.getMessage().contains("No column 'Value'"));
+			new TreeColumn(tree, SWT.NONE).setText("value");
+			var ambiguous = assertThrows(AssertionError.class, () -> findColumnIndex(tree, "value"));
+			assertTrue(ambiguous.getMessage(), ambiguous.getMessage().contains("More than one column 'value'"));
+			value.setText("renamed");
+			assertEquals(List.of("", "renamed", "value"), columnHeaders(tree));
+			assertEquals(List.of("", "value"), headers);
+		});
+	}
+
+	@Test
+	public void tableCellsAreCheckedByCreationIndexAndHeader() {
+		syncExecVoid(() -> {
+			var table = new Table(getShell(), SWT.NONE);
+			new TableColumn(table, SWT.NONE).setText("title");
+			new TableColumn(table, SWT.NONE).setText("author");
+			var equal = new TableItem(table, SWT.NONE);
+			equal.setData(new String("book"));
+			equal.setText(new String[] { "other title", "other author" });
+			var row = new TableItem(table, SWT.NONE);
+			var book = new String("book");
+			row.setData(book);
+			row.setText(new String[] { "title text", " author text " });
+			table.setColumnOrder(new int[] { 1, 0 });
+
+			var found = findUniqueItemByData(table.getItems(), book);
+			assertSame(row, found);
+			assertCellText(found, 0, "title text");
+			assertCellText(found, "author", " author text ");
+			var mismatch = assertThrows(ComparisonFailure.class, () -> assertCellText(found, "author", "author text"));
+			assertTrue(mismatch.getMessage(), mismatch.getMessage().contains("column 1 ('author')"));
+			assertEquals(" author text ", mismatch.getActual());
+			var missing = assertThrows(AssertionError.class, () -> assertCellText(found, "missing", ""));
+			assertTrue(missing.getMessage(), missing.getMessage().contains("No column 'missing'"));
+			new TableColumn(table, SWT.NONE).setText("author");
+			var ambiguous = assertThrows(AssertionError.class, () -> assertCellText(found, "author", ""));
+			assertTrue(ambiguous.getMessage(), ambiguous.getMessage().contains("More than one column 'author'"));
+
+			var columnless = new Table(getShell(), SWT.NONE);
+			var item = new TableItem(columnless, SWT.NONE);
+			item.setText("implicit");
+			assertTrue(columnHeaders(columnless).isEmpty());
+			assertCellText(item, 0, "implicit");
+			assertInvalidImplicitIndex(1, () -> assertCellText(item, 1, ""));
+			assertInvalidImplicitIndex(-1, () -> assertCellText(item, -1, ""));
+		});
+	}
+
+	@Test
+	public void treeCellsAreCheckedByCreationIndexAndHeader() {
+		syncExecVoid(() -> {
+			var tree = new Tree(getShell(), SWT.NONE);
+			new TreeColumn(tree, SWT.NONE).setText("name");
+			new TreeColumn(tree, SWT.NONE).setText("value");
+			var root = new TreeItem(tree, SWT.NONE);
+			var child = new TreeItem(root, SWT.NONE);
+			child.setText(new String[] { "child", "value text" });
+			tree.setColumnOrder(new int[] { 1, 0 });
+
+			assertCellText(child, 1, "value text");
+			assertCellText(child, "value", "value text");
+			var mismatch = assertThrows(ComparisonFailure.class, () -> assertCellText(child, 1, "Value text"));
+			assertTrue(mismatch.getMessage(), mismatch.getMessage().contains("column 1"));
+			assertEquals("value text", mismatch.getActual());
+
+			var columnless = new Tree(getShell(), SWT.NONE);
+			var item = new TreeItem(columnless, SWT.NONE);
+			item.setText("implicit");
+			assertTrue(columnHeaders(columnless).isEmpty());
+			assertCellText(item, 0, "implicit");
+			assertInvalidImplicitIndex(1, () -> assertCellText(item, 1, ""));
+			assertInvalidImplicitIndex(-1, () -> assertCellText(item, -1, ""));
+		});
+	}
+
+	private static void assertInvalidImplicitIndex(int index, Runnable assertion) {
+		var failure = assertThrows(AssertionError.class, assertion::run);
+		assertTrue(failure.getMessage(), failure.getMessage().contains("Invalid column index " + index));
+		assertTrue(failure.getMessage(), failure.getMessage().contains("0 explicit columns"));
+	}
+
+	@Test
+	public void legacyViewerAssertionsHonorRepresentationOverrides() {
+		syncExecVoid(() -> {
+			var table = new TableViewer(getShell(), SWT.NONE);
+			var row = new TableItem(table.getTable(), SWT.NONE);
+			row.setText("row");
+			var tree = new TreeViewer(getShell(), SWT.NONE);
+			new TreeItem(tree.getTree(), SWT.NONE).setText("excluded");
+			var root = new TreeItem(tree.getTree(), SWT.NONE);
+			root.setText("root");
+			new TreeItem(root, SWT.NONE).setText("child");
+			class CustomizedAssertions extends AbstractEmfParsleyShellBasedTest {
+				void check() {
+					assertTable(table, "overridden row");
+					assertAllLabels(tree, "root\n    child\n  custom");
+				}
+
+				@Override
+				protected String tableItemsRepresentation(TableItem[] items) {
+					assertEquals(1, items.length);
+					assertSame(row, items[0]);
+					return "overridden " + super.tableItemsRepresentation(items);
+				}
+
+				@Override
+				protected TreeItem[] getTreeItems(TreeViewer viewer) {
+					assertSame(tree, viewer);
+					return new TreeItem[] { root };
+				}
+
+				@Override
+				protected String treeItemsRepresentation(TreeItem[] items) {
+					assertEquals(1, items.length);
+					assertSame(root, items[0]);
+					return super.treeItemsRepresentation(items) + "  custom\r\n";
+				}
+			}
+			var originalIndent = TAB_INDENT;
+			try {
+				TAB_INDENT = 4;
+				new CustomizedAssertions().check();
+			} finally {
+				TAB_INDENT = originalIndent;
+			}
 		});
 	}
 }

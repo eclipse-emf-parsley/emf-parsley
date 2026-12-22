@@ -12,6 +12,8 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.tests;
 
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.columnHeaders;
 import static org.junit.Assert.assertEquals;
 
 import java.util.Arrays;
@@ -35,8 +37,9 @@ public class TableViewerColumnBuilderTest extends AbstractViewerTest {
 		);
 		syncExecVoid(() -> {
 			// the first feature of ClassForControls
-			assertEquals("booleanFeature", tableViewer.getTable().getColumns()[0].getText());
-			assertEquals("booleanObjectFeature", tableViewer.getTable().getColumns()[1].getText());
+			var headers = columnHeaders(tableViewer.getTable());
+			assertEquals("booleanFeature", headers.get(0));
+			assertEquals("booleanObjectFeature", headers.get(1));
 		});
 	}
 
@@ -78,9 +81,7 @@ public class TableViewerColumnBuilderTest extends AbstractViewerTest {
 			fixtures.getTestContainer(), fixtures.getTestPackage().getClassWithName()
 		);
 		syncExecVoid(() -> {
-			assertEquals("name 0",
-				tableViewer.getTable().getItems()[0].getText(0)
-			);
+			assertCellText(tableViewer.getTable().getItems()[0], 0, "name 0");
 		});
 	}
 
@@ -90,12 +91,8 @@ public class TableViewerColumnBuilderTest extends AbstractViewerTest {
 			fixtures.getTestContainer(), fixtures.getTestPackage().getClassForTable()
 		);
 		syncExecVoid(() -> {
-			assertEquals("Class With Name name 0",
-				tableViewer.getTable().getItems()[0].getText(0)
-			);
-			assertEquals("Class With Name name 0",
-				tableViewer.getTable().getItems()[0].getText(1)
-			);
+			assertCellText(tableViewer.getTable().getItems()[0], 0, "Class With Name name 0");
+			assertCellText(tableViewer.getTable().getItems()[0], 1, "Class With Name name 0");
 		});
 	}
 

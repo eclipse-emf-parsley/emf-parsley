@@ -12,14 +12,18 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.junit4.tests;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import org.eclipse.core.databinding.observable.Realm;
 import org.eclipse.emf.parsley.junit4.AbstractEmfParsleyControlBasedTest;
+import org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Button;
+import org.eclipse.swt.widgets.Combo;
+import org.junit.ComparisonFailure;
 import org.junit.Test;
 
 /**
@@ -55,5 +59,39 @@ public class ControlBasedTest extends AbstractEmfParsleyControlBasedTest {
 	public void testNotACheckboxIsDetected() {
 		var button = syncExec(() -> new Button(getShell(), SWT.NONE));
 		assertThrows(AssertionError.class, () -> assertCheckbox(button, false));
+	}
+	@Test
+	public void checkboxChecksStyleAndSelection() {
+		syncExecVoid(() -> {
+			var checkbox = new Button(getShell(), SWT.CHECK);
+			var pushButton = new Button(getShell(), SWT.PUSH);
+			ControlAssertions.assertCheckbox(checkbox, false);
+			checkbox.setSelection(true);
+			assertCheckbox(checkbox, true);
+			var selection = assertThrows(AssertionError.class,
+					() -> ControlAssertions.assertCheckbox(checkbox, false));
+			assertTrue(selection.getMessage(), selection.getMessage().contains("expected:<false>"));
+			var style = assertThrows(AssertionError.class,
+					() -> ControlAssertions.assertCheckbox(pushButton, false));
+			assertTrue(style.getMessage(), style.getMessage().contains("not a checkbox"));
+		});
+	}
+
+	@Test
+	public void comboChecksOrderedItemsAndSelectionIndex() {
+		syncExecVoid(() -> {
+			var combo = new Combo(getShell(), SWT.READ_ONLY);
+			combo.setItems("", "second", "third");
+			ControlAssertions.assertCombo(combo, ", second, third", -1);
+			combo.select(2);
+			assertCombo(combo, ", second, third", 2);
+			var items = assertThrows(ComparisonFailure.class,
+					() -> ControlAssertions.assertCombo(combo, ", third, second", 2));
+			assertEquals(", second, third", items.getActual());
+			var selection = assertThrows(AssertionError.class,
+					() -> ControlAssertions.assertCombo(combo, ", second, third", 1));
+			assertTrue(selection.getMessage(), selection.getMessage().contains("expected:<1>"));
+			assertTrue(selection.getMessage(), selection.getMessage().contains("but was:<2>"));
+		});
 	}
 }
