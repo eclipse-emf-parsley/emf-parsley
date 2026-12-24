@@ -68,7 +68,7 @@
 		<exec-maven-plugin.version>3.8.0</exec-maven-plugin.version>
 		<junit-version>4.13.2</junit-version>
 		<jacoco-version>0.8.16</jacoco-version>
-		<pitest.version>1.31.0</pitest.version>
+		<pitest.version>1.31.1</pitest.version>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<!-- Build with JDK 25; retain Java 21 source and bytecode compatibility. -->
 		<maven.compiler.source>21</maven.compiler.source>
