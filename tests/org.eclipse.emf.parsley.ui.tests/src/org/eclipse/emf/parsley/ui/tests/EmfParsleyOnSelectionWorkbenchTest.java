@@ -43,9 +43,9 @@ import org.junit.Test;
  */
 public class EmfParsleyOnSelectionWorkbenchTest extends AbstractEmfParsleyWorkbenchTest {
 
-	private static final String LIBRARY_TREE_VIEW_ID = "org.eclipse.emf.parsley.tests.swtbot.views.libraryview";
+	private static final String LIBRARY_TREE_VIEW_ID = "org.eclipse.emf.parsley.tests.views.libraryview";
 
-	private static final String BOOKS_TABLE_VIEW_ID = "org.eclipse.emf.parsley.tests.swtbot.views.librarybookstableviewcustomcontentprovider";
+	private static final String BOOKS_TABLE_VIEW_ID = "org.eclipse.emf.parsley.tests.views.librarybookstableviewcustomcontentprovider";
 
 	private static final String TREE_EDITOR_ID = "org.eclipse.emf.parsley.editors.treeEditor";
 

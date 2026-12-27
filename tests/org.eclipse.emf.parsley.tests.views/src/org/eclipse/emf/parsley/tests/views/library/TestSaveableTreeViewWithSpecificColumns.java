@@ -10,7 +10,7 @@
  * Contributors:
  * Francesco Guidieri - Initial contribution and API
  *******************************************************************************/
-package org.eclipse.emf.parsley.tests.swtbot.views;
+package org.eclipse.emf.parsley.tests.views.library;
 
 import java.util.ArrayList;
 import java.util.List;

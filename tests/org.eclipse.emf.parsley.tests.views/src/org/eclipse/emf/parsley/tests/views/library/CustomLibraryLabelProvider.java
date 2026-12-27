@@ -10,12 +10,13 @@
  * Contributors:
  * Lorenzo Bettini - Initial contribution and API
  *******************************************************************************/
-package org.eclipse.emf.parsley.tests.swtbot.labeling;
+package org.eclipse.emf.parsley.tests.views.library;
 
 import org.eclipse.emf.edit.ui.provider.AdapterFactoryLabelProvider;
 import org.eclipse.emf.parsley.examples.library.Book;
 import org.eclipse.emf.parsley.examples.library.Borrower;
 import org.eclipse.emf.parsley.ui.provider.ViewerLabelProvider;
+import org.eclipse.jface.resource.ImageDescriptor;
 import org.eclipse.jface.resource.JFaceResources;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.graphics.Color;
@@ -42,8 +43,8 @@ public class CustomLibraryLabelProvider extends ViewerLabelProvider {
 		return "Book: " + book.getTitle();
 	}
 
-	public String image(Book book) {
-		return "book2.png";
+	public ImageDescriptor image(Book book) {
+		return ImageDescriptor.createFromURL(LibraryFixtures.bundle().getEntry("icons/book2.png"));
 	}
 
 	public Font font(Book book) {

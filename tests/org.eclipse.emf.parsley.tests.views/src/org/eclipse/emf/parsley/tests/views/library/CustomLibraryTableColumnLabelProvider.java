@@ -10,7 +10,7 @@
  * Contributors:
  * Francesco Guidieri - Initial contribution and API
  *******************************************************************************/
-package org.eclipse.emf.parsley.tests.swtbot.labeling;
+package org.eclipse.emf.parsley.tests.views.library;
 
 import org.eclipse.emf.parsley.examples.library.Book;
 import org.eclipse.emf.parsley.examples.library.BookCategory;

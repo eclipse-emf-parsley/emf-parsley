@@ -97,6 +97,7 @@ public abstract class AbstractWorkbenchTest {
 	/**
 	 * Closes owned editors without saving, then owned views, then deletes
 	 * owned projects. Each group is cleaned up in reverse acquisition order.
+	 * A saveable view must be clean and allow closing without a save.
 	 * If a part remains open, projects are retained and reported.
 	 * JUnit runs this after subclass teardown, including when setup fails.
 	 *
@@ -288,7 +289,7 @@ public abstract class AbstractWorkbenchTest {
 	 * If the view is absent, this method returns without taking action.
 	 *
 	 * @param id the primary view ID
-	 * @throws AssertionError if the view requires a save or the workbench
+	 * @throws AssertionError if the view is dirty, requires a save, or the workbench
 	 *         does not close it
 	 */
 	protected final void closeView(String id) {
@@ -301,7 +302,7 @@ public abstract class AbstractWorkbenchTest {
 	 *
 	 * @param id the contributed view ID
 	 * @param secondaryId the secondary instance ID, or null for the primary view
-	 * @throws AssertionError if the view requires a save or refuses to close
+	 * @throws AssertionError if the view is dirty, requires a save, or refuses to close
 	 */
 	protected final void closeView(String id, String secondaryId) {
 		IViewReference reference = getActivePage().findViewReference(id, secondaryId);
@@ -320,7 +321,7 @@ public abstract class AbstractWorkbenchTest {
 		IViewPart view = reference.getView(false);
 		ISaveablePart saveable = Adapters.adapt(view, ISaveablePart.class);
 		assertTrue("View requires a save before closing: " + id,
-				saveable == null || !saveable.isSaveOnCloseNeeded());
+				saveable == null || (!saveable.isDirty() && !saveable.isSaveOnCloseNeeded()));
 		activePage.hideView(reference);
 		assertTrue("The workbench did not close view " + id,
 				!isOpen(reference));

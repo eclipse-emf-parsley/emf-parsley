@@ -23,6 +23,7 @@ import java.nio.charset.StandardCharsets;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.ResourcesPlugin;
+import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.emf.parsley.ui.junit4.AbstractWorkbenchTest;
 import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.swt.widgets.Shell;
@@ -106,6 +107,24 @@ public class WorkbenchPartsHarnessTest extends AbstractWorkbenchTest {
 		closeView(HarnessTestView.ID, "secondary");
 		assertNull(findView(HarnessTestView.ID, "secondary"));
 		assertSame(primary, findView(HarnessTestView.ID));
+	}
+
+	@Test
+	public void refusesToCloseDirtyViewWithoutSaveOnClose() throws Exception {
+		var view = openView(HarnessSaveableView.ID, HarnessSaveableView.class);
+		try {
+			view.edit();
+			assertTrue(view.isDirty());
+			assertFalse(view.isSaveOnCloseNeeded());
+			var failure = assertThrows(AssertionError.class, () -> closeView(HarnessSaveableView.ID));
+			assertTrue(failure.getMessage(), failure.getMessage().contains("requires a save before closing"));
+			assertSame(view, findView(HarnessSaveableView.ID));
+			assertTrue(view.isDirty());
+		} finally {
+			view.doSave(new NullProgressMonitor());
+		}
+		closeView(HarnessSaveableView.ID);
+		assertNull(findView(HarnessSaveableView.ID));
 	}
 
 	@Test

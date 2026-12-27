@@ -10,7 +10,7 @@
  * Contributors:
  * Lorenzo Bettini - Initial contribution and API
  *******************************************************************************/
-package org.eclipse.emf.parsley.tests.swtbot.binding;
+package org.eclipse.emf.parsley.tests.views.library;
 
 
 import java.util.LinkedList;

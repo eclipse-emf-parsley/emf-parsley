@@ -8,6 +8,11 @@
             class="org.eclipse.emf.parsley.ui.junit4.tests.HarnessTestView"
             allowMultiple="true"
             restorable="false"/>
+      <view
+            id="org.eclipse.emf.parsley.ui.junit4.tests.harnessSaveableView"
+            name="Workbench Harness Saveable View"
+            class="org.eclipse.emf.parsley.ui.junit4.tests.HarnessSaveableView"
+            restorable="false"/>
    </extension>
    <extension point="org.eclipse.ui.editors">
       <editor

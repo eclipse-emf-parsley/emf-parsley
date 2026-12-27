@@ -10,11 +10,16 @@
  * Contributors:
  * Lorenzo Bettini - Initial contribution and API
  *******************************************************************************/
-package org.eclipse.emf.parsley.tests.swtbot.views;
+package org.eclipse.emf.parsley.tests.views.library;
 
 
 import org.eclipse.emf.parsley.views.SaveableTreeView;
 
+/**
+ * The contributed saveable Library tree.
+ *
+ * @author Lorenzo Bettini
+ */
 public class TestSaveableTreeView extends SaveableTreeView {
 
 }

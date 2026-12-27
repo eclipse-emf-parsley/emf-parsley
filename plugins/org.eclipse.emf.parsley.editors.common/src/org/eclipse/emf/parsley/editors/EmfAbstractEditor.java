@@ -312,6 +312,8 @@ public abstract class EmfAbstractEditor extends MultiPageEditorPart implements
 	@Inject
 	private AsyncCommandStackListenerHelper commandStackListenerHelper;
 
+	private boolean disposed;
+
 	/**
 	 * Handles activation of the editor or it's associated views. <!--
 	 * begin-user-doc --> <!-- end-user-doc -->
@@ -491,6 +493,9 @@ public abstract class EmfAbstractEditor extends MultiPageEditorPart implements
 
 	@Override
 	public void mostRecentCommandAffectsResource(Command mostRecentCommand) {
+		if (disposed) {
+			return;
+		}
 		firePropertyChange(IEditorPart.PROP_DIRTY);
 		if (mostRecentCommand != null) {
 			setSelectionToViewer(mostRecentCommand.getAffectedObjects());
@@ -499,6 +504,9 @@ public abstract class EmfAbstractEditor extends MultiPageEditorPart implements
 
 	@Override
 	public void postCommandStackChanged(Command mostRecentCommand) {
+		if (disposed) {
+			return;
+		}
 		for (Iterator<PropertySheetPage> i = propertySheetPages.iterator(); i.hasNext();) {
 			PropertySheetPage propertySheetPage = i.next();
 			if (propertySheetPage.getControl().isDisposed()) {
@@ -519,13 +527,18 @@ public abstract class EmfAbstractEditor extends MultiPageEditorPart implements
 		final Collection<?> theSelection = collection;
 		// Make sure it's okay.
 		//
-		if (theSelection != null && !theSelection.isEmpty()) {
+		if (!disposed && theSelection != null && !theSelection.isEmpty()) {
 			Runnable runnable = () -> {
 				// Try to select the items in the current content viewer of
 				// the editor.
 				//
-				if (selectionViewer != null) {
-					selectionViewer.setSelection(new StructuredSelection(
+				if (disposed || selectionViewer == null) {
+					return;
+				}
+				var viewer = selectionViewer;
+				var control = viewer.getControl();
+				if (control != null && !control.isDisposed()) {
+					viewer.setSelection(new StructuredSelection(
 							theSelection.toArray()), true);
 				}
 			};
@@ -1052,6 +1065,7 @@ public abstract class EmfAbstractEditor extends MultiPageEditorPart implements
 	 */
 	@Override
 	public void dispose() {
+		disposed = true;
 		updateProblemIndication = false;
 
 		ResourcesPlugin.getWorkspace().removeResourceChangeListener(

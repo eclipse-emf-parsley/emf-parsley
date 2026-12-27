@@ -58,7 +58,6 @@ public class EmfParsleyFormWorkbenchTest extends AbstractEmfParsleyWorkbenchTest
 	private EmfTreeEditor editor;
 	private TreeViewer editorViewer;
 	private Library library;
-	private boolean formEditAttempted;
 
 	@Before
 	public void openContributedParts() throws Exception {
@@ -84,24 +83,7 @@ public class EmfParsleyFormWorkbenchTest extends AbstractEmfParsleyWorkbenchTest
 		if (view == null && editor == null) {
 			return;
 		}
-		inFormRealm(() -> {
-			try {
-				if (formEditAttempted) {
-					finishQueuedEditorUpdate();
-				}
-			} finally {
-				closeOwnedFormAndEditor();
-			}
-		});
-	}
-
-	private void finishQueuedEditorUpdate() {
-		// The command-stack notification queues editor selection in a second
-		// callback. Let both run before closing the parts, even after a failed test.
-		var display = getDisplay();
-		var delivered = new boolean[1];
-		display.asyncExec(() -> display.asyncExec(() -> delivered[0] = true));
-		waitUntil("queued form-edit callbacks before closing the editor", 5000, () -> delivered[0]);
+		inFormRealm(this::closeOwnedFormAndEditor);
 	}
 
 	private void closeOwnedFormAndEditor() {
@@ -140,7 +122,6 @@ public class EmfParsleyFormWorkbenchTest extends AbstractEmfParsleyWorkbenchTest
 			var name = boundText(form, library, LIBRARY__NAME);
 			assertEquals("My Library", name.getText());
 			assertEquals("My Library", library.getName());
-			formEditAttempted = true;
 			name.setText("My Library MODIFIED");
 			assertEquals("My Library MODIFIED", name.getText());
 			assertEquals("My Library MODIFIED", library.getName());
