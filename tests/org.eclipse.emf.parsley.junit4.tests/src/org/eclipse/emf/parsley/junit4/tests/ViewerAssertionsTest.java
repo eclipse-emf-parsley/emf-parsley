@@ -12,6 +12,7 @@ package org.eclipse.emf.parsley.junit4.tests;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertLabelSnapshot;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSameElementsIgnoringOrder;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSingleSelectedItem;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSingleSelection;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTableLabels;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTreeLabels;
@@ -339,5 +340,41 @@ public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 				TAB_INDENT = originalIndent;
 			}
 		});
+	}
+
+	@Test
+	public void checksActualTreeSelection() {
+		var tree = new Tree(getShell(), SWT.MULTI);
+		var first = new TreeItem(tree, SWT.NONE);
+		var second = new TreeItem(tree, SWT.NONE);
+		first.setData("same");
+		second.setData("same");
+		assertTrue(assertThrows(AssertionError.class,
+				() -> assertSingleSelectedItem("tree", tree, first)).getMessage().contains("item count"));
+		tree.setSelection(first);
+		assertSingleSelectedItem("tree", tree, first);
+		assertTrue(assertThrows(AssertionError.class,
+				() -> assertSingleSelectedItem("tree", tree, second)).getMessage().contains("tree selected item"));
+		tree.setSelection(new TreeItem[] { first, second });
+		assertTrue(assertThrows(AssertionError.class,
+				() -> assertSingleSelectedItem("tree", tree, first)).getMessage().contains("expected:<1> but was:<2>"));
+	}
+
+	@Test
+	public void checksActualTableSelection() {
+		var table = new Table(getShell(), SWT.MULTI);
+		var first = new TableItem(table, SWT.NONE);
+		var second = new TableItem(table, SWT.NONE);
+		first.setData("same");
+		second.setData("same");
+		assertTrue(assertThrows(AssertionError.class,
+				() -> assertSingleSelectedItem("table", table, first)).getMessage().contains("item count"));
+		table.setSelection(first);
+		assertSingleSelectedItem("table", table, first);
+		assertTrue(assertThrows(AssertionError.class,
+				() -> assertSingleSelectedItem("table", table, second)).getMessage().contains("table selected item"));
+		table.setSelection(new TableItem[] { first, second });
+		assertTrue(assertThrows(AssertionError.class,
+				() -> assertSingleSelectedItem("table", table, first)).getMessage().contains("expected:<1> but was:<2>"));
 	}
 }

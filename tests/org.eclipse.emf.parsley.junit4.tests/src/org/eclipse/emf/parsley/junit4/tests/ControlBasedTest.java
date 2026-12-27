@@ -12,8 +12,10 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.junit4.tests;
 
+import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -23,6 +25,7 @@ import org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Combo;
+import org.eclipse.swt.widgets.Composite;
 import org.junit.ComparisonFailure;
 import org.junit.Test;
 
@@ -93,5 +96,23 @@ public class ControlBasedTest extends AbstractEmfParsleyControlBasedTest {
 			assertTrue(selection.getMessage(), selection.getMessage().contains("expected:<1>"));
 			assertTrue(selection.getMessage(), selection.getMessage().contains("but was:<2>"));
 		});
+	}
+
+	@Test
+	public void requiresOneLiveDescendantInScope() {
+		var root = new Composite(getShell(), SWT.NONE);
+		var nested = new Composite(root, SWT.NONE);
+		var expected = new Button(nested, SWT.PUSH);
+		new Button(getShell(), SWT.PUSH);
+		assertSame(nested, requireUniqueDescendant(root, Composite.class, control -> true, "nested composite"));
+		assertSame(expected, requireUniqueDescendant(root, Button.class, control -> true, "test button"));
+		new Button(root, SWT.PUSH);
+		assertTrue(assertThrows(AssertionError.class,
+				() -> requireUniqueDescendant(root, Button.class, control -> true, "test button"))
+				.getMessage().contains("expected:<1> but was:<2>"));
+		root.dispose();
+		assertTrue(assertThrows(AssertionError.class,
+				() -> requireUniqueDescendant(root, Button.class, control -> true, "test button"))
+				.getMessage().contains("live composite"));
 	}
 }

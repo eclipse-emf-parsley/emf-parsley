@@ -22,6 +22,7 @@ import java.util.function.Supplier;
 
 import org.eclipse.jface.viewers.ISelection;
 import org.eclipse.jface.viewers.IStructuredSelection;
+import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Item;
 import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.TableColumn;
@@ -306,5 +307,40 @@ public final class ViewerAssertions {
 	private static void assertCount(Object element, int expected, int actual) {
 		assertEquals("Occurrences of " + element + " (identity 0x"
 				+ Integer.toHexString(System.identityHashCode(element)) + ")", expected, actual);
+	}
+
+	/**
+	 * Checks the identity of the sole item selected in a live tree.
+	 *
+	 * @param source description of the selection's source
+	 * @param tree the live tree, accessed on its owning SWT thread
+	 * @param expected the expected selected item
+	 * @throws AssertionError if the tree is unavailable, the caller is off its
+	 *         SWT thread, or the actual selection has a different count or item
+	 */
+	public static void assertSingleSelectedItem(String source, Tree tree, TreeItem expected) {
+		assertTrue(source + ": expected a live tree", tree != null && !tree.isDisposed());
+		assertTrue(source + ": expected the tree's SWT thread", Display.getCurrent() == tree.getDisplay());
+		assertSelectedItem(source, tree.getSelection(), expected);
+	}
+
+	/**
+	 * Checks the identity of the sole item selected in a live table.
+	 *
+	 * @param source description of the selection's source
+	 * @param table the live table, accessed on its owning SWT thread
+	 * @param expected the expected selected item
+	 * @throws AssertionError if the table is unavailable, the caller is off its
+	 *         SWT thread, or the actual selection has a different count or item
+	 */
+	public static void assertSingleSelectedItem(String source, Table table, TableItem expected) {
+		assertTrue(source + ": expected a live table", table != null && !table.isDisposed());
+		assertTrue(source + ": expected the table's SWT thread", Display.getCurrent() == table.getDisplay());
+		assertSelectedItem(source, table.getSelection(), expected);
+	}
+
+	private static void assertSelectedItem(String source, Item[] selected, Item expected) {
+		assertEquals(source + " selected item count", 1, selected.length);
+		assertSame(source + " selected item", expected, selected[0]);
 	}
 }

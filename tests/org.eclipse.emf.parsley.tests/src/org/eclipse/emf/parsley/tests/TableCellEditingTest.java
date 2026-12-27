@@ -9,6 +9,7 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.tests;
 
+import static org.eclipse.emf.parsley.junit4.ui.util.CellEditorAssertions.assertEditingCompleted;
 import static org.eclipse.emf.parsley.junit4.ui.util.CellEditorAssertions.requireActiveEditorControl;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtEventWait.waitUntil;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
@@ -123,7 +124,7 @@ public class TableCellEditingTest extends AbstractEmfParsleyApplicationTest {
 		assertTrue(cellEditorFactory.editor.isValueValid());
 		assertNull(model.getStringFeature());
 		viewer.applyEditorValue();
-		assertEditingCompleted();
+		assertEditingCompleted(viewer, cellEditorFactory.editor);
 		assertEquals("a new value", model.getStringFeature());
 		assertUpdatedCell(STRING, "stringFeature", "a new value");
 	}
@@ -174,7 +175,7 @@ public class TableCellEditingTest extends AbstractEmfParsleyApplicationTest {
 		assertTrue("Expected a date validation message",
 				editor.getErrorMessage() != null && !editor.getErrorMessage().isBlank());
 		viewer.applyEditorValue();
-		assertEditingCompleted();
+		assertEditingCompleted(viewer, cellEditorFactory.editor);
 		assertNull(model.getDateFeature());
 		assertCellText(row(), DATE, "");
 	}
@@ -197,7 +198,7 @@ public class TableCellEditingTest extends AbstractEmfParsleyApplicationTest {
 		assertEquals(second[0], combo.getSelectionIndex());
 		assertEquals(EnumForControls.FIRST, model.getEnumFeature());
 		combo.notifyListeners(SWT.DefaultSelection, new Event());
-		assertEditingCompleted();
+		assertEditingCompleted(viewer, cellEditorFactory.editor);
 		assertEquals(EnumForControls.SECOND, model.getEnumFeature());
 		assertUpdatedCell(ENUM, "enumFeature", "SECOND");
 	}
@@ -223,13 +224,8 @@ public class TableCellEditingTest extends AbstractEmfParsleyApplicationTest {
 		}
 	}
 
-	private void assertEditingCompleted() {
-		assertFalse("Viewer still has an active editor", viewer.isCellEditorActive());
-		assertFalse("Cell editor still visible", cellEditorFactory.editor.isActivated());
-	}
-
 	private void assertDefaultStringUnchanged() {
-		assertEditingCompleted();
+		assertEditingCompleted(viewer, cellEditorFactory.editor);
 		assertEquals("default", model.getStringFeatureWithDefault());
 		assertFalse(model.eIsSet(CLASS_FOR_CONTROLS__STRING_FEATURE_WITH_DEFAULT));
 		assertCellText(row(), DEFAULT_STRING, "default");

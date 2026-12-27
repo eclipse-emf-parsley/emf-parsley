@@ -9,6 +9,7 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.junit4.tests;
 
+import static org.eclipse.emf.parsley.junit4.ui.util.CellEditorAssertions.assertEditingCompleted;
 import static org.eclipse.emf.parsley.junit4.ui.util.CellEditorAssertions.requireActiveEditorControl;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
@@ -127,5 +128,32 @@ public class CellEditorAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 	}
 
 	private record Fixture(TableViewer viewer, TextCellEditor editor) {
+	}
+
+	@Test
+	public void checksCompletionAfterCancel() {
+		var fixture = createFixture();
+		fixture.viewer().editElement(ELEMENT, 0);
+		fixture.viewer().cancelEditing();
+		assertEditingCompleted(fixture.viewer(), fixture.editor());
+	}
+
+	@Test
+	public void distinguishesViewerAndCapturedEditorStillActive() {
+		var fixture = createFixture();
+		fixture.viewer().editElement(ELEMENT, 0);
+		assertTrue(assertThrows(AssertionError.class,
+				() -> assertEditingCompleted(fixture.viewer(), fixture.editor()))
+				.getMessage().contains("Viewer still has an active editor"));
+		fixture.viewer().cancelEditing();
+
+		fixture.editor().getControl().setVisible(true);
+		try {
+			assertTrue(assertThrows(AssertionError.class,
+					() -> assertEditingCompleted(fixture.viewer(), fixture.editor()))
+					.getMessage().contains("Captured cell editor is still active"));
+		} finally {
+			fixture.editor().getControl().setVisible(false);
+		}
 	}
 }

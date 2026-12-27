@@ -9,6 +9,7 @@
 package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSingleSelectedItem;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSingleSelection;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
 import static org.junit.Assert.assertEquals;
@@ -27,26 +28,17 @@ import org.eclipse.emf.parsley.editors.EmfEditorContentOutlinePage;
 import org.eclipse.emf.parsley.editors.EmfTreeEditor;
 import org.eclipse.emf.parsley.examples.library.Library;
 import org.eclipse.emf.parsley.examples.library.Writer;
-import org.eclipse.emf.parsley.tests.views.library.LibraryFixtures;
-import org.eclipse.emf.parsley.ui.junit4.parsley.AbstractEmfParsleyWorkbenchTest;
-import org.eclipse.jface.action.IContributionManager;
-import org.eclipse.jface.action.StatusLineManager;
-import org.eclipse.jface.action.SubStatusLineManager;
 import org.eclipse.jface.viewers.StructuredSelection;
 import org.eclipse.jface.viewers.TreeViewer;
 import org.eclipse.swt.SWT;
-import org.eclipse.swt.custom.CLabel;
-import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Tree;
 import org.eclipse.swt.widgets.TreeItem;
 import org.eclipse.ui.IEditorPart;
-import org.eclipse.ui.IEditorSite;
 import org.eclipse.ui.IPageLayout;
 import org.eclipse.ui.IViewPart;
 import org.eclipse.ui.IViewReference;
-import org.eclipse.ui.IViewSite;
 import org.eclipse.ui.IWorkbenchPage;
 import org.eclipse.ui.IWorkbenchPart;
 import org.eclipse.ui.part.IContributedContentsView;
@@ -63,9 +55,8 @@ import org.junit.rules.ExternalResource;
  *
  * @author Lorenzo Bettini
  */
-public class EmfParsleyEditorWorkbenchTest extends AbstractEmfParsleyWorkbenchTest {
+public class EmfParsleyEditorWorkbenchTest extends AbstractLibraryWorkbenchTest {
 
-	private static final String TREE_EDITOR_ID = "org.eclipse.emf.parsley.editors.treeEditor";
 	private static final String PROPERTIES_SECONDARY_ID = "ui04b";
 	private static final String LIBRARY_LABEL = "Library My Library";
 	private static final String WRITER_LABEL = "Writer Lorenzo Bettini";
@@ -131,12 +122,10 @@ public class EmfParsleyEditorWorkbenchTest extends AbstractEmfParsleyWorkbenchTe
 			}
 		}
 
-		var project = importProject(LibraryFixtures.bundle(), LibraryFixtures.PROJECT_DIRECTORY);
-		var file = project.getFile(LibraryFixtures.MODEL_FILENAME);
-		assertTrue(file + " was not imported", file.isAccessible());
-		editor = openEditor(file, TREE_EDITOR_ID, EmfTreeEditor.class);
+		var file = importLibraryModel();
+		editor = openLibraryTreeEditor(file);
 		editorViewer = editorTreeViewer(editor);
-		resource = getLoadedResource(editorViewer, platformResourceURI(file));
+		resource = loadedLibraryResource(editorViewer, file);
 		library = (Library) resource.getContents().getFirst();
 		writer = library.getWriters().getFirst();
 	}
@@ -166,26 +155,24 @@ public class EmfParsleyEditorWorkbenchTest extends AbstractEmfParsleyWorkbenchTe
 		page.setSelection(new StructuredSelection(library));
 		assertPartSelection(outline, page, library);
 		assertEditorSelection(library, editorLibrary);
-		assertEquals("Outline status before selecting the writer", LIBRARY_STATUS, statusMessageLabel(outline).getText());
+		assertEquals("Outline status before selecting the writer", LIBRARY_STATUS, readStatusLineMessage(outline));
 
 		page.setSelection(new StructuredSelection(writer));
 		assertPartSelection(outline, page, writer);
-		var outlineSelection = ((Tree) page.getControl()).getSelection();
-		assertEquals("Number of selected Outline items", 1, outlineSelection.length);
-		assertSame("Selected Outline item", outlineWriter, outlineSelection[0]);
+		assertSingleSelectedItem("Outline", (Tree) page.getControl(), outlineWriter);
 		assertEditorSelection(writer, editorWriter);
-		assertEquals("Outline status after selecting the writer", WRITER_STATUS, statusMessageLabel(outline).getText());
+		assertEquals("Outline status after selecting the writer", WRITER_STATUS, readStatusLineMessage(outline));
 	}
 
 	@Test
 	public void selectingWriterInEditorUpdatesStatusLine() {
 		select(editorViewer, library);
 		assertPartSelection(editor, editorViewer, library);
-		assertEquals("Editor status before selecting the writer", LIBRARY_STATUS, statusMessageLabel(editor).getText());
+		assertEquals("Editor status before selecting the writer", LIBRARY_STATUS, readStatusLineMessage(editor));
 
 		select(editorViewer, writer);
 		assertPartSelection(editor, editorViewer, writer);
-		assertEquals("Editor status after selecting the writer", WRITER_STATUS, statusMessageLabel(editor).getText());
+		assertEquals("Editor status after selecting the writer", WRITER_STATUS, readStatusLineMessage(editor));
 	}
 
 	@Test
@@ -237,20 +224,16 @@ public class EmfParsleyEditorWorkbenchTest extends AbstractEmfParsleyWorkbenchTe
 		var contributor = outline.getAdapter(IContributedContentsView.class);
 		assertNotNull("Outline contributing-part adapter", contributor);
 		assertSame("Outline contributing editor", expectedEditor, contributor.getContributingPart());
-		var page = outline.getCurrentPage();
-		assertTrue("Expected a displayed Parsley Outline page but got " + page,
-				page instanceof EmfEditorContentOutlinePage);
+		var page = requireCurrentPage(outline, EmfEditorContentOutlinePage.class);
 		assertSame("Displayed Outline and cached editor adapter", page, expectedEditor.getAdapter(IContentOutlinePage.class));
 		assertDisplayedTree(outline, page.getControl());
-		return (EmfEditorContentOutlinePage) page;
+		return page;
 	}
 
 	private ExtendedPropertySheetPage displayedPropertiesPage(PropertySheet sheet) {
-		var page = sheet.getCurrentPage();
-		assertTrue("Expected a displayed EMF property sheet page but got " + page,
-				page instanceof ExtendedPropertySheetPage);
+		var page = requireCurrentPage(sheet, ExtendedPropertySheetPage.class);
 		assertDisplayedTree(sheet, page.getControl());
-		return (ExtendedPropertySheetPage) page;
+		return page;
 	}
 
 	private void assertDisplayedTree(IViewPart view, Control control) {
@@ -289,33 +272,8 @@ public class EmfParsleyEditorWorkbenchTest extends AbstractEmfParsleyWorkbenchTe
 
 	private void assertEditorSelection(Object expected, TreeItem expectedItem) {
 		assertSingleSelection("editor viewer", expected, editorViewer.getSelection());
-		assertSingleSelection("editor site", expected, editor.getSite().getSelectionProvider().getSelection());
-		var treeSelection = editorViewer.getTree().getSelection();
-		assertEquals("Number of selected editor items", 1, treeSelection.length);
-		assertSame("Selected editor item", expectedItem, treeSelection[0]);
-	}
-
-	private CLabel statusMessageLabel(IWorkbenchPart activePart) {
-		assertSame("Part whose status is displayed", activePart, workbenchPage.getActivePart());
-		var site = activePart.getSite();
-		var bars = site instanceof IEditorSite editorSite ? editorSite.getActionBars() : ((IViewSite) site).getActionBars();
-		IContributionManager manager = bars.getStatusLineManager();
-		while (manager instanceof SubStatusLineManager subManager) {
-			manager = subManager.getParent();
-		}
-		assertTrue(activePart.getTitle() + " status line manager: " + manager, manager instanceof StatusLineManager);
-		var control = ((StatusLineManager) manager).getControl();
-		assertTrue(activePart.getTitle() + " status line control: " + control,
-				control instanceof Composite && !control.isDisposed() && control.isVisible()
-						&& control.getShell() == getWorkbenchWindow().getShell());
-		// JFace exposes the control, while its direct message CLabel is a layout detail.
-		var labels = Arrays.stream(((Composite) control).getChildren())
-				.filter(CLabel.class::isInstance)
-				.map(CLabel.class::cast)
-				.filter(CLabel::isVisible)
-				.toList();
-		assertEquals(activePart.getTitle() + " visible status line labels in " + control, 1, labels.size());
-		return labels.getFirst();
+		assertPartProviderSelection(editor, expected);
+		assertSingleSelectedItem("editor", editorViewer.getTree(), expectedItem);
 	}
 
 	private void assertPropertiesInput(ExtendedPropertySheetPage page, Object expected) {

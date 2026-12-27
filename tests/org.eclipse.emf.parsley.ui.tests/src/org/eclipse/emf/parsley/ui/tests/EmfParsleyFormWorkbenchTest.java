@@ -9,20 +9,16 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.ui.tests;
 
-import static org.eclipse.emf.parsley.composite.AbstractControlFactory.EOBJECT_KEY;
-import static org.eclipse.emf.parsley.composite.AbstractControlFactory.ESTRUCTURALFEATURE_KEY;
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.ADDRESSABLE__ADDRESS;
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.LIBRARY__NAME;
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.PERSON__FIRST_NAME;
+import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.requireBoundControl;
+import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.Predicate;
 
 import org.eclipse.core.databinding.observable.Realm;
 import org.eclipse.e4.core.contexts.IEclipseContext;
@@ -31,13 +27,10 @@ import org.eclipse.emf.ecore.EStructuralFeature;
 import org.eclipse.emf.parsley.composite.FormDetailComposite;
 import org.eclipse.emf.parsley.editors.EmfTreeEditor;
 import org.eclipse.emf.parsley.examples.library.Library;
-import org.eclipse.emf.parsley.tests.views.library.LibraryFixtures;
-import org.eclipse.emf.parsley.ui.junit4.parsley.AbstractEmfParsleyWorkbenchTest;
 import org.eclipse.emf.parsley.views.OnSelectionFormView;
 import org.eclipse.jface.databinding.swt.DisplayRealm;
 import org.eclipse.jface.viewers.TreeViewer;
 import org.eclipse.swt.widgets.Composite;
-import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.PartInitException;
 import org.junit.After;
@@ -49,10 +42,9 @@ import org.junit.Test;
  *
  * @author Lorenzo Bettini
  */
-public class EmfParsleyFormWorkbenchTest extends AbstractEmfParsleyWorkbenchTest {
+public class EmfParsleyFormWorkbenchTest extends AbstractLibraryWorkbenchTest {
 
 	private static final String FORM_VIEW_ID = "org.eclipse.emf.parsley.formview";
-	private static final String TREE_EDITOR_ID = "org.eclipse.emf.parsley.editors.treeEditor";
 
 	private OnSelectionFormView view;
 	private EmfTreeEditor editor;
@@ -62,12 +54,10 @@ public class EmfParsleyFormWorkbenchTest extends AbstractEmfParsleyWorkbenchTest
 	@Before
 	public void openContributedParts() throws Exception {
 		assertNull("The test requires its own form view", getActivePage().findViewReference(FORM_VIEW_ID));
-		var project = importProject(LibraryFixtures.bundle(), LibraryFixtures.PROJECT_DIRECTORY);
-		var file = project.getFile(LibraryFixtures.MODEL_FILENAME);
-		assertTrue(file + " was not imported", file.isAccessible());
-		editor = openEditor(file, TREE_EDITOR_ID, EmfTreeEditor.class);
+		var file = importLibraryModel();
+		editor = openLibraryTreeEditor(file);
 		editorViewer = editorTreeViewer(editor);
-		library = (Library) getLoadedResource(editorViewer, platformResourceURI(file)).getContents().getFirst();
+		library = (Library) loadedLibraryResource(editorViewer, file).getContents().getFirst();
 		inFormRealm(() -> {
 			try {
 				view = openView(FORM_VIEW_ID, OnSelectionFormView.class);
@@ -137,36 +127,16 @@ public class EmfParsleyFormWorkbenchTest extends AbstractEmfParsleyWorkbenchTest
 		assertPartSelection(editor, editorViewer, element);
 		var siteContext = view.getSite().getService(IEclipseContext.class);
 		assertNotNull(FORM_VIEW_ID + " has no part context", siteContext);
+		// The compatibility workbench stores the part parent in its local context.
 		var root = siteContext.getLocal(Composite.class);
 		assertTrue(FORM_VIEW_ID + " has no live part composite", root != null && !root.isDisposed());
-		return findUniqueControl(root, FormDetailComposite.class, form -> true, "detail form for " + element);
+		return requireUniqueDescendant(root, FormDetailComposite.class, form -> true,
+				FORM_VIEW_ID + " detail form for " + element);
 	}
 
 	private Text boundText(FormDetailComposite form, EObject owner, EStructuralFeature feature) {
-		var text = findUniqueControl(form, Text.class, control ->
-				control.getData(EOBJECT_KEY) == owner && control.getData(ESTRUCTURALFEATURE_KEY) == feature,
-				"bound Text for " + owner.eClass().getName() + "." + feature.getName());
+		var text = requireBoundControl(form, Text.class, owner, feature);
 		assertTrue("Expected editable " + feature.getName(), text.getEditable() && text.isEnabled());
 		return text;
-	}
-
-	private <T extends Control> T findUniqueControl(Composite root, Class<T> type,
-			Predicate<T> matches, String description) {
-		var controls = new ArrayList<T>();
-		collectControls(root, type, matches, controls);
-		assertEquals(FORM_VIEW_ID + " expected one " + description, 1, controls.size());
-		return controls.getFirst();
-	}
-
-	private static <T extends Control> void collectControls(Composite parent, Class<T> type,
-			Predicate<T> matches, List<T> controls) {
-		for (var child : parent.getChildren()) {
-			if (type.isInstance(child) && matches.test(type.cast(child))) {
-				controls.add(type.cast(child));
-			}
-			if (child instanceof Composite composite) {
-				collectControls(composite, type, matches, controls);
-			}
-		}
 	}
 }

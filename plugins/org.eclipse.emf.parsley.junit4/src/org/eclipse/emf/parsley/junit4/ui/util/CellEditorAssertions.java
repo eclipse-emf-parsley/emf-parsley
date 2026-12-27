@@ -9,6 +9,7 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.junit4.ui.util;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -16,6 +17,7 @@ import static org.junit.Assert.assertTrue;
 import org.eclipse.jface.viewers.CellEditor;
 import org.eclipse.jface.viewers.ColumnViewer;
 import org.eclipse.swt.widgets.Control;
+import org.eclipse.swt.widgets.Display;
 
 /**
  * Assertions for control-backed JFace cell editors captured by a test fixture.
@@ -54,5 +56,22 @@ public final class CellEditorAssertions {
 		assertTrue("Expected " + controlType.getName() + " but was " + control.getClass().getName(),
 				controlType.isInstance(control));
 		return controlType.cast(control);
+	}
+
+	/**
+	 * Checks that an edit has ended in both the viewer and the captured editor.
+	 *
+	 * @param viewer the live viewer, accessed on its display thread
+	 * @param capturedEditor the inspectable editor captured for that edit
+	 * @throws AssertionError if the viewer is missing or disposed, the caller
+	 *         is off the display thread, the editor is missing, or either is active
+	 */
+	public static void assertEditingCompleted(ColumnViewer viewer, CellEditor capturedEditor) {
+		var control = viewer == null ? null : viewer.getControl();
+		assertTrue("Expected a live viewer control", control != null && !control.isDisposed());
+		assertTrue("Expected the viewer's SWT thread", Display.getCurrent() == control.getDisplay());
+		assertNotNull("No cell editor was captured during activation", capturedEditor);
+		assertFalse("Viewer still has an active editor", viewer.isCellEditorActive());
+		assertFalse("Captured cell editor is still active", capturedEditor.isActivated());
 	}
 }

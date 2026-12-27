@@ -11,6 +11,7 @@ package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSameElementsIgnoringOrder;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSingleSelectedItem;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.columnHeaders;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
 import static org.junit.Assert.assertEquals;
@@ -44,10 +45,8 @@ import org.eclipse.emf.parsley.examples.library.BookOnTape;
 import org.eclipse.emf.parsley.examples.library.Library;
 import org.eclipse.emf.parsley.examples.library.VideoCassette;
 import org.eclipse.emf.parsley.examples.library.Writer;
-import org.eclipse.emf.parsley.tests.views.library.LibraryFixtures;
 import org.eclipse.emf.parsley.tests.views.library.TestSaveableTreeView;
 import org.eclipse.emf.parsley.tests.views.library.TestSaveableTreeViewWithSpecificColumns;
-import org.eclipse.emf.parsley.ui.junit4.parsley.AbstractEmfParsleyWorkbenchTest;
 import org.eclipse.emf.parsley.views.SaveableTreeView;
 import org.eclipse.jface.action.ActionContributionItem;
 import org.eclipse.jface.action.IAction;
@@ -70,7 +69,7 @@ import org.junit.runners.model.MultipleFailureException;
  *
  * @author Lorenzo Bettini
  */
-public class EmfParsleySaveableViewWorkbenchTest extends AbstractEmfParsleyWorkbenchTest {
+public class EmfParsleySaveableViewWorkbenchTest extends AbstractLibraryWorkbenchTest {
 
 	private static final String TREE_VIEW_ID = "org.eclipse.emf.parsley.tests.views.testsaveabletreeview";
 	private static final String COLUMNS_VIEW_ID = "org.eclipse.emf.parsley.tests.views.testsaveabletreeviewwithSpecificColumns";
@@ -140,8 +139,7 @@ public class EmfParsleySaveableViewWorkbenchTest extends AbstractEmfParsleyWorkb
 						&& viewer.getStructuredSelection().getFirstElement() == added);
 		actionUpdatePending = false;
 		var child = findUniqueItemByData(libraryItem().getItems(), added);
-		assertEquals(1, viewer.getTree().getSelectionCount());
-		assertSame(child, viewer.getTree().getSelection()[0]);
+		assertSingleSelectedItem("saveable Library tree", viewer.getTree(), child);
 		assertPartSelection(view, viewer, added);
 		assertTrue(view.isDirty());
 
@@ -159,8 +157,7 @@ public class EmfParsleySaveableViewWorkbenchTest extends AbstractEmfParsleyWorkb
 		viewer.expandToLevel(library, 1);
 		select(viewer, writer);
 		var writerItem = findUniqueItemByData(libraryItem().getItems(), writer);
-		assertEquals(1, viewer.getTree().getSelectionCount());
-		assertSame(writerItem, viewer.getTree().getSelection()[0]);
+		assertSingleSelectedItem("saveable Library tree", viewer.getTree(), writerItem);
 		assertPartSelection(view, viewer, writer);
 		assertFalse(view.isDirty());
 		assertWriterReferences(library, writer);
@@ -261,8 +258,7 @@ public class EmfParsleySaveableViewWorkbenchTest extends AbstractEmfParsleyWorkb
 
 	private void openLibraryView(String id, Class<? extends SaveableTreeView> type) throws Exception {
 		assertNull("The test requires its own view " + id, getActivePage().findViewReference(id));
-		var project = importProject(LibraryFixtures.bundle(), LibraryFixtures.PROJECT_DIRECTORY);
-		file = project.getFile(LibraryFixtures.MODEL_FILENAME);
+		file = importLibraryModel();
 		view = openView(id, type);
 		activatePart(view);
 		viewer = viewTreeViewer(view);

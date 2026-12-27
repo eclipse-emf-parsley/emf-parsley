@@ -9,6 +9,7 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.ui.tests;
 
+import static org.eclipse.emf.parsley.junit4.ui.util.CellEditorAssertions.assertEditingCompleted;
 import static org.eclipse.emf.parsley.junit4.ui.util.CellEditorAssertions.requireActiveEditorControl;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findColumnIndex;
@@ -71,8 +72,7 @@ public class EmfParsleyEditableTableWorkbenchTest extends AbstractEmfParsleyWork
 		assertTrue(editor.isValueValid());
 		assertNull(model.getStringFeature());
 		viewer.applyEditorValue();
-		assertFalse("Viewer still has an active editor", viewer.isCellEditorActive());
-		assertFalse("Cell editor still visible", editor.isActivated());
+		assertEditingCompleted(viewer, editor);
 		assertEquals(EXPECTED_VALUE, model.getStringFeature());
 		waitUntil(resource.getURI() + " stringFeature to render as " + EXPECTED_VALUE, 5000,
 				() -> EXPECTED_VALUE.equals(findUniqueItemByData(table.getItems(), model).getText(column)));

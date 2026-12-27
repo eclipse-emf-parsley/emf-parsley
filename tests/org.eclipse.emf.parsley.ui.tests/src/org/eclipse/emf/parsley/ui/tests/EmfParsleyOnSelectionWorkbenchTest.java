@@ -22,15 +22,12 @@ import static org.junit.Assert.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.eclipse.core.resources.IFile;
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.parsley.editors.EmfTreeEditor;
 import org.eclipse.emf.parsley.examples.library.Book;
 import org.eclipse.emf.parsley.examples.library.Library;
-import org.eclipse.emf.parsley.tests.views.library.LibraryFixtures;
 import org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryBooksTableView;
 import org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryTreeViewWithResourceURI;
-import org.eclipse.emf.parsley.ui.junit4.parsley.AbstractEmfParsleyWorkbenchTest;
 import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.jface.viewers.TreeViewer;
 import org.junit.Test;
@@ -41,13 +38,11 @@ import org.junit.Test;
  *
  * @author Lorenzo Bettini
  */
-public class EmfParsleyOnSelectionWorkbenchTest extends AbstractEmfParsleyWorkbenchTest {
+public class EmfParsleyOnSelectionWorkbenchTest extends AbstractLibraryWorkbenchTest {
 
 	private static final String LIBRARY_TREE_VIEW_ID = "org.eclipse.emf.parsley.tests.views.libraryview";
 
 	private static final String BOOKS_TABLE_VIEW_ID = "org.eclipse.emf.parsley.tests.views.librarybookstableviewcustomcontentprovider";
-
-	private static final String TREE_EDITOR_ID = "org.eclipse.emf.parsley.editors.treeEditor";
 
 	private static final String SHARED_LIBRARY_URI = "platform:/plugin/org.eclipse.emf.parsley.tests.views/fixtures/MyTestProject/My.extlibrary";
 
@@ -82,16 +77,16 @@ public class EmfParsleyOnSelectionWorkbenchTest extends AbstractEmfParsleyWorkbe
 
 	@Test
 	public void testOnSelectionLibraryBooksTableViewWithCustomContentProvider() throws Exception {
-		var file = importLibraryProject();
+		var file = importLibraryModel();
 		var view = openView(BOOKS_TABLE_VIEW_ID, TestOnSelectionLibraryBooksTableView.class);
 		var table = viewTableViewer(view);
 		// as in the original test, the headers are shown before any selection
 		findColumnIndex(table.getTable(), AUTHOR_HEADER);
 		findColumnIndex(table.getTable(), TITLE_HEADER);
 
-		var editor = openEditor(file, TREE_EDITOR_ID, EmfTreeEditor.class);
+		var editor = openLibraryTreeEditor(file);
 		var editorTree = editorTreeViewer(editor);
-		var resource = getLoadedResource(editorTree, platformResourceURI(file));
+		var resource = loadedLibraryResource(editorTree, file);
 		var library = (Library) resource.getContents().get(0);
 		var writer = library.getWriters().get(0);
 		var books = libraryBooks(library);
@@ -106,12 +101,12 @@ public class EmfParsleyOnSelectionWorkbenchTest extends AbstractEmfParsleyWorkbe
 
 	@Test
 	public void testReopenedBooksTableViewReceivesNewEditorSelection() throws Exception {
-		var file = importLibraryProject();
+		var file = importLibraryModel();
 		var firstView = openView(BOOKS_TABLE_VIEW_ID, TestOnSelectionLibraryBooksTableView.class);
 		var firstTable = viewTableViewer(firstView);
-		var editor = openEditor(file, TREE_EDITOR_ID, EmfTreeEditor.class);
+		var editor = openLibraryTreeEditor(file);
 		var editorTree = editorTreeViewer(editor);
-		var resource = getLoadedResource(editorTree, platformResourceURI(file));
+		var resource = loadedLibraryResource(editorTree, file);
 		var library = (Library) resource.getContents().get(0);
 		var writer = library.getWriters().get(0);
 		var books = libraryBooks(library);
@@ -130,14 +125,6 @@ public class EmfParsleyOnSelectionWorkbenchTest extends AbstractEmfParsleyWorkbe
 		var reopenedTable = viewTableViewer(reopenedView);
 		activatePart(editor);
 		selectAndAssertBooksDisplayed(editor, editorTree, reopenedTable, writer, books);
-	}
-
-	private IFile importLibraryProject() throws Exception {
-		var project = importProject(LibraryFixtures.bundle(), LibraryFixtures.PROJECT_DIRECTORY);
-		assertEquals(LibraryFixtures.PROJECT_NAME, project.getName());
-		var file = project.getFile(LibraryFixtures.MODEL_FILENAME);
-		assertTrue(file + " was not imported", file.isAccessible());
-		return file;
 	}
 
 	private static List<Book> libraryBooks(Library library) {

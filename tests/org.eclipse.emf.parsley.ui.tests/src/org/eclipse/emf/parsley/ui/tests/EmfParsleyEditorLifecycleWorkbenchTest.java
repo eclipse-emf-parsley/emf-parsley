@@ -29,8 +29,6 @@ import org.eclipse.emf.parsley.editors.EmfTreeEditor;
 import org.eclipse.emf.parsley.examples.library.EXTLibraryPackage;
 import org.eclipse.emf.parsley.examples.library.Library;
 import org.eclipse.emf.parsley.examples.library.Writer;
-import org.eclipse.emf.parsley.tests.views.library.LibraryFixtures;
-import org.eclipse.emf.parsley.ui.junit4.parsley.AbstractEmfParsleyWorkbenchTest;
 import org.eclipse.jface.viewers.ISelectionChangedListener;
 import org.eclipse.jface.viewers.TreeViewer;
 import org.eclipse.ui.IEditorPart;
@@ -44,7 +42,7 @@ import org.junit.Test;
  *
  * @author Lorenzo Bettini
  */
-public class EmfParsleyEditorLifecycleWorkbenchTest extends AbstractEmfParsleyWorkbenchTest {
+public class EmfParsleyEditorLifecycleWorkbenchTest extends AbstractLibraryWorkbenchTest {
 
 	private static final String EDITOR_ID = "org.eclipse.emf.parsley.editors.treeEditor";
 	private static final String NEW_NAME = "Edited Library";
@@ -72,11 +70,10 @@ public class EmfParsleyEditorLifecycleWorkbenchTest extends AbstractEmfParsleyWo
 
 	@Before
 	public void openContributedEditor() throws Exception {
-		var project = importProject(LibraryFixtures.bundle(), LibraryFixtures.PROJECT_DIRECTORY);
-		file = project.getFile(LibraryFixtures.MODEL_FILENAME);
-		editor = openEditor(file, EDITOR_ID, EmfTreeEditor.class);
+		file = importLibraryModel();
+		editor = openLibraryTreeEditor(file);
 		viewer = editorTreeViewer(editor);
-		library = (Library) getLoadedResource(viewer, platformResourceURI(file)).getContents().getFirst();
+		library = (Library) loadedLibraryResource(viewer, file).getContents().getFirst();
 		writer = library.getWriters().getFirst();
 		activatePart(editor);
 		select(viewer, writer);

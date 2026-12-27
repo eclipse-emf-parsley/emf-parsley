@@ -10,6 +10,7 @@
 package org.eclipse.emf.parsley.ui.junit4;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSingleSelection;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -25,19 +26,27 @@ import org.eclipse.core.resources.IProject;
 import org.eclipse.core.runtime.Adapters;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.emf.parsley.junit4.ui.util.SwtEventWait;
+import org.eclipse.jface.action.IContributionManager;
+import org.eclipse.jface.action.StatusLineManager;
+import org.eclipse.jface.action.SubStatusLineManager;
 import org.eclipse.jface.viewers.ISelectionProvider;
 import org.eclipse.jface.viewers.StructuredSelection;
 import org.eclipse.jface.viewers.StructuredViewer;
 import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.jface.viewers.TreeViewer;
 import org.eclipse.jface.viewers.Viewer;
+import org.eclipse.swt.custom.CLabel;
+import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
+import org.eclipse.ui.IActionBars;
 import org.eclipse.ui.IEditorPart;
 import org.eclipse.ui.IEditorReference;
+import org.eclipse.ui.IEditorSite;
 import org.eclipse.ui.ISaveablePart;
 import org.eclipse.ui.IViewPart;
 import org.eclipse.ui.IViewReference;
+import org.eclipse.ui.IViewSite;
 import org.eclipse.ui.IWorkbench;
 import org.eclipse.ui.IWorkbenchPage;
 import org.eclipse.ui.IWorkbenchPart;
@@ -47,6 +56,8 @@ import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.intro.IIntroManager;
 import org.eclipse.ui.intro.IIntroPart;
 import org.eclipse.ui.part.FileEditorInput;
+import org.eclipse.ui.part.IPage;
+import org.eclipse.ui.part.PageBookView;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.runners.model.MultipleFailureException;
@@ -393,10 +404,10 @@ public abstract class AbstractWorkbenchTest {
 		return requireType(openEditor(file, editorId), type, "Editor " + editorId + " on " + file.getFullPath());
 	}
 
-	private static <T> T requireType(IWorkbenchPart part, Class<T> type, String description) {
+	private static <T> T requireType(Object value, Class<T> type, String description) {
 		assertTrue(description + " expected " + type.getName() + " but was "
-				+ (part == null ? "null" : part.getClass().getName()), type.isInstance(part));
-		return type.cast(part);
+				+ (value == null ? "null" : value.getClass().getName()), type.isInstance(value));
+		return type.cast(value);
 	}
 
 	/**
@@ -546,6 +557,89 @@ public abstract class AbstractWorkbenchTest {
 		assertNotNull("The part has no registered selection provider", provider);
 		assertSingleSelection("registered selection provider", expected, provider.getSelection());
 		assertSingleSelection("workbench selection service", expected, testWindow.getSelectionService().getSelection());
+	}
+
+	/**
+	 * Reads the current page and checks its type and control immediately on the
+	 * workbench UI thread. The control may be hidden.
+	 *
+	 * @param <P> expected page type
+	 * @param view the open page-book view
+	 * @param type expected page class
+	 * @return the actual current page
+	 * @throws AssertionError if the caller is off the workbench UI thread, the
+	 *         page has the wrong type or its control is missing or disposed
+	 */
+	protected final <P extends IPage> P requireCurrentPage(PageBookView view, Class<P> type) {
+		var uiDisplay = getDisplay();
+		var page = requireType(view.getCurrentPage(), type, view.getTitle() + " current page");
+		var control = page.getControl();
+		assertTrue(view.getTitle() + " current page control is missing or disposed",
+				control != null && !control.isDisposed());
+		assertSame(view.getTitle() + " current page control display", uiDisplay, control.getDisplay());
+		return page;
+	}
+
+	/**
+	 * Reads the active editor or view's displayed status text on the workbench
+	 * UI thread. Supports the JFace status manager whose visible composite
+	 * contains one visible direct message label in the test window's shell.
+	 *
+	 * @param part the active editor or view in the test window
+	 * @return the exact displayed text
+	 * @throws AssertionError if the caller is off the workbench UI thread, the
+	 *         part is inactive or its status manager or control is unsupported
+	 */
+	protected final String readStatusLineMessage(IWorkbenchPart part) {
+		var testWindow = getWorkbenchWindow();
+		assertNotNull("Expected a part whose status line is displayed", part);
+		var title = part.getTitle();
+		assertSame(title + " must be the active part to read its status line",
+				part, testWindow.getPartService().getActivePart());
+		var site = part.getSite();
+		IActionBars bars = null;
+		if (site instanceof IEditorSite editorSite) {
+			bars = editorSite.getActionBars();
+		} else if (site instanceof IViewSite viewSite) {
+			bars = viewSite.getActionBars();
+		}
+		assertNotNull(title + " has no editor or view action bars", bars);
+		IContributionManager manager = bars.getStatusLineManager();
+		while (manager instanceof SubStatusLineManager subManager) {
+			manager = subManager.getParent();
+		}
+		assertTrue(title + " unsupported status line manager: " + manager, manager instanceof StatusLineManager);
+		var control = ((StatusLineManager) manager).getControl();
+		assertTrue(title + " expected a live visible status line in the test window: " + control,
+				control instanceof Composite && !control.isDisposed() && control.isVisible()
+						&& control.getShell() == testWindow.getShell());
+		var labels = Arrays.stream(((Composite) control).getChildren())
+				.filter(CLabel.class::isInstance)
+				.map(CLabel.class::cast)
+				.filter(CLabel::isVisible)
+				.toList();
+		assertEquals(title + " visible status line labels in " + control, 1, labels.size());
+		return labels.getFirst().getText();
+	}
+
+	/**
+	 * Checks the registered provider of an open part on the workbench UI thread.
+	 * Reads immediately and leaves activation and window selection untouched.
+	 *
+	 * @param part the open part whose provider to inspect
+	 * @param expected the expected single selected object, compared by identity
+	 * @throws AssertionError if the thread is wrong, the site or provider is
+	 *         missing, or the registered selection differs
+	 */
+	protected final void assertPartProviderSelection(IWorkbenchPart part, Object expected) {
+		getDisplay();
+		assertNotNull("Expected an open workbench part", part);
+		var title = part.getTitle();
+		var site = part.getSite();
+		assertNotNull(title + " has no part site", site);
+		var provider = site.getSelectionProvider();
+		assertNotNull(title + " has no registered selection provider", provider);
+		assertSingleSelection(title + " registered selection provider", expected, provider.getSelection());
 	}
 
 	/**

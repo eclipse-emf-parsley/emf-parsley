@@ -12,6 +12,8 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.tests;
 
+import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.requireBoundControl;
+import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_WITH_NAME__NAME;
 import static org.junit.Assert.assertEquals;
 
 import org.eclipse.emf.edit.domain.EditingDomain;
@@ -21,6 +23,7 @@ import org.eclipse.emf.parsley.tests.models.testmodels.ClassWithName;
 import org.eclipse.emf.parsley.tests.util.EmfParsleyFixturesAndUtilitiesTestRule;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.forms.widgets.ScrolledForm;
 import org.junit.Before;
 import org.junit.Rule;
@@ -95,9 +98,13 @@ public class FormDetailCompositeTest extends AbstractEmfParsleyApplicationTest {
 		o.setName("Test");
 		formDetailComposite.init(o, editingDomain);
 		assertEquals("Class With Name Test", formDetailComposite.getScrolledForm().getText());
+		syncExecVoid(() -> assertEquals("Test",
+				requireBoundControl(formDetailComposite, Text.class, o, CLASS_WITH_NAME__NAME).getText()));
 		o.setName("Changed");
 		syncExecVoid(() -> {
 			assertEquals("Class With Name Changed", formDetailComposite.getScrolledForm().getText());
+			assertEquals("Changed",
+					requireBoundControl(formDetailComposite, Text.class, o, CLASS_WITH_NAME__NAME).getText());
 		});
 		formDetailComposite.dispose();
 	}
