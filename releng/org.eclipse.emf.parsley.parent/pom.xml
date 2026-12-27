@@ -757,6 +757,32 @@
 				</pluginManagement>
 			</build>
 		</profile>
+		<profile>
+			<!-- Activated only inside Eclipse (m2e sets "m2e.version"):
+				m2e runs build-qualifier on incremental builds, so uncommitted
+				changes would otherwise produce "Working tree is dirty" markers.
+				Command-line and CI builds still fail on a dirty working tree. -->
+			<id>m2e</id>
+			<activation>
+				<property>
+					<name>m2e.version</name>
+				</property>
+			</activation>
+			<build>
+				<pluginManagement>
+					<plugins>
+						<plugin>
+							<groupId>org.eclipse.tycho</groupId>
+							<artifactId>tycho-packaging-plugin</artifactId>
+							<version>${tycho-version}</version>
+							<configuration>
+								<jgit.dirtyWorkingTree>warning</jgit.dirtyWorkingTree>
+							</configuration>
+						</plugin>
+					</plugins>
+				</pluginManagement>
+			</build>
+		</profile>
 	</profiles>
 
 	<build>
