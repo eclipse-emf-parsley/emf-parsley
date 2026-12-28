@@ -14,8 +14,10 @@ import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSing
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
@@ -41,14 +43,18 @@ import org.eclipse.ui.IViewPart;
 import org.eclipse.ui.IViewReference;
 import org.eclipse.ui.IWorkbenchPage;
 import org.eclipse.ui.IWorkbenchPart;
+import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.part.IContributedContentsView;
 import org.eclipse.ui.views.contentoutline.ContentOutline;
 import org.eclipse.ui.views.contentoutline.IContentOutlinePage;
 import org.eclipse.ui.views.properties.PropertySheet;
-import org.junit.Before;
+import org.junit.BeforeClass;
 import org.junit.Rule;
 import org.junit.Test;
-import org.junit.rules.ExternalResource;
+import org.junit.function.ThrowingRunnable;
+import org.junit.rules.TestRule;
+import org.junit.runners.model.MultipleFailureException;
+import org.junit.runners.model.Statement;
 
 /**
  * Exercises the displayed pages and status line of a contributed EMF Tree Editor.
@@ -70,6 +76,14 @@ public class EmfParsleyEditorWorkbenchTest extends AbstractLibraryWorkbenchTest 
 	private IViewReference previousProperties;
 	private IViewReference previousSecondaryProperties;
 	private final List<IViewPart> previouslyVisibleViews = new ArrayList<>();
+	private boolean workbenchStateCaptured;
+
+	private IViewReference seededPrimary;
+	private IViewReference seededSecondary;
+	private PropertiesState primaryState;
+	private PropertiesState occupiedState;
+	private IViewReference ownedSecondary;
+	private Control ownedSecondaryControl;
 
 	private EmfTreeEditor editor;
 	private TreeViewer editorViewer;
@@ -77,29 +91,76 @@ public class EmfParsleyEditorWorkbenchTest extends AbstractLibraryWorkbenchTest 
 	private Library library;
 	private Writer writer;
 
-	// The test rule wraps the inherited @After, which closes parts and deletes the project.
+	// Fixture-seeded views must survive inherited cleanup and are then closed here.
 	@Rule
-	public final ExternalResource restoreWorkbenchState = new ExternalResource() {
+	public final TestRule restoreWorkbenchState = (base, description) -> new Statement() {
 		@Override
-		protected void after() {
-			if (workbenchPage == null) {
-				return;
-			}
-			restoreActivation(previousActiveEditor);
-			for (var view : previouslyVisibleViews) {
-				if (workbenchPage.getReference(view) != null && !workbenchPage.isPartVisible(view)) {
-					workbenchPage.bringToTop(view);
-				}
-			}
-			restoreActivation(previousActivePart);
-			assertSame("Outline reference after test cleanup", previousOutline,
-					workbenchPage.findViewReference(IPageLayout.ID_OUTLINE));
-			assertSame("Primary Properties reference after test cleanup", previousProperties,
-					workbenchPage.findViewReference(IPageLayout.ID_PROP_SHEET));
-			assertSame("Secondary Properties reference after test cleanup", previousSecondaryProperties,
-					workbenchPage.findViewReference(IPageLayout.ID_PROP_SHEET, PROPERTIES_SECONDARY_ID));
+		public void evaluate() throws Throwable {
+			List<Throwable> failures = new ArrayList<>();
+			collectFailure(failures, base::evaluate);
+			collectFailure(failures, EmfParsleyEditorWorkbenchTest.this::restoreAndCheckWorkbenchState);
+			collectFailure(failures, () -> hideSeededView(seededSecondary));
+			collectFailure(failures, () -> hideSeededView(seededPrimary));
+			MultipleFailureException.assertEmpty(failures);
 		}
 	};
+
+	@BeforeClass
+	public static void reportWelcomeAtStartup() {
+		var manager = PlatformUI.getWorkbench().getIntroManager();
+		var intro = manager.getIntro();
+		System.out.println("Editor workbench startup: Welcome present=" + (intro != null)
+				+ ", full=" + (intro != null && !manager.isIntroStandby(intro)));
+	}
+
+	private static void collectFailure(List<Throwable> failures, ThrowingRunnable action) {
+		try {
+			action.run();
+		} catch (Throwable failure) {
+			failures.add(failure);
+		}
+	}
+
+	private void hideSeededView(IViewReference reference) {
+		if (reference != null && workbenchPage.findViewReference(reference.getId(),
+				reference.getSecondaryId()) == reference) {
+			workbenchPage.hideView(reference);
+			assertNotSame("Fixture Properties reference is still open", reference,
+					workbenchPage.findViewReference(reference.getId(), reference.getSecondaryId()));
+		}
+	}
+
+	private void restoreAndCheckWorkbenchState() {
+		if (!workbenchStateCaptured) {
+			return;
+		}
+		restoreActivation(previousActiveEditor);
+		for (var view : previouslyVisibleViews) {
+			if (workbenchPage.getReference(view) != null && !workbenchPage.isPartVisible(view)) {
+				workbenchPage.bringToTop(view);
+			}
+		}
+		restoreActivation(previousActivePart);
+		assertSame("Outline reference after test cleanup", previousOutline,
+				workbenchPage.findViewReference(IPageLayout.ID_OUTLINE));
+		assertSame("Primary Properties reference after test cleanup", previousProperties,
+				workbenchPage.findViewReference(IPageLayout.ID_PROP_SHEET));
+		assertSame("Secondary Properties reference after test cleanup", previousSecondaryProperties,
+				workbenchPage.findViewReference(IPageLayout.ID_PROP_SHEET, PROPERTIES_SECONDARY_ID));
+		if (primaryState != null) {
+			primaryState.assertPreserved(workbenchPage, previousProperties);
+			assertSame("Active part after test cleanup", previousActivePart, workbenchPage.getActivePart());
+		}
+		if (occupiedState != null) {
+			occupiedState.assertPreserved(workbenchPage, previousSecondaryProperties);
+		}
+		if (ownedSecondary != null) {
+			assertNull("Owned secondary Properties instance after test cleanup", ownedSecondary.getView(false));
+		}
+		if (ownedSecondaryControl != null) {
+			assertTrue("Owned secondary Properties tree was not disposed", ownedSecondaryControl.isDisposed());
+		}
+	}
 
 	private void restoreActivation(IWorkbenchPart part) {
 		if (part != null && workbenchPage.getReference(part) != null && workbenchPage.getActivePart() != part) {
@@ -107,8 +168,7 @@ public class EmfParsleyEditorWorkbenchTest extends AbstractLibraryWorkbenchTest 
 		}
 	}
 
-	@Before
-	public void openLibraryEditor() throws Exception {
+	private void captureWorkbenchState() {
 		workbenchPage = getActivePage();
 		previousActivePart = workbenchPage.getActivePart();
 		previousActiveEditor = workbenchPage.getActiveEditor();
@@ -121,7 +181,11 @@ public class EmfParsleyEditorWorkbenchTest extends AbstractLibraryWorkbenchTest 
 				previouslyVisibleViews.add(view);
 			}
 		}
+		workbenchStateCaptured = true;
+	}
 
+	private void openLibraryEditor() throws Exception {
+		captureWorkbenchState();
 		var file = importLibraryModel();
 		editor = openLibraryTreeEditor(file);
 		editorViewer = editorTreeViewer(editor);
@@ -132,6 +196,7 @@ public class EmfParsleyEditorWorkbenchTest extends AbstractLibraryWorkbenchTest 
 
 	@Test
 	public void displaysLibraryHierarchyInContentOutline() throws Exception {
+		openLibraryEditor();
 		var outline = openView(IPageLayout.ID_OUTLINE, ContentOutline.class);
 		var page = displayedOutlinePage(outline, editor);
 		var resourceItem = findUniqueItemByData(((Tree) page.getControl()).getItems(), resource);
@@ -143,6 +208,7 @@ public class EmfParsleyEditorWorkbenchTest extends AbstractLibraryWorkbenchTest 
 
 	@Test
 	public void selectingWriterInOutlineUpdatesEditorAndStatusLine() throws Exception {
+		openLibraryEditor();
 		var outline = openView(IPageLayout.ID_OUTLINE, ContentOutline.class);
 		var page = displayedOutlinePage(outline, editor);
 		var root = findUniqueItemByData(((Tree) page.getControl()).getItems(), resource);
@@ -165,7 +231,8 @@ public class EmfParsleyEditorWorkbenchTest extends AbstractLibraryWorkbenchTest 
 	}
 
 	@Test
-	public void selectingWriterInEditorUpdatesStatusLine() {
+	public void selectingWriterInEditorUpdatesStatusLine() throws Exception {
+		openLibraryEditor();
 		select(editorViewer, library);
 		assertPartSelection(editor, editorViewer, library);
 		assertEquals("Editor status before selecting the writer", LIBRARY_STATUS, readStatusLineMessage(editor));
@@ -177,6 +244,79 @@ public class EmfParsleyEditorWorkbenchTest extends AbstractLibraryWorkbenchTest 
 
 	@Test
 	public void displaysEditorAndOutlineSelectionsInProperties() throws Exception {
+		openLibraryEditor();
+		assertEditorAndOutlineSelectionsInProperties();
+	}
+
+	@Test
+	public void usesSecondaryPropertiesWithUnpinnedPrimary() throws Exception {
+		assertSelectionsWithPreExistingProperties(false);
+	}
+
+	@Test
+	public void usesSecondaryPropertiesWithPinnedPrimary() throws Exception {
+		assertSelectionsWithPreExistingProperties(true);
+	}
+
+	@Test
+	public void rejectsOccupiedSecondaryProperties() throws Exception {
+		seedProperties(true, true);
+		captureWorkbenchState();
+		var failure = assertThrows(AssertionError.class, this::openProperties);
+		assertTrue(failure.getMessage(), failure.getMessage().contains("The secondary Properties instance is already open"));
+	}
+
+	private void assertSelectionsWithPreExistingProperties(boolean pinned) throws Exception {
+		seedProperties(pinned, false);
+		openLibraryEditor();
+		assertEditorAndOutlineSelectionsInProperties();
+		assertNotNull("The test opened a secondary Properties instance", ownedSecondary);
+		assertNotNull("The test observed the secondary Properties tree", ownedSecondaryControl);
+	}
+
+	private void seedProperties(boolean pinned, boolean occupySecondary) throws Exception {
+		workbenchPage = getActivePage();
+		assertNull("Unexpected existing primary Properties", workbenchPage.findViewReference(IPageLayout.ID_PROP_SHEET));
+		assertNull("Unexpected existing secondary Properties",
+				workbenchPage.findViewReference(IPageLayout.ID_PROP_SHEET, PROPERTIES_SECONDARY_ID));
+		PropertySheet primary;
+		try {
+			primary = (PropertySheet) workbenchPage.showView(IPageLayout.ID_PROP_SHEET);
+		} finally {
+			seededPrimary = workbenchPage.findViewReference(IPageLayout.ID_PROP_SHEET);
+		}
+		primary.setPinned(pinned);
+		assertEquals("Pin state of the seeded primary Properties view", pinned, primary.isPinned());
+		if (occupySecondary) {
+			try {
+				workbenchPage.showView(IPageLayout.ID_PROP_SHEET, PROPERTIES_SECONDARY_ID, IWorkbenchPage.VIEW_ACTIVATE);
+			} finally {
+				seededSecondary = workbenchPage.findViewReference(IPageLayout.ID_PROP_SHEET, PROPERTIES_SECONDARY_ID);
+			}
+			occupiedState = snapshotProperties(seededSecondary);
+		}
+		primaryState = snapshotProperties(seededPrimary);
+	}
+
+	private PropertiesState snapshotProperties(IViewReference reference) {
+		var view = (PropertySheet) reference.getView(false);
+		return new PropertiesState(view, view.isPinned(), workbenchPage.isPartVisible(view));
+	}
+
+	/**
+	 * Records the observable state of a fixture-seeded Properties instance.
+	 *
+	 * @author Lorenzo Bettini
+	 */
+	private record PropertiesState(PropertySheet view, boolean pinned, boolean visible) {
+		void assertPreserved(IWorkbenchPage page, IViewReference reference) {
+			assertSame("Properties instance after test cleanup", view, reference.getView(false));
+			assertEquals("Properties pin state after test cleanup", pinned, view.isPinned());
+			assertEquals("Properties visibility after test cleanup", visible, page.isPartVisible(view));
+		}
+	}
+
+	private void assertEditorAndOutlineSelectionsInProperties() throws Exception {
 		var outline = openView(IPageLayout.ID_OUTLINE, ContentOutline.class);
 		var outlinePage = displayedOutlinePage(outline, editor);
 		var root = findUniqueItemByData(((Tree) outlinePage.getControl()).getItems(), resource);
@@ -191,6 +331,9 @@ public class EmfParsleyEditorWorkbenchTest extends AbstractLibraryWorkbenchTest 
 		var propertiesPage = displayedPropertiesPage(properties);
 		assertPropertiesInput(propertiesPage, library);
 		var propertiesTree = (Tree) propertiesPage.getControl();
+		if (ownedSecondary != null) {
+			ownedSecondaryControl = propertiesTree;
+		}
 		assertProperty(propertiesTree, "Name", "My Library");
 		assertProperty(propertiesTree, "Address", "Library's address");
 
@@ -216,7 +359,9 @@ public class EmfParsleyEditorWorkbenchTest extends AbstractLibraryWorkbenchTest 
 		}
 		assertNull("The secondary Properties instance is already open",
 				workbenchPage.findViewReference(IPageLayout.ID_PROP_SHEET, PROPERTIES_SECONDARY_ID));
-		return openView(IPageLayout.ID_PROP_SHEET, PROPERTIES_SECONDARY_ID, PropertySheet.class);
+		var properties = openView(IPageLayout.ID_PROP_SHEET, PROPERTIES_SECONDARY_ID, PropertySheet.class);
+		ownedSecondary = workbenchPage.findViewReference(IPageLayout.ID_PROP_SHEET, PROPERTIES_SECONDARY_ID);
+		return properties;
 	}
 
 	private EmfEditorContentOutlinePage displayedOutlinePage(ContentOutline outline, EmfTreeEditor expectedEditor) {

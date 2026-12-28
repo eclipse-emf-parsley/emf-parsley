@@ -86,8 +86,10 @@ public abstract class AbstractWorkbenchTest {
 	private IWorkbenchPage page;
 
 	/**
-	 * Runs the harness setup before subclass fixture setup. Closes Welcome if
-	 * present and captures the active window and page.
+	 * Runs the harness setup before subclass fixture setup, on the running
+	 * workbench's UI thread. If Welcome closes, dispatches one bounded batch of
+	 * pending events to let the presentation update before capturing the active
+	 * window and page. The dispatch can leave events queued.
 	 *
 	 * @throws AssertionError if the workbench or its active window or page is
 	 *         unavailable, the caller is off the UI thread, or Welcome cannot close
@@ -98,7 +100,10 @@ public abstract class AbstractWorkbenchTest {
 		workbench = PlatformUI.getWorkbench();
 		display = workbench.getDisplay();
 		getDisplay();
-		closeWelcomePage();
+		if (closeWelcomeIfOpen()) {
+			processPendingEvents();
+			getDisplay();
+		}
 		window = workbench.getActiveWorkbenchWindow();
 		assertNotNull("The workbench has no active window", window);
 		page = window.getActivePage();
@@ -196,11 +201,17 @@ public abstract class AbstractWorkbenchTest {
 	 * @throws AssertionError if the workbench refuses to close Welcome
 	 */
 	protected final void closeWelcomePage() {
+		closeWelcomeIfOpen();
+	}
+
+	private boolean closeWelcomeIfOpen() {
 		IIntroManager manager = getWorkbench().getIntroManager();
 		IIntroPart intro = manager.getIntro();
-		if (intro != null) {
-			assertTrue("The workbench refused to close Welcome", manager.closeIntro(intro));
+		if (intro == null) {
+			return false;
 		}
+		assertTrue("The workbench refused to close Welcome", manager.closeIntro(intro));
+		return true;
 	}
 
 	/**

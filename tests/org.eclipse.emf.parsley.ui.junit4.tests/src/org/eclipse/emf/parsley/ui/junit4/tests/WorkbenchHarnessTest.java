@@ -58,13 +58,20 @@ public class WorkbenchHarnessTest extends AbstractWorkbenchTest {
 	}
 
 	@Test
-	public void processesAsynchronousEvents() {
+	public void dispatchesPendingEvents() {
 		Display display = getDisplay();
 		boolean[] queued = { false };
 		display.asyncExec(() -> queued[0] = true);
-		processPendingEvents();
-		waitUntil("queued callback", 5000, () -> queued[0]);
+		// Startup may leave other events ahead of this callback in a single batch.
+		for (int batch = 0; batch < 10 && !queued[0]; batch++) {
+			processPendingEvents();
+		}
+		assertTrue("The pending-event dispatcher did not run the queued callback", queued[0]);
+	}
 
+	@Test
+	public void waitsForNestedAsynchronousEvents() {
+		Display display = getDisplay();
 		boolean[] completed = { false };
 		Runnable complete = () -> completed[0] = true;
 		display.asyncExec(() -> display.asyncExec(() -> display.timerExec(25, complete)));
