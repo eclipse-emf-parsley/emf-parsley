@@ -15,6 +15,7 @@ package org.eclipse.emf.parsley.cdo;
 
 import org.eclipse.emf.parsley.EmfParsleyGuiceModule;
 import org.eclipse.emf.parsley.resource.ResourceLoader;
+import org.eclipse.emf.parsley.resource.ResourceSaveStrategy;
 import org.eclipse.ui.plugin.AbstractUIPlugin;
 
 /**
@@ -30,6 +31,11 @@ public class CDOEmfParsleyModule extends EmfParsleyGuiceModule {
 	@Override
 	public Class<? extends ResourceLoader> bindResourceLoader() {
 		return CDOResourceLoader.class;
+	}
+
+	@Override
+	public Class<? extends ResourceSaveStrategy> bindResourceSaveStrategy() {
+		return CDOResourceSaveStrategy.class;
 	}
 
 	public Class<? extends CDOSessionManager> bindCDOSessionManager(){

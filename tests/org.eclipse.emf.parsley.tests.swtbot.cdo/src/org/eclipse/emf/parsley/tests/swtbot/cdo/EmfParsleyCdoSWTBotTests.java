@@ -16,6 +16,7 @@ package org.eclipse.emf.parsley.tests.swtbot.cdo;
 
 import static org.eclipse.swtbot.swt.finder.waits.Conditions.shellCloses;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -23,12 +24,21 @@ import java.util.regex.Pattern;
 
 import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.core.runtime.Platform;
+import org.eclipse.emf.cdo.eresource.CDOResource;
 import org.eclipse.emf.cdo.net4j.CDONet4jSessionConfiguration;
 import org.eclipse.emf.cdo.net4j.CDONet4jUtil;
+import org.eclipse.emf.cdo.session.CDOSession;
+import org.eclipse.emf.cdo.transaction.CDOTransaction;
+import org.eclipse.emf.cdo.view.CDOView;
+import org.eclipse.emf.ecore.resource.Resource;
+import org.eclipse.emf.edit.provider.ReflectiveItemProviderAdapterFactory;
+import org.eclipse.emf.parsley.cdo.CDOResourceSaveStrategy;
+import org.eclipse.emf.parsley.edit.domain.InjectableAdapterFactoryEditingDomain;
 import org.eclipse.emf.parsley.examples.cdo.server.CDOServer;
 import org.eclipse.net4j.connector.IConnector;
 import org.eclipse.net4j.util.container.IManagedContainer;
 import org.eclipse.net4j.util.security.PasswordCredentialsProvider;
+import org.eclipse.net4j.util.transaction.TransactionException;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.TreeItem;
 import org.eclipse.swtbot.eclipse.finder.SWTWorkbenchBot;
@@ -50,6 +60,10 @@ import org.junit.Assert;
 import org.junit.BeforeClass;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+
+import library.Library;
+import library.LibraryFactory;
+import library.LibraryPackage;
 
 @RunWith(SWTBotJunit4ClassRunner.class)
 public class EmfParsleyCdoSWTBotTests {
@@ -140,6 +154,96 @@ public class EmfParsleyCdoSWTBotTests {
 		assertLibraryViewDirty(TEST_CDO_FORM_VIEW, false);
 	}
 
+	@Test
+	public void testSavesEachRequiredTransactionOnceAndRetriesAfterPartialCommit() throws Exception {
+		var domain = new InjectableAdapterFactoryEditingDomain(new ReflectiveItemProviderAdapterFactory());
+		var session = openSession(SERVER, PORT, REPOSITORY, USER, PASSWORD);
+		try {
+			session.getPackageRegistry().putEPackage(LibraryPackage.eINSTANCE);
+			seedLibraries(session);
+			var firstTransaction = session.openTransaction();
+			var secondTransaction = session.openTransaction();
+			var primary = renameAuthor(firstTransaction, "/primary-library", "Primary Library");
+			var companion = renameAuthor(firstTransaction, "/companion-library", "Companion Library");
+			var secondary = renameAuthor(secondTransaction, "/secondary-library", "Edited secondary Library");
+			domain.getResourceSet().getResources().addAll(List.of(primary, companion, secondary));
+
+			var attempts = new ArrayList<Resource>();
+			var strategy = recordingStrategy(attempts, secondary);
+			var failure = Assert.assertThrows(IOException.class, () -> strategy.saveEditingDomain(domain, primary, null));
+			Assert.assertTrue(failure.getCause() instanceof TransactionException);
+			Assert.assertEquals("Fixture refused the second CDO transaction", failure.getCause().getMessage());
+			Assert.assertEquals(List.of(primary, secondary), attempts);
+			Assert.assertFalse(firstTransaction.isDirty());
+			Assert.assertTrue(secondTransaction.isDirty());
+			assertPersistedLibraries(session, "Original secondary Library");
+
+			attempts.clear();
+			Assert.assertTrue(recordingStrategy(attempts, null).saveEditingDomain(domain, primary, null));
+			Assert.assertEquals(List.of(primary, secondary), attempts);
+			Assert.assertFalse(secondTransaction.isDirty());
+			assertPersistedLibraries(session, "Edited secondary Library");
+		} finally {
+			session.close();
+		}
+	}
+
+	private static void seedLibraries(CDOSession session) throws Exception {
+		var transaction = session.openTransaction();
+		try {
+			addLibrary(transaction, "/primary-library", "Original primary Library");
+			addLibrary(transaction, "/companion-library", "Original companion Library");
+			addLibrary(transaction, "/secondary-library", "Original secondary Library");
+			transaction.commit();
+		} finally {
+			transaction.close();
+		}
+	}
+
+	private static void addLibrary(CDOTransaction transaction, String path, String name) {
+		var resource = transaction.createResource(path);
+		var library = LibraryFactory.eINSTANCE.createLibrary();
+		var author = LibraryFactory.eINSTANCE.createAuthor();
+		author.setName(name);
+		library.getAuthors().add(author);
+		resource.getContents().add(library);
+	}
+
+	private static CDOResource renameAuthor(CDOTransaction transaction, String path, String name) {
+		var resource = transaction.getResource(path, true);
+		((Library) resource.getContents().getFirst()).getAuthors().getFirst().setName(name);
+		return resource;
+	}
+
+	private static CDOResourceSaveStrategy recordingStrategy(List<Resource> attempts, Resource refused) {
+		return new CDOResourceSaveStrategy() {
+			@Override
+			public boolean save(Resource resource) throws IOException {
+				attempts.add(resource);
+				if (resource == refused) {
+					throw new TransactionException("Fixture refused the second CDO transaction");
+				}
+				resource.save(null);
+				return true;
+			}
+		};
+	}
+
+	private static void assertPersistedLibraries(CDOSession session, String secondaryName) {
+		var view = session.openView();
+		try {
+			Assert.assertEquals("Primary Library", libraryName(view, "/primary-library"));
+			Assert.assertEquals("Companion Library", libraryName(view, "/companion-library"));
+			Assert.assertEquals(secondaryName, libraryName(view, "/secondary-library"));
+		} finally {
+			view.close();
+		}
+	}
+
+	private static String libraryName(CDOView view, String path) {
+		return ((Library) view.getResource(path).getContents().getFirst()).getAuthors().getFirst().getName();
+	}
+
 	private void someSleep() {
 		bot.sleep(SLOWDOWN);
 	}
@@ -166,23 +270,26 @@ public class EmfParsleyCdoSWTBotTests {
 	}
 
 	public static void checkCDOServer(String host, String user, String password, String port) {
+		openSession(host, port, REPOSITORY, user, password);
+		// better not to close the session:
+		// On GitHub Actions this seems to cause:
+		// org.eclipse.net4j.channel.ChannelException: org.eclipse.net4j.util.concurrent.TimeoutRuntimeException: Channel registration timeout after 20000 milliseconds
+	}
+
+	private static CDOSession openSession(String host, String port, String repository, String user, String password) {
 		final IConnector connector = (IConnector) IManagedContainer.INSTANCE.getElement("org.eclipse.net4j.connectors",
 				"tcp", host + ":" + port);
 
 		CDONet4jSessionConfiguration config = CDONet4jUtil.createNet4jSessionConfiguration();
 		config.setConnector(connector);
-		config.setRepositoryName("demo");
+		config.setRepositoryName(repository);
 
 		PasswordCredentialsProvider credentialsProvider = new PasswordCredentialsProvider(user, password);
 		config.setCredentialsProvider(credentialsProvider);
 
 		long channelTimeout = SWTBotPreferences.TIMEOUT + SWTBotPreferences.TIMEOUT;
 		connector.setOpenChannelTimeout(channelTimeout);
-		config.openNet4jSession();
-		// better not to close the session:
-		// On GitHub Actions this seems to cause:
-		// org.eclipse.net4j.channel.ChannelException: org.eclipse.net4j.util.concurrent.TimeoutRuntimeException: Channel registration timeout after 20000 milliseconds
-		//		session.close();
+		return config.openNet4jSession();
 	}
 
 	private void assertLibraryViewDirty(final String id, final boolean expectedDirty) {

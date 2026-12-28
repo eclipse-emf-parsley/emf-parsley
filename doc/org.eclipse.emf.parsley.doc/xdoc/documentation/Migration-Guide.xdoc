@@ -1,5 +1,33 @@
 chapter:MigrationGuide[Migration Guide]
 
+section:VersionOneTwentyOne[From 1.20.0 to 1.21.0]
+
+Saveable views now save the editing domain before advancing its command-stack
+save point. In a file or workspace editing domain, Save can write the primary
+resource and other loaded, writable model resources owned by the domain.
+A previously persisted resource is still saved after its last root is removed.
+Save file-based edits before unloading or removing their resources from the domain.
+Use a separate editing domain for files that must be saved independently.
+Keep each saveable editing domain within one UI session.
+
+Existing e[ResourceSaveStrategy.save(Resource)] and e[ResourceManager.save(Resource)]
+customizations still handle individual writes, including validation and save
+options. A view's strategy is used for the entire default persistence unit.
+The CDO module saves at transaction scope, with one save per required transaction.
+
+If a shared domain uses different validators, save options or backends for its
+resources, bind a strategy that overrides
+e[saveEditingDomain(EditingDomain, Resource, IProgressMonitor)]. Its return value
+must describe the success of the complete persistence unit. Leave the command-stack
+save point to the view. Use the same customization to declare ownership when a
+resource set is shared by independent command stacks. The protected
+e[saveResourceAndUpdateDirtyState()] hook still supports view-specific saves and
+autosave callers.
+
+A refusal or failure may follow a successful write to an earlier file or a
+commit of another transaction. The save operation cancels and can be retried
+after recovery. The inherited save-on-close policy is unchanged.
+
 section:VersionOne[From 0.7.0 to 1.0.0]
 
 ul[
