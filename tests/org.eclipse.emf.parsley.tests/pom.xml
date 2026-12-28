@@ -18,9 +18,6 @@
 		<sonar.sources></sonar.sources>
 		<sonar.tests>src</sonar.tests>
 
-		<!-- To make it work with Java 25 until we update ByeBuddy -->
-		<systemProperties>-Dnet.bytebuddy.experimental=true</systemProperties>
-
 		<!-- Defaults to 4000 -->
 		<pit-timeout-const>4000</pit-timeout-const>
 	</properties>

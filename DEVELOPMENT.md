@@ -2,7 +2,7 @@
 
 ## Build prerequisites
 
-Use JDK 25 for Maven and target-platform resolution. The bundles use Java 21
+Use JDK 25 for Maven and target-platform resolution. The bundles use Java 25
 source and target levels. Check the JDK in your shell with `java -version` and
 the JDK Maven actually uses with `./mvnw -version`.
 
