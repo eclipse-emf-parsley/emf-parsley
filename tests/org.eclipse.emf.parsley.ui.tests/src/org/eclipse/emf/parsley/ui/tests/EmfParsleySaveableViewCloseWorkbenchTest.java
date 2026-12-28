@@ -22,8 +22,12 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 import org.eclipse.core.resources.IFile;
+import org.eclipse.core.runtime.ILogListener;
+import org.eclipse.core.runtime.IStatus;
+import org.eclipse.core.runtime.Platform;
 import org.eclipse.emf.common.command.BasicCommandStack;
 import org.eclipse.emf.common.command.Command;
 import org.eclipse.emf.common.util.URI;
@@ -32,7 +36,9 @@ import org.eclipse.emf.ecore.EStructuralFeature;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl;
 import org.eclipse.emf.ecore.resource.impl.URIHandlerImpl;
+import org.eclipse.emf.edit.command.AddCommand;
 import org.eclipse.emf.edit.command.SetCommand;
+import org.eclipse.emf.parsley.examples.library.EXTLibraryFactory;
 import org.eclipse.emf.parsley.examples.library.EXTLibraryPackage;
 import org.eclipse.emf.parsley.examples.library.Library;
 import org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.Expectation;
@@ -126,6 +132,35 @@ public class EmfParsleySaveableViewCloseWorkbenchTest extends AbstractLibraryWor
 		close();
 		assertClosed();
 		assertOriginalLibraryOnDisk();
+	}
+
+	@Test
+	public void ignoresCommandCallbackAfterViewClose() throws Exception {
+		var library = openLibraryView();
+		checkQueuedCallbacks(() -> {
+			addWriter(library);
+			view.doSave(null);
+			assertEquals("Only the explicit save should have notified the workbench", List.of(false), dirtyNotifications);
+			closeView(LIBRARY_ID);
+			assertClosed();
+		});
+	}
+
+	@Test
+	public void ignoresDeferredSelectionAfterViewClose() throws Exception {
+		var library = openLibraryView();
+		checkQueuedCallbacks(() -> {
+			var writer = addWriter(library);
+			// The command stage is ahead of this close. The selection it queues is behind it.
+			getDisplay().asyncExec(() -> {
+				assertEquals(List.of(true), dirtyNotifications);
+				var selection = view.getViewer().getStructuredSelection();
+				assertFalse("Selection should still be queued", selection.toList().contains(writer));
+				view.doSave(null);
+				closeView(LIBRARY_ID);
+			});
+		});
+		assertClosed();
 	}
 
 	@Test
@@ -303,6 +338,56 @@ public class EmfParsleySaveableViewCloseWorkbenchTest extends AbstractLibraryWor
 		edit(library, EXTLibraryPackage.Literals.LIBRARY__NAME, EDITED_NAME);
 		assertEquals(EDITED_NAME, library.getName());
 		assertOriginalLibraryOnDisk();
+	}
+
+	private EObject addWriter(Library library) {
+		var writer = EXTLibraryFactory.eINSTANCE.createWriter();
+		writer.setName("New Writer");
+		var command = AddCommand.create(view.getEditingDomain(), library, EXTLibraryPackage.Literals.LIBRARY__WRITERS,
+				writer);
+		assertTrue(command.canExecute());
+		edits.add(command);
+		stack.execute(command);
+		assertSame(library, writer.eContainer());
+		assertTrue(view.isDirty());
+		assertTrue("Command notification should still be queued", dirtyNotifications.isEmpty());
+		return writer;
+	}
+
+	private void checkQueuedCallbacks(Runnable operation) {
+		var problems = new ConcurrentLinkedQueue<IStatus>();
+		ILogListener listener = (status, plugin) -> {
+			if (isViewCallbackProblem(status)) {
+				problems.add(status);
+			}
+		};
+		Platform.addLogListener(listener);
+		try {
+			operation.run();
+			var display = getDisplay();
+			var reachedMarker = new boolean[1];
+			display.asyncExec(() -> display.asyncExec(() -> reachedMarker[0] = true));
+			waitUntil("queued command and selection stages for " + LIBRARY_ID, TIMEOUT_MILLIS, () -> reachedMarker[0]);
+			assertTrue("Unexpected view callback diagnostics: " + problems, problems.isEmpty());
+		} finally {
+			Platform.removeLogListener(listener);
+		}
+	}
+
+	private static boolean isViewCallbackProblem(IStatus status) {
+		var message = status.getMessage();
+		if (message.contains("IWorkbenchSite.getShell() was called after part disposal") && message.contains(LIBRARY_ID)) {
+			return true;
+		}
+		for (Throwable failure = status.getException(); failure != null; failure = failure.getCause()) {
+			for (var frame : failure.getStackTrace()) {
+				if (frame.getClassName().equals(AbstractSaveableViewerView.class.getName())
+						&& frame.getMethodName().contains("setSelectionToViewer")) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	private void edit(EObject model, EStructuralFeature feature, Object value) {

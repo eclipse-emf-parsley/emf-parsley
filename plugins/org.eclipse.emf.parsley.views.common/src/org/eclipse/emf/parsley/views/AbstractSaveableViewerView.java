@@ -44,6 +44,14 @@ public abstract class AbstractSaveableViewerView extends AbstractSaveableView im
 	@Inject
 	private Provider<IViewerMouseListener> viewerMouseListenerProvider;
 
+	private boolean disposed;
+
+	@Override
+	public void dispose() {
+		disposed = true;
+		super.dispose();
+	}
+
 	/**
 	 * This assumes that the viewer has already been created, that is,
 	 * {@link #getViewer()} must not return null.
@@ -83,6 +91,9 @@ public abstract class AbstractSaveableViewerView extends AbstractSaveableView im
 	 */
 	@Override
 	public void mostRecentCommandAffectsResource(Command mostRecentCommand) {
+		if (disposed) {
+			return;
+		}
 		super.mostRecentCommandAffectsResource(mostRecentCommand);
 		if (mostRecentCommand != null
 				&& (mostRecentCommand instanceof CreateChildCommand
@@ -97,7 +108,7 @@ public abstract class AbstractSaveableViewerView extends AbstractSaveableView im
 		if (theSelection != null && !theSelection.isEmpty()) {
 			Runnable runnable = () -> {
 				// Try to select the items in the current viewer.
-				if (getViewer() != null) {
+				if (!disposed && getViewer() != null) {
 					getViewer()
 							.setSelection(
 									new StructuredSelection(
