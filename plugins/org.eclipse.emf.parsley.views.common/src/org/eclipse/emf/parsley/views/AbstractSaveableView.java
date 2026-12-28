@@ -36,6 +36,8 @@ import com.google.inject.Inject;
 public abstract class AbstractSaveableView extends ViewPart implements ISaveablePart, IEditingDomainProvider, AsyncCommandStackListenerClient {
 	private Resource resource;
 
+	private IProgressMonitor currentSaveMonitor;
+
 	private static final Logger LOGGER = Logger.getLogger(AbstractSaveableView.class);
 
 	@Inject
@@ -102,18 +104,46 @@ public abstract class AbstractSaveableView extends ViewPart implements ISaveable
 		return (BasicCommandStack) getEditingDomain().getCommandStack();
 	}
 
+	/**
+	 * Saves this view's resource on the workbench UI thread. If the save is
+	 * declined by the default save hook or an I/O error prevents saving, the
+	 * supplied monitor is cancelled so the workbench can keep the view open.
+	 *
+	 * @param monitor the workbench progress monitor, or {@code null}
+	 */
 	@Override
 	public void doSave(IProgressMonitor monitor) {
+		var previousSaveMonitor = currentSaveMonitor;
+		currentSaveMonitor = monitor;
 		try {
 			saveResourceAndUpdateDirtyState();
 		} catch (IOException e) {
 			LOGGER.error("doSave", e);
+			cancelCurrentSave();
+		} finally {
+			currentSaveMonitor = previousSaveMonitor;
 		}
 	}
 
+	/**
+	 * Attempts to save the loaded resource on the workbench UI thread and fires
+	 * a dirty state notification after a successful save. If the strategy declines
+	 * the save, this cancels the enclosing {@link #doSave(IProgressMonitor)}
+	 * operation when it supplied a monitor.
+	 *
+	 * @throws IOException if the resource cannot be written
+	 */
 	protected void saveResourceAndUpdateDirtyState() throws IOException {
 		if (resourceSaveStrategy.save(resource)) {
 			setDirtyAndFirePropertyChange(false);
+		} else {
+			cancelCurrentSave();
+		}
+	}
+
+	private void cancelCurrentSave() {
+		if (currentSaveMonitor != null) {
+			currentSaveMonitor.setCanceled(true);
 		}
 	}
 
