@@ -8,6 +8,7 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.ui.tests;
 
+import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialogs;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -24,6 +25,7 @@ import java.util.Map;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.emf.common.command.BasicCommandStack;
+import org.eclipse.emf.common.command.Command;
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EStructuralFeature;
@@ -33,6 +35,7 @@ import org.eclipse.emf.ecore.resource.impl.URIHandlerImpl;
 import org.eclipse.emf.edit.command.SetCommand;
 import org.eclipse.emf.parsley.examples.library.EXTLibraryPackage;
 import org.eclipse.emf.parsley.examples.library.Library;
+import org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.Expectation;
 import org.eclipse.emf.parsley.tests.models.testmodels.ClassForDefaultValidation;
 import org.eclipse.emf.parsley.tests.models.testmodels.TestContainer;
 import org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsFactory;
@@ -41,16 +44,14 @@ import org.eclipse.emf.parsley.tests.views.TestConfirmingValidationView;
 import org.eclipse.emf.parsley.tests.views.library.LibraryFixtures;
 import org.eclipse.emf.parsley.tests.views.library.TestConfirmingLibraryView;
 import org.eclipse.emf.parsley.views.AbstractSaveableViewerView;
-import org.eclipse.swt.SWT;
-import org.eclipse.swt.widgets.Button;
-import org.eclipse.swt.widgets.Composite;
+import org.eclipse.jface.viewers.StructuredViewer;
 import org.eclipse.swt.widgets.Control;
-import org.eclipse.swt.widgets.Event;
-import org.eclipse.swt.widgets.Label;
-import org.eclipse.swt.widgets.Shell;
 import org.eclipse.ui.IPartListener2;
+import org.eclipse.ui.IPropertyListener;
 import org.eclipse.ui.ISaveablePart;
 import org.eclipse.ui.IViewReference;
+import org.eclipse.ui.IWorkbenchCommandConstants;
+import org.eclipse.ui.IWorkbenchPart;
 import org.eclipse.ui.IWorkbenchPartReference;
 import org.eclipse.ui.handlers.IHandlerService;
 import org.junit.After;
@@ -65,62 +66,79 @@ public class EmfParsleySaveableViewCloseWorkbenchTest extends AbstractLibraryWor
 
 	private static final String LIBRARY_ID = "org.eclipse.emf.parsley.tests.views.confirmingLibrary";
 	private static final String VALIDATION_ID = "org.eclipse.emf.parsley.tests.views.confirmingValidation";
+	private static final String OTHER_LIBRARY_VIEW_ID = "org.eclipse.emf.parsley.tests.views.libraryview";
 	private static final String ORIGINAL_NAME = "My Library";
 	private static final String EDITED_NAME = "Edited Library";
 	private static final String VALID_VALUE = "Original valid value";
 	private static final String FIXED_VALUE = "Corrected valid value";
 	private static final String WRITE_FAILURE = "Fixture write failed before writing any bytes";
 	private static final int TIMEOUT_MILLIS = 5000;
+	private static final Expectation VALIDATION_ERRORS =
+			new Expectation("Validation Errors", "Problems encountered during validation", "OK");
 
 	private IFile file;
 	private byte[] originalBytes;
-	private String viewId;
 	private AbstractSaveableViewerView view;
 	private IViewReference reference;
 	private Control viewer;
 	private Resource resource;
 	private BasicCommandStack stack;
+	private final List<Command> edits = new ArrayList<>();
 	private final List<Boolean> dirtyNotifications = new ArrayList<>();
-	private final List<IWorkbenchPartReference> closedParts = new ArrayList<>();
+	private int closeEvents;
+	private final IPropertyListener dirtyListener = (source, property) -> {
+		if (source == view && property == ISaveablePart.PROP_DIRTY) {
+			dirtyNotifications.add(view.isDirty());
+		}
+	};
 	private final IPartListener2 partListener = new IPartListener2() {
 		@Override
 		public void partClosed(IWorkbenchPartReference part) {
 			if (part == reference) {
-				closedParts.add(part);
+				closeEvents++;
 			}
 		}
 	};
 
 	@After
-	public void restoreOwnedFixture() {
+	public void cleanUpOwnedFixture() {
 		getActivePage().removePartListener(partListener);
-		if (stack != null && reference == getActivePage().findViewReference(viewId) && view.isDirty()) {
-			while (stack.isSaveNeeded() && stack.canUndo()) {
-				stack.undo();
-			}
-			assertFalse("Undo should leave the test-owned view clean", view.isDirty());
+		if (view == null) {
+			return;
 		}
+		view.removePropertyListener(dirtyListener);
+		if (stack == null || reference != getActivePage().findViewReference(reference.getId())) {
+			return;
+		}
+		for (var edit : edits.reversed()) {
+			if (!stack.isSaveNeeded()) {
+				break;
+			}
+			assertSame("Cleanup may undo only the test's edits", edit, stack.getUndoCommand());
+			stack.undo();
+		}
+		assertFalse("Undo should leave the test-owned view clean", view.isDirty());
 	}
 
 	@Test
 	public void closesCleanLibraryWithoutPrompting() throws Exception {
 		openLibraryView();
-		close(null, false);
+		close();
 		assertClosed();
-		assertUnchangedFile();
-		assertEquals(ORIGINAL_NAME, persistedLibraryName());
+		assertOriginalLibraryOnDisk();
 	}
 
 	@Test
 	public void permitsCleanCloseAfterExplicitWorkbenchSave() throws Exception {
 		var library = openLibraryView();
 		editLibrary(library);
-		getWorkbenchWindow().getService(IHandlerService.class).executeCommand("org.eclipse.ui.file.save", null);
+		getWorkbenchWindow().getService(IHandlerService.class)
+				.executeCommand(IWorkbenchCommandConstants.FILE_SAVE, null);
 		assertFalse(view.isDirty());
 		assertFalse(stack.isSaveNeeded());
 		assertEquals(List.of(true, false), dirtyNotifications);
 		assertEquals(EDITED_NAME, persistedLibraryName());
-		close(null, false);
+		close();
 		assertClosed();
 		assertEquals(EDITED_NAME, persistedLibraryName());
 	}
@@ -129,7 +147,7 @@ public class EmfParsleySaveableViewCloseWorkbenchTest extends AbstractLibraryWor
 	public void savesDirtyLibraryWhenConfirmed() throws Exception {
 		var library = openLibraryView();
 		editLibrary(library);
-		close("Save", false);
+		close(confirm("Save"));
 		assertClosed();
 		assertFalse(stack.isSaveNeeded());
 		assertEquals(List.of(true, false), dirtyNotifications);
@@ -140,21 +158,34 @@ public class EmfParsleySaveableViewCloseWorkbenchTest extends AbstractLibraryWor
 	public void discardsDirtyLibraryOnlyWhenRequested() throws Exception {
 		var library = openLibraryView();
 		editLibrary(library);
-		close("Don't Save", false);
+		close(confirm("Don't Save"));
 		assertClosed();
-		assertUnchangedFile();
-		assertEquals(ORIGINAL_NAME, persistedLibraryName());
+		assertOriginalLibraryOnDisk();
 	}
 
 	@Test
 	public void cancelLeavesDirtyLibraryOpen() throws Exception {
 		var library = openLibraryView();
 		editLibrary(library);
-		close("Cancel", false);
-		assertStillOpenAndDirty(library);
-		assertEquals(EDITED_NAME, library.getName());
-		assertUnchangedFile();
-		assertEquals(ORIGINAL_NAME, persistedLibraryName());
+		close(confirm("Cancel"));
+		assertUnsavedLibrary(library);
+	}
+
+	@Test
+	public void switchingAwayFromDirtyLibraryKeepsItsUnsavedEdit() throws Exception {
+		var library = openLibraryView();
+		var editor = openLibraryTreeEditor(file);
+		assertNull("The test requires its own alternate view", getActivePage().findViewReference(OTHER_LIBRARY_VIEW_ID));
+		var alternateView = openView(OTHER_LIBRARY_VIEW_ID);
+		activatePart(view);
+		editLibrary(library);
+
+		switchTo(editor, true);
+		assertUnsavedLibrary(library);
+		switchTo(alternateView, false);
+		assertUnsavedLibrary(library);
+		switchTo(view, true);
+		assertUnsavedLibrary(library);
 	}
 
 	@Test
@@ -165,16 +196,14 @@ public class EmfParsleySaveableViewCloseWorkbenchTest extends AbstractLibraryWor
 		assertNull(model.getNotEmpty());
 		assertEquals(VALID_VALUE, persistedValidationValue());
 
-		close("Save", true);
-		boolean live = reportUnsuccessfulSave("validation refusal", model.getNotEmpty(), persistedValidationValue());
+		close(confirm("Save"), VALIDATION_ERRORS);
 		assertUnchangedFile();
 		assertEquals(VALID_VALUE, persistedValidationValue());
-		assertTrue("Validation refused Save but the workbench disposed the view", live);
 		assertStillOpenAndDirty(model);
 		assertNull(model.getNotEmpty());
 
 		edit(model, feature, FIXED_VALUE);
-		close("Save", false);
+		close(confirm("Save"));
 		assertClosed();
 		assertFalse(stack.isSaveNeeded());
 		assertEquals(FIXED_VALUE, persistedValidationValue());
@@ -184,6 +213,17 @@ public class EmfParsleySaveableViewCloseWorkbenchTest extends AbstractLibraryWor
 	public void writeFailureLeavesViewOpenAndAllowsSavingAfterRecovery() throws Exception {
 		var library = openLibraryView();
 		editLibrary(library);
+
+		assertEquals(List.of(resource.getURI()), failWritesDuring(() -> close(confirm("Save"))));
+		assertUnsavedLibrary(library);
+
+		close(confirm("Save"));
+		assertClosed();
+		assertFalse(stack.isSaveNeeded());
+		assertEquals(EDITED_NAME, persistedLibraryName());
+	}
+
+	private List<URI> failWritesDuring(Runnable operation) {
 		var handlers = resource.getResourceSet().getURIConverter().getURIHandlers();
 		var writeAttempts = new ArrayList<URI>();
 		var failingWriter = new URIHandlerImpl() {
@@ -200,22 +240,11 @@ public class EmfParsleySaveableViewCloseWorkbenchTest extends AbstractLibraryWor
 		};
 		handlers.add(0, failingWriter);
 		try {
-			close("Save", false);
+			operation.run();
 		} finally {
 			handlers.remove(failingWriter);
 		}
-		assertEquals(List.of(resource.getURI()), writeAttempts);
-		boolean live = reportUnsuccessfulSave("IOException", library.getName(), persistedLibraryName());
-		assertUnchangedFile();
-		assertEquals(ORIGINAL_NAME, persistedLibraryName());
-		assertTrue("The write failed but the workbench disposed the view", live);
-		assertStillOpenAndDirty(library);
-		assertEquals(EDITED_NAME, library.getName());
-
-		close("Save", false);
-		assertClosed();
-		assertFalse(stack.isSaveNeeded());
-		assertEquals(EDITED_NAME, persistedLibraryName());
+		return writeAttempts;
 	}
 
 	private Library openLibraryView() throws Exception {
@@ -248,17 +277,16 @@ public class EmfParsleySaveableViewCloseWorkbenchTest extends AbstractLibraryWor
 	}
 
 	private void openFixture(String id, Class<? extends AbstractSaveableViewerView> type) throws Exception {
-		viewId = id;
 		assertTrue("Expected an accessible fixture file: " + file, file.isAccessible());
 		originalBytes = read(file);
-		assertNull("The test requires its own view", getActivePage().findViewReference(viewId));
-		view = openView(viewId, type);
-		activatePart(view);
-		reference = getActivePage().findViewReference(viewId);
+		assertNull("The test requires its own view", getActivePage().findViewReference(id));
+		view = openView(id, type);
+		reference = getActivePage().findViewReference(id);
 		assertSame(view, reference.getView(false));
-		viewer = view.getViewer().getControl();
-		assertTrue(view.getViewer().getInput() instanceof Resource);
-		resource = (Resource) view.getViewer().getInput();
+		var liveViewer = requireLiveViewer(view.getViewer(), StructuredViewer.class, view);
+		viewer = liveViewer.getControl();
+		assertTrue(liveViewer.getInput() instanceof Resource);
+		resource = (Resource) liveViewer.getInput();
 		assertEquals(platformResourceURI(file), resource.getURI());
 		assertTrue(resource.isLoaded());
 		assertTrue(resource.getErrors().toString(), resource.getErrors().isEmpty());
@@ -267,124 +295,76 @@ public class EmfParsleySaveableViewCloseWorkbenchTest extends AbstractLibraryWor
 		stack = (BasicCommandStack) view.getEditingDomain().getCommandStack();
 		assertFalse(view.isDirty());
 		assertFalse(stack.isSaveNeeded());
-		view.addPropertyListener((source, property) -> {
-			if (source == view && property == ISaveablePart.PROP_DIRTY) {
-				dirtyNotifications.add(view.isDirty());
-			}
-		});
+		view.addPropertyListener(dirtyListener);
 		getActivePage().addPartListener(partListener);
 	}
 
 	private void editLibrary(Library library) throws Exception {
 		edit(library, EXTLibraryPackage.Literals.LIBRARY__NAME, EDITED_NAME);
 		assertEquals(EDITED_NAME, library.getName());
-		assertUnchangedFile();
-		assertEquals(ORIGINAL_NAME, persistedLibraryName());
+		assertOriginalLibraryOnDisk();
 	}
 
 	private void edit(EObject model, EStructuralFeature feature, Object value) {
 		var command = SetCommand.create(view.getEditingDomain(), model, feature, value);
 		int before = dirtyNotifications.size();
 		assertTrue(command.canExecute());
+		edits.add(command);
 		stack.execute(command);
 		assertSame(command, stack.getUndoCommand());
 		assertTrue(view.isDirty());
 		assertTrue(stack.isSaveNeeded());
-		waitUntil("Dirty notification from " + viewId, TIMEOUT_MILLIS, () -> dirtyNotifications.size() > before);
+		waitUntil("Dirty notification from " + reference.getId(), TIMEOUT_MILLIS,
+				() -> dirtyNotifications.size() > before);
 		assertTrue(dirtyNotifications.getLast());
 	}
 
-	private void close(String choice, boolean validationExpected) {
-		var display = getDisplay();
-		var owner = getWorkbenchWindow().getShell();
-		var before = List.of(display.getShells());
-		var partName = view.getPartName();
-		var answered = new ArrayList<String>();
-		long deadline = System.nanoTime() + TIMEOUT_MILLIS * 1_000_000L;
-		Runnable respond = new Runnable() {
-			@Override
-			public void run() {
-				for (var shell : display.getShells()) {
-					if (shell.isDisposed() || !shell.isVisible() || shell.getParent() != owner || before.contains(shell)) {
-						continue;
-					}
-					var controls = descendants(shell);
-					boolean savePrompt = "Save Resource".equals(shell.getText()) && hasLabel(controls, partName);
-					boolean validation = "Validation Errors".equals(shell.getText())
-							&& hasLabel(controls, "Problems encountered during validation");
-					if (savePrompt && answered.isEmpty()) {
-						String label = choice == null ? "Cancel" : choice;
-						if (press(controls, label)) {
-							answered.addFirst(label);
-						}
-					} else if (validation && !answered.contains("Validation Errors") && press(controls, "OK")) {
-						answered.add("Validation Errors");
-					}
-					if (System.nanoTime() >= deadline && !shell.isDisposed() && (savePrompt || validation)) {
-						shell.close();
-					}
-				}
-				if (System.nanoTime() < deadline) {
-					display.timerExec(20, this);
-				}
-			}
-		};
-		display.timerExec(0, respond);
-		try {
-			getActivePage().hideView(reference);
-		} finally {
-			display.timerExec(-1, respond);
-		}
-		assertEquals(choice == null ? List.of() : validationExpected ? List.of(choice, "Validation Errors")
-				: List.of(choice), answered);
+	private Expectation confirm(String button) {
+		return new Expectation("Save Resource", view.getPartName(), button);
 	}
 
-	private static List<Control> descendants(Composite parent) {
-		var result = new ArrayList<Control>();
-		for (var child : parent.getChildren()) {
-			result.add(child);
-			if (child instanceof Composite composite) {
-				result.addAll(descendants(composite));
-			}
-		}
-		return result;
+	private void close(Expectation... expected) {
+		runWithExpectedDialogs(getWorkbenchWindow().getShell(), TIMEOUT_MILLIS,
+				() -> getActivePage().hideView(reference), expected);
 	}
 
-	private static boolean hasLabel(List<Control> controls, String text) {
-		return controls.stream().filter(Label.class::isInstance).map(Label.class::cast)
-				.anyMatch(label -> label.getText().contains(text));
+	private void switchTo(IWorkbenchPart part, boolean libraryVisible) {
+		runWithExpectedDialogs(getWorkbenchWindow().getShell(), TIMEOUT_MILLIS, () -> {
+			activatePart(part);
+			processPendingEvents();
+		});
+		assertSame(part, getActivePage().getActivePart());
+		assertEquals("Library view visibility after activating " + part.getTitle(),
+				libraryVisible, getActivePage().isPartVisible(view));
 	}
 
-	private static boolean press(List<Control> controls, String text) {
-		var match = controls.stream().filter(Button.class::isInstance).map(Button.class::cast)
-				.filter(button -> button.isEnabled() && text.equals(button.getText().replace("&", ""))).findFirst();
-		match.ifPresent(button -> button.notifyListeners(SWT.Selection, new Event()));
-		return match.isPresent();
+	private void assertUnsavedLibrary(Library library) throws Exception {
+		assertStillOpenAndDirty(library);
+		assertEquals(EDITED_NAME, library.getName());
+		assertOriginalLibraryOnDisk();
 	}
 
-	private boolean reportUnsuccessfulSave(String outcome, Object liveValue, String persistedValue) {
-		boolean open = reference == getActivePage().findViewReference(viewId);
-		System.out.printf("Save on close (%s): same part=%s, viewer disposed=%s, closeEvents=%d, dirty=%s, live=%s, disk=%s%n",
-				outcome, open && reference.getView(false) == view, viewer.isDisposed(), closedParts.size(),
-				stack.isSaveNeeded(), liveValue, persistedValue);
-		return open;
+	private void assertOriginalLibraryOnDisk() throws Exception {
+		assertUnchangedFile();
+		assertEquals(ORIGINAL_NAME, persistedLibraryName());
 	}
 
 	private void assertStillOpenAndDirty(EObject model) {
-		assertSame(reference, getActivePage().findViewReference(viewId));
+		assertSame(reference, getActivePage().findViewReference(reference.getId()));
 		assertSame(view, reference.getView(false));
 		assertSame(viewer, view.getViewer().getControl());
 		assertFalse(viewer.isDisposed());
-		assertTrue(closedParts.isEmpty());
+		assertEquals("No close event for the live view", 0, closeEvents);
 		assertTrue(view.isDirty());
 		assertTrue(stack.isSaveNeeded());
 		assertSame(resource, model.eResource());
+		assertSame(resource, view.getViewer().getInput());
 	}
 
 	private void assertClosed() {
-		assertNull(getActivePage().findViewReference(viewId));
+		assertNull(getActivePage().findViewReference(reference.getId()));
 		assertTrue("The viewer must be disposed", viewer.isDisposed());
-		assertEquals(List.of(reference), closedParts);
+		assertEquals("One close event for the owned reference", 1, closeEvents);
 	}
 
 	private void assertUnchangedFile() throws Exception {

@@ -1,0 +1,263 @@
+/*******************************************************************************
+ * Copyright (c) 2026 Lorenzo Bettini and others.
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ *******************************************************************************/
+package org.eclipse.emf.parsley.junit4.ui.util;
+
+import static java.util.Objects.requireNonNull;
+import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import org.eclipse.jface.action.LegacyActionTools;
+import org.eclipse.swt.SWT;
+import org.eclipse.swt.widgets.Button;
+import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.Event;
+import org.eclipse.swt.widgets.Label;
+import org.eclipse.swt.widgets.Listener;
+import org.eclipse.swt.widgets.Shell;
+
+/**
+ * Handles blocking modal dialogs opened by a synchronous SWT operation.
+ *
+ * @author Lorenzo Bettini
+ */
+public final class SwtModalDialogs {
+
+	private static final int MODAL_STYLES = SWT.PRIMARY_MODAL | SWT.APPLICATION_MODAL | SWT.SYSTEM_MODAL | SWT.SHEET;
+
+	private SwtModalDialogs() {
+	}
+
+	/**
+	 * Text to match in one modal dialog.
+	 *
+	 * @param title exact shell title
+	 * @param messageFragment substring of a unique visible message label
+	 * @param buttonText text of a unique visible and enabled button, without its mnemonic marker
+	 * @author Lorenzo Bettini
+	 */
+	public record Expectation(String title, String messageFragment, String buttonText) {
+		/**
+		 * Creates a dialog expectation using the supplied matching texts.
+		 *
+		 * @param title exact shell title
+		 * @param messageFragment substring of a unique visible message label
+		 * @param buttonText text of a unique visible and enabled button, without its mnemonic marker
+		 * @throws NullPointerException if any text is null
+		 */
+		public Expectation {
+			requireNonNull(title);
+			requireNonNull(messageFragment);
+			requireNonNull(buttonText);
+		}
+	}
+
+	/**
+	 * Runs an operation on the owner's SWT thread and handles its expected
+	 * modal dialogs in order. Only modal shells first shown during the
+	 * observation and owned by the supplied shell or its descendants are in scope.
+	 * Shells already visible when observation starts are ignored.
+	 * The operation must open its dialogs on this display and allow the modal
+	 * event loop to dispatch events. Use a test process deadline for operations
+	 * that block without dispatching events or block on a shell outside this scope.
+	 * <p>
+	 * With no expectations, any in-scope modal dialog shown before the operation
+	 * returns is a failure. Include bounded dispatch inside the operation to
+	 * observe specific deferred interactions. Dialogs shown after the operation
+	 * returns are outside the observation period.
+	 *
+	 * @param owner the live owner shell on the current SWT thread
+	 * @param timeoutMillis positive limit for the entire dialog sequence
+	 * @param operation the synchronous operation to run once
+	 * @param expected dialogs to handle in order, or no arguments to expect none
+	 * @throws AssertionError if the caller is off the SWT thread, or dialogs are
+	 *         missing, unexpected, ambiguous or still open after the operation
+	 * @throws IllegalArgumentException if the timeout is not positive
+	 * @throws NullPointerException if the owner, operation or expectations are null
+	 */
+	public static void runWithExpectedDialogs(Shell owner, int timeoutMillis, Runnable operation,
+			Expectation... expected) {
+		requireNonNull(operation);
+		assertTrue("Expected a live dialog owner", !requireNonNull(owner).isDisposed());
+		assertSame("Expected the owner's SWT thread", owner.getDisplay(), Display.getCurrent());
+		if (timeoutMillis <= 0) {
+			throw new IllegalArgumentException("Timeout must be positive");
+		}
+		var observation = new Observation(owner, List.of(expected));
+		Throwable operationFailure = null;
+		try {
+			observation.start(timeoutMillis);
+			operation.run();
+			observation.checkComplete();
+		} catch (RuntimeException | Error failure) {
+			operationFailure = failure;
+			throw failure;
+		} finally {
+			try {
+				observation.stop();
+			} catch (RuntimeException | Error failure) {
+				observation.recordFailure("Could not stop observing modal dialogs", failure);
+			}
+			if (observation.failure != null) {
+				if (operationFailure == null) {
+					throw observation.failure;
+				}
+				operationFailure.addSuppressed(observation.failure);
+			}
+		}
+	}
+
+	private static final class Observation {
+		private final Shell owner;
+		private final Display display;
+		private final List<Expectation> expected;
+		private final Set<Shell> existing;
+		private final Set<Shell> observed = new LinkedHashSet<>();
+		private final ArrayDeque<Shell> pending = new ArrayDeque<>();
+		private final Listener showListener = this::onShow;
+		private final Runnable responder = this::respond;
+		private final Runnable deadline = this::timeOut;
+		private int next;
+		private AssertionError failure;
+
+		private Observation(Shell owner, List<Expectation> expected) {
+			this.owner = owner;
+			this.display = owner.getDisplay();
+			this.expected = expected;
+			this.existing = Arrays.stream(display.getShells()).filter(Shell::isVisible).collect(Collectors.toSet());
+		}
+
+		private void start(int timeoutMillis) {
+			display.addFilter(SWT.Show, showListener);
+			display.timerExec(timeoutMillis, deadline);
+		}
+
+		private void onShow(Event event) {
+			if (event.widget instanceof Shell shell && (shell.getStyle() & MODAL_STYLES) != 0
+					&& !existing.contains(shell) && owns(shell) && observed.add(shell)) {
+				pending.addLast(shell);
+				display.timerExec(0, responder);
+			}
+		}
+
+		private boolean owns(Shell shell) {
+			for (var parent = shell.getParent(); parent instanceof Shell; parent = parent.getParent()) {
+				if (parent == owner) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		private void respond() {
+			while (failure == null && !pending.isEmpty()) {
+				try {
+					answer(pending.removeFirst());
+				} catch (RuntimeException | Error problem) {
+					recordFailure("Could not handle modal dialog: " + problem.getMessage(), problem);
+				}
+			}
+			if (failure != null) {
+				dismissOpenDialogs();
+			}
+		}
+
+		private void answer(Shell shell) {
+			assertTrue("A modal dialog closed before it could be answered", !shell.isDisposed());
+			var title = shell.getText();
+			assertTrue("Unexpected modal dialog '" + title + "'. Awaiting " + awaiting(),
+					next < expected.size() && expected.get(next).title().equals(title));
+			var dialog = expected.get(next);
+			requireUniqueDescendant(shell, Label.class,
+					label -> label.isVisible() && label.getText().contains(dialog.messageFragment()),
+					"message containing '" + dialog.messageFragment() + "' in '" + title + "'");
+			var button = requireUniqueDescendant(shell, Button.class,
+					candidate -> candidate.isVisible()
+							&& LegacyActionTools.removeMnemonics(candidate.getText()).equals(dialog.buttonText()),
+					"button '" + dialog.buttonText() + "' in '" + title + "'");
+			assertTrue("Disabled button '" + dialog.buttonText() + "' in '" + title + "'", button.isEnabled());
+			// A button handler may open another blocking dialog before it returns.
+			next++;
+			button.notifyListeners(SWT.Selection, new Event());
+		}
+
+		private void timeOut() {
+			recordFailure("Modal dialog deadline expired. Awaiting " + awaiting()
+					+ ". Open owned dialogs: " + openDialogs(), null);
+			dismissOpenDialogs();
+		}
+
+		private void checkComplete() {
+			if (failure != null) {
+				return;
+			}
+			var open = openDialogs();
+			if (!pending.isEmpty() || !open.isEmpty()) {
+				recordFailure("Operation returned with unanswered or open modal dialogs " + open + ". Awaiting "
+						+ awaiting(), null);
+			} else if (next < expected.size()) {
+				recordFailure("Missing expected modal dialogs " + expected.subList(next, expected.size()), null);
+			}
+		}
+
+		private String awaiting() {
+			return next < expected.size() ? expected.get(next).toString() : "no further dialogs";
+		}
+
+		private List<String> openDialogs() {
+			return observed.stream().filter(shell -> !shell.isDisposed()).map(Shell::getText).toList();
+		}
+
+		private void stop() {
+			if (!display.isDisposed()) {
+				display.removeFilter(SWT.Show, showListener);
+				display.timerExec(-1, responder);
+				display.timerExec(-1, deadline);
+				dismissOpenDialogs();
+			}
+		}
+
+		private void dismissOpenDialogs() {
+			for (var shell : new ArrayList<>(observed).reversed()) {
+				if (!shell.isDisposed()) {
+					try {
+						shell.close();
+					} catch (RuntimeException | Error problem) {
+						recordFailure("Could not close a modal dialog observed during the operation", problem);
+					}
+					if (!shell.isDisposed()) {
+						recordFailure("Forcing disposal of modal dialog '" + shell.getText() + "'", null);
+						try {
+							shell.dispose();
+						} catch (RuntimeException | Error problem) {
+							recordFailure("Could not dispose a modal dialog observed during the operation", problem);
+						}
+					}
+				}
+			}
+		}
+
+		private void recordFailure(String message, Throwable cause) {
+			var detail = new AssertionError(message, cause);
+			if (failure == null) {
+				failure = detail;
+			} else {
+				failure.addSuppressed(detail);
+			}
+		}
+	}
+}
