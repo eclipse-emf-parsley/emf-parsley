@@ -16,6 +16,7 @@ import org.eclipse.swtbot.forms.finder.SWTFormsBot;
 import org.eclipse.swtbot.swt.finder.junit.SWTBotJunit4ClassRunner;
 import org.eclipse.swtbot.swt.finder.widgets.SWTBotShell;
 import org.eclipse.swtbot.swt.finder.widgets.SWTBotTreeItem;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -30,17 +31,21 @@ public class EmfParsleyTestViewsTests extends EmfParsleySWTBotAbstractTests {
 	@Before
 	public void setupProject() {
 		createMyTestProject();
+		openTestView(TEST_MODEL_TREE_FORM_VIEW);
+	}
+
+	@After
+	public void closeTestModelTreeFormView() {
+		closeView(TEST_MODEL_TREE_FORM_VIEW);
 	}
 
 	@Test
 	public void testEmptyResourceIsInitialized() {
-		openTestModelTreeFormView();
 		getTestContainerNode();
 	}
 
 	@Test
 	public void testDialogErrorReporterIsShownWhenSavingResourceWithValidationErrors() {
-		openTestModelTreeFormView();
 		createNewObjectForValidation();
 		saveTestModelTreeFormView();
 		getValidationErrorsDialog();
@@ -50,7 +55,6 @@ public class EmfParsleyTestViewsTests extends EmfParsleySWTBotAbstractTests {
 
 	@Test
 	public void testSaveResourceWithoutValidationErrors() {
-		openTestModelTreeFormView();
 		createNewObjectForValidation();
 		getTestModelTreeFormViewForm().textWithLabel(NOT_EMPTY_LABEL).setText("a");
 		assertSaveableViewIsDirty(true, TEST_MODEL_TREE_FORM_VIEW);
@@ -60,10 +64,6 @@ public class EmfParsleyTestViewsTests extends EmfParsleySWTBotAbstractTests {
 
 	protected void saveTestModelTreeFormView() {
 		saveViewAsync(TEST_MODEL_TREE_FORM_VIEW);
-	}
-
-	protected void openTestModelTreeFormView() {
-		openTestView(TEST_MODEL_TREE_FORM_VIEW);
 	}
 
 	protected SWTBotTreeItem createNewObjectForValidation() {

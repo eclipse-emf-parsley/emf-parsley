@@ -37,7 +37,7 @@ import org.eclipse.emf.edit.command.SetCommand;
 import org.eclipse.emf.parsley.examples.library.EXTLibraryPackage;
 import org.eclipse.emf.parsley.examples.library.Library;
 import org.eclipse.emf.parsley.tests.views.library.LibraryFixtures;
-import org.eclipse.emf.parsley.tests.views.library.TestConfirmingLibraryView;
+import org.eclipse.emf.parsley.tests.views.library.TestSaveableTreeView;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
@@ -69,7 +69,7 @@ import org.junit.runner.RunWith;
 @RunWith(SWTBotJunit4ClassRunner.class)
 public class EmfParsleySaveableViewCloseTabTest {
 
-	private static final String VIEW_ID = "org.eclipse.emf.parsley.tests.views.confirmingLibrary";
+	private static final String VIEW_ID = "org.eclipse.emf.parsley.tests.views.testsaveabletreeview";
 	private static final String ORIGINAL_NAME = "My Library";
 	private static final String EDITED_NAME = "Library edited before tab close";
 	private static final int MODAL_STYLES = SWT.PRIMARY_MODAL | SWT.APPLICATION_MODAL | SWT.SYSTEM_MODAL | SWT.SHEET;
@@ -83,7 +83,7 @@ public class EmfParsleySaveableViewCloseTabTest {
 	private IViewReference reference;
 	private Shell owner;
 	private Set<Shell> shellsBeforeClose;
-	private TestConfirmingLibraryView view;
+	private TestSaveableTreeView view;
 	private Control viewer;
 	private Resource liveResource;
 	private Command edit;
@@ -163,7 +163,7 @@ public class EmfParsleySaveableViewCloseTabTest {
 		display.syncCall(() -> {
 			assertNull("The test requires its own view", page.findViewReference(VIEW_ID));
 			try {
-				view = (TestConfirmingLibraryView) page.showView(VIEW_ID);
+				view = (TestSaveableTreeView) page.showView(VIEW_ID);
 			} finally {
 				reference = page.findViewReference(VIEW_ID);
 			}

@@ -18,6 +18,7 @@ import static org.eclipse.xtext.ui.testing.util.IResourcesSetupUtil.cleanWorkspa
 import static org.eclipse.xtext.ui.testing.util.IResourcesSetupUtil.createFile;
 import static org.eclipse.xtext.ui.testing.util.IResourcesSetupUtil.root;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -53,6 +54,7 @@ import org.eclipse.emf.parsley.junit4.ui.util.ImageTester;
 import org.eclipse.emf.parsley.tests.swtbot.activator.EmfParsleySwtBotTestsActivator;
 import org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryTreeViewWithResourceURI;
 import org.eclipse.emf.parsley.util.ActionBarsUtils;
+import org.eclipse.emf.parsley.views.AbstractSaveableView;
 import org.eclipse.jface.action.IStatusLineManager;
 import org.eclipse.jface.action.StatusLineManager;
 import org.eclipse.jface.action.SubStatusLineManager;
@@ -1244,8 +1246,26 @@ public abstract class EmfParsleySWTBotAbstractTests {
 		return bot.viewByTitle(title);
 	}
 
+	/**
+	 * Closes an open, test-owned {@link AbstractSaveableView} after undoing its
+	 * unsaved edits. Call from the SWTBot test thread. The view's unsaved
+	 * commands must belong to the test fixture.
+	 *
+	 * @param title the title of the open saveable view
+	 * @throws AssertionError if the view remains dirty after undo
+	 */
 	protected void closeView(String title) {
-		getView(title).close();
+		var view = getView(title);
+		boolean dirty = Display.getDefault().syncCall(() -> {
+			var part = (AbstractSaveableView) view.getViewReference().getView(false);
+			var stack = part.getEditingDomain().getCommandStack();
+			while (part.isDirty() && stack.canUndo()) {
+				stack.undo();
+			}
+			return part.isDirty();
+		});
+		assertFalse("Expected a clean test view before closing: " + title, dirty);
+		view.close();
 	}
 
 	protected void getViewTableHeader(SWTBotView view, int tableIndex, String tableHeader) {

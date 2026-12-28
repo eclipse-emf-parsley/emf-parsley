@@ -10,6 +10,24 @@
 <body>
 <a name="MigrationGuide"></a>
 <h1>Migration Guide</h1>
+<a name="VersionOneTwentyOne"></a>
+<h2>From 1.20.0 to 1.21.0</h2>
+<p>
+Closing a dirty saveable view now prompts you to save, discard the changes,
+or cancel the close. A clean view closes without prompting. If a save is
+refused or fails with an I/O error, the view stays open.
+</p>
+<p>
+For views with deliberately expendable contents, override
+<em>isSaveOnCloseNeeded()</em> in your <em>AbstractSaveableView</em> subclass to return
+<em>false</em>. This restores the previous close behavior.
+</p>
+<p>
+The default save still writes the view&#x27;s resource using its configured
+<em>ResourceSaveStrategy</em>. In a shared editing domain, a successful save advances
+the shared command stack&#x27;s save point. Edits to other resources on that stack
+can therefore remain unsaved even when the stack reports that it is clean.
+</p>
 <a name="VersionOne"></a>
 <h2>From 0.7.0 to 1.0.0</h2>
 <p>

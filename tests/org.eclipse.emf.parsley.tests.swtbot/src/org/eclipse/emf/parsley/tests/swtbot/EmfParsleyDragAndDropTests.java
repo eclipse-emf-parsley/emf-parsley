@@ -45,23 +45,27 @@ public class EmfParsleyDragAndDropTests extends EmfParsleySWTBotAbstractTests {
 	public void testDragAndDropOnSaveableView()
 			throws InvocationTargetException, CoreException, InterruptedException, IOException {
 		createProjectAndTestFiles();
-		openTestModelTreeFormView();
-		SWTBotTreeItem rootOfTree = getRootOfTreeFromView(TEST_MODEL_TREE_VIEW).getTreeItem(TEST_CONTAINER_LABEL)
-				.expand();
+		openTestView(TEST_MODEL_TREE_VIEW);
+		try {
+			SWTBotTreeItem rootOfTree = getRootOfTreeFromView(TEST_MODEL_TREE_VIEW).getTreeItem(TEST_CONTAINER_LABEL)
+					.expand();
 
-		SWTBotTreeItem source = getSourceNode(rootOfTree);
-		SWTBotTreeItem target = getTargetNode(rootOfTree);
-		assertEquals(1, source.getItems().length);
-		assertEquals(0, target.getItems().length);
+			SWTBotTreeItem source = getSourceNode(rootOfTree);
+			SWTBotTreeItem target = getTargetNode(rootOfTree);
+			assertEquals(1, source.getItems().length);
+			assertEquals(0, target.getItems().length);
 
-		SWTBotTreeItem sourceItem = getSourceItemNode(source);
-		sourceItem.dragAndDrop(target);
+			SWTBotTreeItem sourceItem = getSourceItemNode(source);
+			sourceItem.dragAndDrop(target);
 
-		if (executeAssertions()) {
-			assertSaveableViewIsDirty(true, TEST_MODEL_TREE_VIEW);
+			if (executeAssertions()) {
+				assertSaveableViewIsDirty(true, TEST_MODEL_TREE_VIEW);
 
-			assertEquals(0, source.getItems().length);
-			assertEquals(1, target.getItems().length);
+				assertEquals(0, source.getItems().length);
+				assertEquals(1, target.getItems().length);
+			}
+		} finally {
+			closeView(TEST_MODEL_TREE_VIEW);
 		}
 	}
 
@@ -153,10 +157,6 @@ public class EmfParsleyDragAndDropTests extends EmfParsleySWTBotAbstractTests {
 
 	private SWTBotTreeItem getSourceItemNode(SWTBotTreeItem treeItem) {
 		return treeItem.expand().getNode(TEST_CONTAINER_ELEMENT_TO_MOVE_LABEL);
-	}
-
-	private void openTestModelTreeFormView() {
-		openTestView(TEST_MODEL_TREE_VIEW);
 	}
 
 	private void openTestOnSelectionTreeView() {

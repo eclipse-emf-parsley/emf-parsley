@@ -1,5 +1,20 @@
 chapter:MigrationGuide[Migration Guide]
 
+section:VersionOneTwentyOne[From 1.20.0 to 1.21.0]
+
+Closing a dirty saveable view now prompts you to save, discard the changes,
+or cancel the close. A clean view closes without prompting. If a save is
+refused or fails with an I/O error, the view stays open.
+
+For views with deliberately expendable contents, override
+e[isSaveOnCloseNeeded()] in your e[AbstractSaveableView] subclass to return
+e[false]. This restores the previous close behavior.
+
+The default save still writes the view's resource using its configured
+e[ResourceSaveStrategy]. In a shared editing domain, a successful save advances
+the shared command stack's save point. Edits to other resources on that stack
+can therefore remain unsaved even when the stack reports that it is clean.
+
 section:VersionOne[From 0.7.0 to 1.0.0]
 
 ul[

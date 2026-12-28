@@ -40,9 +40,9 @@ import org.eclipse.emf.parsley.tests.models.testmodels.ClassForDefaultValidation
 import org.eclipse.emf.parsley.tests.models.testmodels.TestContainer;
 import org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsFactory;
 import org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage;
-import org.eclipse.emf.parsley.tests.views.TestConfirmingValidationView;
+import org.eclipse.emf.parsley.tests.views.ViewsSaveableEditableTableView;
 import org.eclipse.emf.parsley.tests.views.library.LibraryFixtures;
-import org.eclipse.emf.parsley.tests.views.library.TestConfirmingLibraryView;
+import org.eclipse.emf.parsley.tests.views.library.TestSaveableTreeView;
 import org.eclipse.emf.parsley.views.AbstractSaveableViewerView;
 import org.eclipse.jface.viewers.StructuredViewer;
 import org.eclipse.swt.widgets.Control;
@@ -58,14 +58,14 @@ import org.junit.After;
 import org.junit.Test;
 
 /**
- * Exercises save and cancellation for contributed Parsley views that opt into save on close.
+ * Exercises save and cancellation for contributed Parsley views using the default close policy.
  *
  * @author Lorenzo Bettini
  */
 public class EmfParsleySaveableViewCloseWorkbenchTest extends AbstractLibraryWorkbenchTest {
 
-	private static final String LIBRARY_ID = "org.eclipse.emf.parsley.tests.views.confirmingLibrary";
-	private static final String VALIDATION_ID = "org.eclipse.emf.parsley.tests.views.confirmingValidation";
+	private static final String LIBRARY_ID = "org.eclipse.emf.parsley.tests.views.testsaveabletreeview";
+	private static final String VALIDATION_ID = "org.eclipse.emf.parsley.tests.editabletable";
 	private static final String OTHER_LIBRARY_VIEW_ID = "org.eclipse.emf.parsley.tests.views.libraryview";
 	private static final String ORIGINAL_NAME = "My Library";
 	private static final String EDITED_NAME = "Edited Library";
@@ -249,7 +249,7 @@ public class EmfParsleySaveableViewCloseWorkbenchTest extends AbstractLibraryWor
 
 	private Library openLibraryView() throws Exception {
 		file = importLibraryModel();
-		openFixture(LIBRARY_ID, TestConfirmingLibraryView.class);
+		openFixture(LIBRARY_ID, TestSaveableTreeView.class);
 		var library = (Library) resource.getContents().getFirst();
 		assertEquals(ORIGINAL_NAME, library.getName());
 		return library;
@@ -270,7 +270,7 @@ public class EmfParsleySaveableViewCloseWorkbenchTest extends AbstractLibraryWor
 		var baseline = new ResourceSetImpl().createResource(platformResourceURI(file));
 		baseline.getContents().add(container);
 		baseline.save(null);
-		openFixture(VALIDATION_ID, TestConfirmingValidationView.class);
+		openFixture(VALIDATION_ID, ViewsSaveableEditableTableView.class);
 		var loaded = validationObject(resource);
 		assertEquals(VALID_VALUE, loaded.getNotEmpty());
 		return loaded;

@@ -161,9 +161,15 @@ public abstract class AbstractSaveableView extends ViewPart implements ISaveable
 		return false;
 	}
 
+	/**
+	 * Returns whether the view needs a save decision before closing. Subclasses
+	 * with expendable contents can override this method to return {@code false}.
+	 *
+	 * @return whether the view is dirty
+	 */
 	@Override
 	public boolean isSaveOnCloseNeeded() {
-		return false;
+		return isDirty();
 	}
 
 }
