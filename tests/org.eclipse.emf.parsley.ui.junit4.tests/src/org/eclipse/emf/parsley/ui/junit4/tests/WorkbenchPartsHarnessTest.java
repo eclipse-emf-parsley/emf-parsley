@@ -27,6 +27,7 @@ import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.emf.parsley.ui.junit4.AbstractWorkbenchTest;
 import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.swt.widgets.Shell;
+import org.eclipse.swt.widgets.Table;
 import org.eclipse.ui.part.MultiPageEditorPart;
 import org.eclipse.ui.part.PageBookView;
 import org.junit.Before;
@@ -107,6 +108,53 @@ public class WorkbenchPartsHarnessTest extends AbstractWorkbenchTest {
 		closeView(HarnessTestView.ID, "secondary");
 		assertNull(findView(HarnessTestView.ID, "secondary"));
 		assertSame(primary, findView(HarnessTestView.ID));
+	}
+
+	@Test
+	public void preservesPreExistingViewsAndDisposesOwnedSecondaryOnTeardown() throws Exception {
+		var page = getActivePage();
+		var primary = openView(HarnessTestView.ID, HarnessTestView.class);
+		var occupied = openView(HarnessTestView.ID, SecondaryViewFixture.OCCUPIED_ID, HarnessTestView.class);
+		var primaryReference = page.findViewReference(HarnessTestView.ID);
+		var occupiedReference = page.findViewReference(HarnessTestView.ID, SecondaryViewFixture.OCCUPIED_ID);
+
+		try {
+			var result = FixtureRunner.run(SecondaryViewFixture.class);
+			assertEquals(result.getFailures().toString(), 0, result.getFailureCount());
+			assertEquals(1, result.getRunCount());
+			assertSame(primaryReference, page.findViewReference(HarnessTestView.ID));
+			assertSame(occupiedReference, page.findViewReference(HarnessTestView.ID, SecondaryViewFixture.OCCUPIED_ID));
+			assertSame(primary, findView(HarnessTestView.ID));
+			assertSame(occupied, findView(HarnessTestView.ID, SecondaryViewFixture.OCCUPIED_ID));
+			assertNull(page.findViewReference(HarnessTestView.ID, SecondaryViewFixture.OWNED_ID));
+			assertTrue("The owned secondary view's table was not disposed", SecondaryViewFixture.ownedTable.isDisposed());
+		} finally {
+			SecondaryViewFixture.ownedTable = null;
+		}
+	}
+
+	/**
+	 * Reuses existing views and leaves a new secondary view to inherited cleanup.
+	 *
+	 * @author Lorenzo Bettini
+	 */
+	public static class SecondaryViewFixture extends AbstractWorkbenchTest {
+		private static final String OCCUPIED_ID = "outer-fixture";
+		private static final String OWNED_ID = "inner-fixture";
+		private static Table ownedTable;
+
+		@FixtureRunner.Body
+		public void reusesExistingViewsAndOpensOwnedSecondary() throws Exception {
+			var primary = findView(HarnessTestView.ID);
+			var occupied = findView(HarnessTestView.ID, OCCUPIED_ID);
+			assertSame(primary, openView(HarnessTestView.ID));
+			assertSame(occupied, openView(HarnessTestView.ID, OCCUPIED_ID));
+
+			var owned = openView(HarnessTestView.ID, OWNED_ID, HarnessTestView.class);
+			assertNotSame(occupied, owned);
+			ownedTable = owned.viewer().getTable();
+			assertFalse(ownedTable.isDisposed());
+		}
 	}
 
 	@Test
