@@ -18,7 +18,6 @@ Require-Bundle: org.eclipse.emf.parsley.dsl.ui,
  org.eclipse.xtext.ui.testing,
  org.eclipse.xtext.xbase.ui.testing,
  net.bytebuddy.byte-buddy;bundle-version="1.12.18",
- org.objenesis;bundle-version="3.3.0",
  org.mockito.mockito-core;bundle-version="4.8.1",
  org.eclipse.ui.ide
 Bundle-RequiredExecutionEnvironment: JavaSE-21

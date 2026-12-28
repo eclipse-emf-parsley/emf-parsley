@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <?pde version="3.8"?>
-<target name="simrel-rap" sequenceNumber="8">
+<target name="simrel-rap" sequenceNumber="9">
 <targetJRE path="org.eclipse.jdt.launching.JRE_CONTAINER/org.eclipse.jdt.internal.debug.ui.launcher.StandardVMType/JavaSE-25"/>
 <locations>
 <location includeAllPlatforms="false" includeConfigurePhase="false" includeMode="planner" includeSource="true" type="InstallableUnit">
@@ -34,7 +34,7 @@
 <unit id="org.eclipse.xtext.xbase.lib" version="0.0.0"/>
 <unit id="org.junit" version="0.0.0"/>
 <unit id="org.objectweb.asm" version="0.0.0"/>
-<repository location="https://download.eclipse.org/staging/2026-12/"/>
+<repository location="https://download.eclipse.org/staging/2027-03/"/>
 </location>
 </locations>
 </target>
