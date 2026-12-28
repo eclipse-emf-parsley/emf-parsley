@@ -45,7 +45,7 @@ public class EmfParsleyDslGeneratorTest extends EmfParsleyDslAbstractTest {
 
 	@Before
 	public void setup() {
-		compilationTestHelper.setJavaVersion(JavaVersion.JAVA11);
+		compilationTestHelper.setJavaVersion(JavaVersion.JAVA25);
 	}
 
 	@Test

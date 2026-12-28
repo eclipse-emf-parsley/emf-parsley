@@ -25,7 +25,7 @@ public class EmfParsleyDslGeneratorConfigProvider extends GeneratorConfigProvide
 	@Override
 	public GeneratorConfig get(EObject context) {
 		final var generatorConfig = super.get(context);
-		generatorConfig.setJavaSourceVersion(JavaVersion.JAVA11);
+		generatorConfig.setJavaSourceVersion(JavaVersion.JAVA25);
 		return generatorConfig;
 	}
 }
