@@ -12,7 +12,6 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.tests.views.library;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import org.eclipse.emf.ecore.EStructuralFeature;
@@ -34,14 +33,13 @@ public class TestSaveableTreeViewWithSpecificColumns extends SaveableTreeView {
 		Composite viewerContainer = new Composite(parent, SWT.NONE);
 		TreeColumnLayout layout = new TreeColumnLayout();
 		viewerContainer.setLayout(layout);
-		TreeViewer treeViewer = super.createAndInitializeTreeViewer(viewerContainer);
-		List<EStructuralFeature> features = new ArrayList<EStructuralFeature>() {
-			{
-				add(EXTLibraryPackage.eINSTANCE.getWriter_Name());
-				add(EXTLibraryPackage.eINSTANCE.getAddressable_Address());
-			}
-		};
-		getViewerFactory().buildColumns(treeViewer, features);
+		TreeViewer treeViewer = new TreeViewer(viewerContainer);
+		var viewerFactory = getViewerFactory();
+		viewerFactory.initialize(treeViewer, (Object) null);
+		List<EStructuralFeature> features = List.of(EXTLibraryPackage.Literals.WRITER__NAME,
+				EXTLibraryPackage.Literals.ADDRESSABLE__ADDRESS);
+		viewerFactory.buildColumns(treeViewer, features);
+		treeViewer.setInput(getContents());
 		return treeViewer;
 	}
 

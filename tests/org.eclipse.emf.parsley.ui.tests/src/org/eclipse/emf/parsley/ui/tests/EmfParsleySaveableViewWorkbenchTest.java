@@ -88,18 +88,20 @@ public class EmfParsleySaveableViewWorkbenchTest extends AbstractLibraryWorkbenc
 	public void displaysConfiguredColumnsForLibraryAndWriter() throws Exception {
 		openLibraryView(COLUMNS_VIEW_ID, TestSaveableTreeViewWithSpecificColumns.class);
 		var tree = viewer.getTree();
-		waitUntil("visible tree in " + COLUMNS_VIEW_ID, TIMEOUT_MILLIS, tree::isVisible);
 		assertTrue(tree.getHeaderVisible());
 		assertEquals(List.of("", "name", "address"), columnHeaders(tree));
+		var libraryItem = libraryItem();
+		assertFalse(libraryItem.getExpanded());
+		assertCellText(libraryItem, "address", "Library's address");
+		waitUntil("visible tree in " + COLUMNS_VIEW_ID, TIMEOUT_MILLIS, tree::isVisible);
 
 		viewer.expandToLevel(library, 1);
-		var libraryItem = libraryItem();
+		libraryItem = libraryItem();
 		assertTrue(libraryItem.getExpanded());
-		// The root was created before the column providers were installed.
-		// Expansion materializes the Writer with the configured feature cells.
 		var writerItem = findUniqueItemByData(libraryItem.getItems(), library.getWriters().getFirst());
 		assertCellText(writerItem, "name", "Writer Lorenzo Bettini");
 		assertCellText(writerItem, "address", "writer's address");
+		assertSame(viewer, view.getSite().getSelectionProvider());
 		assertFalse(view.isDirty());
 	}
 

@@ -129,6 +129,12 @@ public class ViewerFactory {
 		TreeViewer treeViewer = new TreeViewer(viewerContainer);
 		initialize(treeViewer, content);
 		buildColumns(treeViewer, type);
+		// Keep the real input in initialize and the populated viewer in buildColumns
+		// for overrides. JFace resets column providers when initialize sets the
+		// viewer label provider, so relabel existing items after building the columns.
+		if (treeViewer.getTree().getColumnCount() > 0 && treeViewer.getTree().getItemCount() > 0) {
+			treeViewer.refresh();
+		}
 		return treeViewer;
 	}
 
