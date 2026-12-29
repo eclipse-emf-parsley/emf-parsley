@@ -106,7 +106,44 @@ public class LoadedResourceHarnessTest extends AbstractEmfParsleyWorkbenchTest {
 		assertFalse(resource.isLoaded());
 
 		resource.getContents().add(EcoreFactory.eINSTANCE.createEPackage());
-		resource.getErrors().add(new Resource.Diagnostic() {
+		resource.getErrors().add(fixtureLoadError());
+		var errored = assertThrows(AssertionError.class, () -> getLoadedResource(viewer, RESOURCE_URI));
+		assertTrue(errored.getMessage(), errored.getMessage().contains("has errors"));
+		assertTrue(resource.isLoaded());
+		assertEquals(List.of(resource), local.getResources());
+	}
+
+	@Test
+	public void findsTheDirectResourceAlreadyLoadedInTheExpectedSet() {
+		var owner = new ResourceSetImpl();
+		var resource = new ResourceImpl(RESOURCE_URI);
+		owner.getResources().add(resource);
+		resource.getContents().add(EcoreFactory.eINSTANCE.createEPackage());
+		viewer.setInput(resource);
+
+		assertSame(resource, requireResourceViewerInput(viewer, RESOURCE_URI, owner));
+		var wrongUri = URI.createURI("memory:/other.ecore");
+		assertThrows(AssertionError.class, () -> requireResourceViewerInput(viewer, wrongUri, owner));
+		assertThrows(AssertionError.class,
+				() -> requireResourceViewerInput(viewer, RESOURCE_URI, new ResourceSetImpl()));
+	}
+
+	@Test
+	public void findsDirectInputForAnInitializedResourceWithALoadDiagnostic() {
+		var owner = new ResourceSetImpl();
+		assertThrows(AssertionError.class, () -> requireResourceViewerInput(viewer, RESOURCE_URI, owner));
+
+		var resource = new ResourceImpl(RESOURCE_URI);
+		owner.getResources().add(resource);
+		resource.getContents().add(EcoreFactory.eINSTANCE.createEPackage());
+		resource.getErrors().add(fixtureLoadError());
+		viewer.setInput(resource);
+
+		assertSame(resource, requireResourceViewerInput(viewer, RESOURCE_URI, owner));
+	}
+
+	private static Resource.Diagnostic fixtureLoadError() {
+		return new Resource.Diagnostic() {
 			@Override
 			public String getMessage() {
 				return "Fixture load error";
@@ -126,10 +163,6 @@ public class LoadedResourceHarnessTest extends AbstractEmfParsleyWorkbenchTest {
 			public int getColumn() {
 				return 1;
 			}
-		});
-		var errored = assertThrows(AssertionError.class, () -> getLoadedResource(viewer, RESOURCE_URI));
-		assertTrue(errored.getMessage(), errored.getMessage().contains("has errors"));
-		assertTrue(resource.isLoaded());
-		assertEquals(List.of(resource), local.getResources());
+		};
 	}
 }

@@ -20,7 +20,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-import org.eclipse.core.databinding.observable.Realm;
 import org.eclipse.e4.core.contexts.IEclipseContext;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EStructuralFeature;
@@ -28,7 +27,6 @@ import org.eclipse.emf.parsley.composite.FormDetailComposite;
 import org.eclipse.emf.parsley.editors.EmfTreeEditor;
 import org.eclipse.emf.parsley.examples.library.Library;
 import org.eclipse.emf.parsley.views.OnSelectionFormView;
-import org.eclipse.jface.databinding.swt.DisplayRealm;
 import org.eclipse.jface.viewers.TreeViewer;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Text;
@@ -58,14 +56,12 @@ public class EmfParsleyFormWorkbenchTest extends AbstractLibraryWorkbenchTest {
 		editor = openLibraryTreeEditor(file);
 		editorViewer = editorTreeViewer(editor);
 		library = (Library) loadedLibraryResource(editorViewer, file).getContents().getFirst();
-		inFormRealm(() -> {
-			try {
-				view = openView(FORM_VIEW_ID, OnSelectionFormView.class);
-			} catch (PartInitException failure) {
-				throw new AssertionError("Could not open " + FORM_VIEW_ID, failure);
-			}
-			activatePart(editor);
-		});
+		try {
+			view = openView(FORM_VIEW_ID, OnSelectionFormView.class);
+		} catch (PartInitException failure) {
+			throw new AssertionError("Could not open " + FORM_VIEW_ID, failure);
+		}
+		activatePart(editor);
 	}
 
 	@After
@@ -73,7 +69,7 @@ public class EmfParsleyFormWorkbenchTest extends AbstractLibraryWorkbenchTest {
 		if (view == null && editor == null) {
 			return;
 		}
-		inFormRealm(this::closeOwnedFormAndEditor);
+		closeOwnedFormAndEditor();
 	}
 
 	private void closeOwnedFormAndEditor() {
@@ -91,35 +87,27 @@ public class EmfParsleyFormWorkbenchTest extends AbstractLibraryWorkbenchTest {
 
 	@Test
 	public void rebuildsDetailFormForEditorSelection() {
-		inFormRealm(() -> {
-			var writer = library.getWriters().getFirst();
-			var writerForm = selectAndFindForm(writer);
-			assertEquals("writer's address", boundText(writerForm, writer, ADDRESSABLE__ADDRESS).getText());
-			var libraryForm = selectAndFindForm(library);
-			assertTrue("Previous Writer form should be disposed", writerForm.isDisposed());
-			assertEquals("Library's address", boundText(libraryForm, library, ADDRESSABLE__ADDRESS).getText());
-			var reopenedWriterForm = selectAndFindForm(writer);
-			assertTrue("Previous Library form should be disposed", libraryForm.isDisposed());
-			assertEquals("writer's address", boundText(reopenedWriterForm, writer, ADDRESSABLE__ADDRESS).getText());
-			assertEquals("Lorenzo", boundText(reopenedWriterForm, writer, PERSON__FIRST_NAME).getText());
-		});
+		var writer = library.getWriters().getFirst();
+		var writerForm = selectAndFindForm(writer);
+		assertEquals("writer's address", boundText(writerForm, writer, ADDRESSABLE__ADDRESS).getText());
+		var libraryForm = selectAndFindForm(library);
+		assertTrue("Previous Writer form should be disposed", writerForm.isDisposed());
+		assertEquals("Library's address", boundText(libraryForm, library, ADDRESSABLE__ADDRESS).getText());
+		var reopenedWriterForm = selectAndFindForm(writer);
+		assertTrue("Previous Library form should be disposed", libraryForm.isDisposed());
+		assertEquals("writer's address", boundText(reopenedWriterForm, writer, ADDRESSABLE__ADDRESS).getText());
+		assertEquals("Lorenzo", boundText(reopenedWriterForm, writer, PERSON__FIRST_NAME).getText());
 	}
 
 	@Test
 	public void bindsLibraryNameFromContributedForm() {
-		inFormRealm(() -> {
-			var form = selectAndFindForm(library);
-			var name = boundText(form, library, LIBRARY__NAME);
-			assertEquals("My Library", name.getText());
-			assertEquals("My Library", library.getName());
-			name.setText("My Library MODIFIED");
-			assertEquals("My Library MODIFIED", name.getText());
-			assertEquals("My Library MODIFIED", library.getName());
-		});
-	}
-
-	private void inFormRealm(Runnable action) {
-		Realm.runWithDefault(DisplayRealm.getRealm(getDisplay()), action);
+		var form = selectAndFindForm(library);
+		var name = boundText(form, library, LIBRARY__NAME);
+		assertEquals("My Library", name.getText());
+		assertEquals("My Library", library.getName());
+		name.setText("My Library MODIFIED");
+		assertEquals("My Library MODIFIED", name.getText());
+		assertEquals("My Library MODIFIED", library.getName());
 	}
 
 	private FormDetailComposite selectAndFindForm(EObject element) {

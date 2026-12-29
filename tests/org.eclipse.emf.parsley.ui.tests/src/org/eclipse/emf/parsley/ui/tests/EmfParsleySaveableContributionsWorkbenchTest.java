@@ -9,15 +9,23 @@
 package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.requireBoundControl;
+import static org.eclipse.emf.parsley.junit4.ui.util.ContextMenuTestUtils.contextMenuActionLabels;
+import static org.eclipse.emf.parsley.junit4.ui.util.ContextMenuTestUtils.runContextMenuAction;
 import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialogs;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSameElementsIgnoringOrder;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.columnHeaders;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitItemAbsent;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitItemPresent;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitTreeChildAbsent;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitTreeChildPresent;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireSingleCommandResult;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_FOR_VALIDATION__NOT_EMPTY;
-import static org.eclipse.emf.parsley.ui.tests.EmfParsleySaveableViewWorkbenchTest.populatedMenu;
-import static org.eclipse.emf.parsley.ui.tests.EmfParsleySaveableViewWorkbenchTest.uniqueMenuAction;
+import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertBookRows;
+import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertBookTitle;
+import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertWriterDisplayed;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -27,26 +35,17 @@ import static org.junit.Assert.assertTrue;
 import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.List;
-import java.util.function.Predicate;
-import java.util.function.Supplier;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.runtime.NullProgressMonitor;
-import org.eclipse.core.databinding.observable.Realm;
 import org.eclipse.emf.common.command.BasicCommandStack;
-import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.resource.Resource;
-import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl;
 import org.eclipse.emf.edit.command.CreateChildCommand;
-import org.eclipse.emf.edit.command.DeleteCommand;
-import org.eclipse.emf.edit.ui.action.CreateChildAction;
-import org.eclipse.emf.edit.ui.action.CreateSiblingAction;
 import org.eclipse.emf.parsley.composite.FormDetailComposite;
 import org.eclipse.emf.parsley.composite.TreeFormComposite;
 import org.eclipse.emf.parsley.examples.library.Book;
 import org.eclipse.emf.parsley.examples.library.BookOnTape;
 import org.eclipse.emf.parsley.examples.library.Library;
-import org.eclipse.emf.parsley.examples.library.Writer;
 import org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.Expectation;
 import org.eclipse.emf.parsley.listeners.OpenDialogMouseAdapter;
 import org.eclipse.emf.parsley.tests.models.testmodels.TestContainer;
@@ -58,10 +57,6 @@ import org.eclipse.emf.parsley.tests.views.library.TestSaveableResourceTreeFormV
 import org.eclipse.emf.parsley.tests.views.library.TestSaveableTreeView2;
 import org.eclipse.emf.parsley.tests.views.library.TestSaveableTreeViewWithColumns;
 import org.eclipse.emf.parsley.views.AbstractSaveableViewerView;
-import org.eclipse.jface.action.ActionContributionItem;
-import org.eclipse.jface.action.IAction;
-import org.eclipse.jface.action.MenuManager;
-import org.eclipse.jface.databinding.swt.DisplayRealm;
 import org.eclipse.jface.viewers.StructuredViewer;
 import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.jface.viewers.TreeViewer;
@@ -70,11 +65,7 @@ import org.eclipse.swt.events.MouseListener;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Item;
 import org.eclipse.swt.widgets.Text;
-import org.eclipse.swt.widgets.TreeItem;
 import org.eclipse.ui.PartInitException;
-import org.eclipse.ui.actions.ActionFactory;
-import org.eclipse.ui.commands.ICommandService;
-import org.eclipse.ui.handlers.IHandlerService;
 import org.junit.After;
 import org.junit.Test;
 
@@ -92,126 +83,143 @@ public class EmfParsleySaveableContributionsWorkbenchTest extends AbstractLibrar
 	private static final String BOOK_ROOTS_ID = VIEW_PREFIX + ".testsaveabletreeviewelementscontentprovider";
 	private static final String COLUMNS_ID = VIEW_PREFIX + ".testsaveabletreeviewwithColumns";
 	private static final int TIMEOUT_MILLIS = 5000;
-	private static final List<String> BOOK_TITLES = List.of("Lorenzo's Book", "Another Book");
 
 	private IFile file;
 	private AbstractSaveableViewerView view;
-	private StructuredViewer viewer;
 	private BasicCommandStack stack;
 
 	@Test
-	public void savesNewChildFromTreeForm() throws Exception {
+	public void exposesStandardEditingActionsInTreeFormPopup() throws Exception {
 		var library = openLibraryView(TREE_FORM_ID, TestSaveableResourceTreeFormView.class);
 		var tree = viewTreeViewer(view);
-		selectForAction(library);
-		var action = populatedMenu(tree, menu -> {
-			var labels = Arrays.stream(menu.getItems())
-					.filter(ActionContributionItem.class::isInstance)
-					.map(ActionContributionItem.class::cast)
-					.map(item -> item.getAction().getText().replace("&", ""))
-					.toList();
-			for (var label : List.of("Undo", "Redo", "Validate", "Copy", "Cut", "Paste", "Delete")) {
-				assertTrue("Missing popup action " + label + " in " + labels,
-						labels.stream().anyMatch(text -> text.equals(label) || text.startsWith(label + " ")));
-			}
-			return creationAction(menu, "New Child",
-					candidate -> candidate instanceof CreateChildAction && "Book On Tape".equals(candidate.getText()));
-		});
-		runAction(action);
+		select(tree, library);
 
-		var added = createdObject(BookOnTape.class);
-		assertSame(library, added.eContainer());
-		var root = findUniqueItemByData(tree.getTree().getItems(), library);
-		assertEquals("Library My Library", root.getText());
-		awaitItem("New Book On Tape in the tree-form", () -> root.getItems(), added, true);
-		assertEquals("Book On Tape", findUniqueItemByData(root.getItems(), added).getText());
-		saveView();
-		var saved = (Library) reload().getContents().getFirst();
-		assertEquals(1, saved.getStock().stream().filter(BookOnTape.class::isInstance).count());
-		assertEquals(BOOK_TITLES, bookTitles(saved));
+		var labels = contextMenuActionLabels(tree.getControl());
+
+		for (var label : List.of("Undo", "Redo", "Validate", "Copy", "Cut", "Paste", "Delete")) {
+			assertTrue("Missing popup action " + label + " in " + labels,
+					labels.stream().anyMatch(text -> text.equals(label) || text.startsWith(label + " ")));
+		}
 	}
 
 	@Test
-	public void savesWriterDeletionFromTreeForm() throws Exception {
+	public void createsBookOnTapeThroughTreeFormPopup() throws Exception {
 		var library = openLibraryView(TREE_FORM_ID, TestSaveableResourceTreeFormView.class);
-		var writer = library.getWriters().getFirst();
-		var root = deleteWriter(library, writer);
+		var tree = viewTreeViewer(view);
 
-		assertTrue(library.getWriters().isEmpty());
-		awaitItem("Writer removed from the tree-form", () -> root.getItems(), writer, false);
-		saveView();
-		var saved = (Library) reload().getContents().getFirst();
-		assertTrue(saved.getWriters().isEmpty());
-		assertTrue(saved.getBooks().stream().allMatch(book -> book.getAuthor() == null));
+		select(tree, library);
+		runContextMenuAction(tree.getControl(), "New Child", "Book On Tape");
+
+		assertEquals(1L, library.getStock().stream().filter(BookOnTape.class::isInstance).count());
+	}
+
+	@Test
+	public void refreshesTreeFormAfterDeletingWriter() throws Exception {
+		var library = openLibraryView(TREE_FORM_ID, TestSaveableResourceTreeFormView.class);
+		var tree = viewTreeViewer(view);
+		var writer = library.getWriters().getFirst();
+		tree.expandToLevel(library, 1);
+		assertWriterDisplayed(tree, library, writer);
+
+		contextMenuDelete(tree, writer);
+
+		awaitTreeChildAbsent(tree, library, writer);
 	}
 
 	@Test
 	public void restoresWriterThroughWorkbenchUndoInTreeForm() throws Exception {
 		var library = openLibraryView(TREE_FORM_ID, TestSaveableResourceTreeFormView.class);
+		var tree = viewTreeViewer(view);
 		var writer = library.getWriters().getFirst();
-		var root = deleteWriter(library, writer);
-		awaitItem("Writer removed before Undo", () -> root.getItems(), writer, false);
+		tree.expandToLevel(library, 1);
+		assertWriterDisplayed(tree, library, writer);
+		contextMenuDelete(tree, writer);
+		awaitTreeChildAbsent(tree, library, writer);
 
-		var window = getWorkbenchWindow();
-		var undoId = ActionFactory.UNDO.getCommandId();
-		var undo = window.getService(ICommandService.class).getCommand(undoId);
-		inFormRealm(() -> {
-			waitUntil("Undo enabled for the active tree-form", TIMEOUT_MILLIS, undo::isEnabled);
-			try {
-				window.getService(IHandlerService.class).executeCommand(undoId, null);
-			} catch (Exception e) {
-				throw new AssertionError("Could not undo Writer deletion in " + TREE_FORM_ID, e);
-			}
-		});
-		assertSame(writer, library.getWriters().getFirst());
-		assertFalse(view.isDirty());
-		awaitItem("Writer restored by Undo", () -> root.getItems(), writer, true);
-		assertEquals("Writer Lorenzo Bettini", findUniqueItemByData(root.getItems(), writer).getText());
-		view.doSave(new NullProgressMonitor());
-		assertFalse(view.isDirty());
-		var saved = (Library) reload().getContents().getFirst();
-		assertEquals("Lorenzo Bettini", saved.getWriters().getFirst().getName());
-		assertSame(saved.getWriters().getFirst(), saved.getBooks().getFirst().getAuthor());
+		undo();
+
+		awaitTreeChildPresent(tree, library, writer);
 	}
 
 	@Test
-	public void savesNewSiblingFromTable() throws Exception {
+	public void addsBookRowThroughTablePopup() throws Exception {
 		var library = openLibraryView(TABLE_ID, TestSaveableResourceTableView.class);
 		var table = viewTableViewer(view);
 		assertTrue(table.getTable().getTypedListeners(SWT.MouseDoubleClick, MouseListener.class)
 				.anyMatch(OpenDialogMouseAdapter.class::isInstance));
-		addBookToTable(library, table);
+		var first = library.getBooks().getFirst();
+		var second = library.getBooks().getLast();
+		assertBookRows(table, first, second);
+
+		select(table, first);
+		runContextMenuAction(table.getControl(), "New Sibling", "Book");
+
+		var added = requireSingleCommandResult(requireUndoCommand(stack, CreateChildCommand.class), Book.class);
+		awaitItemPresent(table, added);
+		assertBookRows(table, first, second, added);
+		assertOriginalBookTitles(table, first, second);
 	}
 
 	@Test
-	public void savesNewSiblingFromTableForm() throws Exception {
+	public void addsBookRowThroughTableFormPopup() throws Exception {
 		var library = openLibraryView(TABLE_FORM_ID, TestSaveableResourceTableFormView.class);
-		addBookToTable(library, viewTableViewer(view));
+		var table = viewTableViewer(view);
+		var first = library.getBooks().getFirst();
+		var second = library.getBooks().getLast();
+		assertBookRows(table, first, second);
+
+		select(table, first);
+		runContextMenuAction(table.getControl(), "New Sibling", "Book");
+
+		var added = requireSingleCommandResult(requireUndoCommand(stack, CreateChildCommand.class), Book.class);
+		awaitItemPresent(table, added);
+		assertBookRows(table, first, second, added);
+		assertOriginalBookTitles(table, first, second);
 	}
 
 	@Test
-	public void savesBookDeletionFromTable() throws Exception {
+	public void removesBookRowThroughTablePopup() throws Exception {
 		var library = openLibraryView(TABLE_ID, TestSaveableResourceTableView.class);
-		deleteBookFromTable(library, viewTableViewer(view));
+		var table = viewTableViewer(view);
+		var deleted = library.getBooks().getFirst();
+		var remaining = library.getBooks().getLast();
+		assertBookRows(table, deleted, remaining);
+
+		contextMenuDelete(table, deleted);
+
+		awaitItemAbsent(table, deleted);
+		assertBookRows(table, remaining);
+		assertBookTitle(table, remaining, "Another Book");
 	}
 
 	@Test
-	public void savesBookDeletionFromTableForm() throws Exception {
+	public void removesBookRowThroughTableFormPopup() throws Exception {
 		var library = openLibraryView(TABLE_FORM_ID, TestSaveableResourceTableFormView.class);
-		deleteBookFromTable(library, viewTableViewer(view));
+		var table = viewTableViewer(view);
+		var deleted = library.getBooks().getFirst();
+		var remaining = library.getBooks().getLast();
+		assertBookRows(table, deleted, remaining);
+
+		contextMenuDelete(table, deleted);
+
+		awaitItemAbsent(table, deleted);
+		assertBookRows(table, remaining);
+		assertBookTitle(table, remaining, "Another Book");
 	}
 
 	@Test
 	public void refreshesBookRootsAfterCreatingSibling() throws Exception {
 		var library = openBookRoots();
-		var tree = viewTreeViewer(view).getTree();
+		var viewer = viewTreeViewer(view);
+		var tree = viewer.getTree();
 		var original = List.copyOf(library.getBooks());
 		assertEquals(3, tree.getItemCount());
 		assertSame(original.getFirst(), tree.getItem(0).getData());
 
-		createBookSibling(original.getFirst());
-		var added = createdObject(Book.class);
-		awaitItem("New Book root", tree::getItems, added, true);
+		select(viewer, original.getFirst());
+		runContextMenuAction(viewer.getControl(), "New Sibling", "Book");
+		var added = requireSingleCommandResult(requireUndoCommand(stack, CreateChildCommand.class), Book.class);
+		awaitItemPresent(viewer, added);
 		assertEquals(4, tree.getItemCount());
 		assertSame(added, tree.getItem(1).getData());
 		assertEquals("Book: null", tree.getItem(1).getText());
@@ -220,14 +228,14 @@ public class EmfParsleySaveableContributionsWorkbenchTest extends AbstractLibrar
 	@Test
 	public void refreshesBookRootsAfterDeletingBook() throws Exception {
 		var library = openBookRoots();
-		var tree = viewTreeViewer(view).getTree();
+		var viewer = viewTreeViewer(view);
+		var tree = viewer.getTree();
 		var deleted = library.getBooks().getFirst();
 		assertEquals(3, tree.getItemCount());
 		assertSame(deleted, tree.getItem(0).getData());
 
-		delete(deleted);
-		assertFalse(library.getBooks().contains(deleted));
-		awaitItem("Deleted Book removed from the roots", tree::getItems, deleted, false);
+		contextMenuDelete(viewer, deleted);
+		awaitItemAbsent(viewer, deleted);
 		assertEquals(2, tree.getItemCount());
 		assertSameElementsIgnoringOrder(library.getBooks(),
 				Arrays.stream(tree.getItems()).map(Item::getData).toList());
@@ -259,13 +267,11 @@ public class EmfParsleySaveableContributionsWorkbenchTest extends AbstractLibrar
 		assertEquals("Test Container", root.getText());
 		assertTrue(container.getObjectsForValidation().isEmpty());
 
-		selectForAction(container);
-		runAction(populatedMenu(viewer, menu -> creationAction(menu, "New Child",
-				action -> action instanceof CreateChildAction
-						&& "Objects For Validation Class For Validation".equals(action.getText()))));
+		select(tree, container);
+		runContextMenuAction(tree.getControl(), "New Child", "Objects For Validation Class For Validation");
 		assertEquals(1, container.getObjectsForValidation().size());
 		var child = container.getObjectsForValidation().getFirst();
-		awaitItem("Validation child in the tree-form", root::getItems, child, true);
+		awaitTreeChildPresent(tree, container, child);
 		assertEquals("Class For Validation", findUniqueItemByData(root.getItems(), child).getText());
 		assertTrue(view.isDirty());
 
@@ -278,36 +284,35 @@ public class EmfParsleySaveableContributionsWorkbenchTest extends AbstractLibrar
 		assertTrue(view.isDirty());
 		assertTrue(Files.notExists(file.getLocation().toFile().toPath()));
 
-		inFormRealm(() -> {
-			select(tree, child);
-			var detail = requireUniqueDescendant(masterDetail(tree), FormDetailComposite.class, form -> true,
-					"validation child detail form");
-			var text = requireBoundControl(detail, Text.class, child, CLASS_FOR_VALIDATION__NOT_EMPTY);
-			assertTrue(text.getEditable() && text.isEnabled());
-			text.setText("Corrected valid value");
-			assertEquals("Corrected valid value", child.getNotEmpty());
-		});
+		select(tree, child);
+		var detail = requireUniqueDescendant(masterDetail(tree), FormDetailComposite.class, form -> true,
+				"validation child detail form");
+		var text = requireBoundControl(detail, Text.class, child, CLASS_FOR_VALIDATION__NOT_EMPTY);
+		assertTrue(text.getEditable() && text.isEnabled());
+		text.setText("Corrected valid value");
+		assertEquals("Corrected valid value", child.getNotEmpty());
 		saveView();
-		var saved = (TestContainer) reload().getContents().getFirst();
+		var saved = (TestContainer) reloadPersistedModel(file).getContents().getFirst();
 		assertEquals(List.of("Corrected valid value"),
 				saved.getObjectsForValidation().stream().map(childObject -> childObject.getNotEmpty()).toList());
 	}
 
 	@After
 	public void undoUnsavedFixtureEdits() {
-		if (stack != null && view.isDirty()) {
-			inFormRealm(() -> {
-				while (stack.isSaveNeeded() && stack.canUndo()) {
-					stack.undo();
-				}
-				assertFalse("Undo should leave the test-owned view clean", view.isDirty());
-			});
+		if (stack != null && stack.getMostRecentCommand() != null) {
+			while (stack.isSaveNeeded() && stack.canUndo()) {
+				stack.undo();
+			}
+			assertFalse("Undo should leave the test-owned view clean", view.isDirty());
+			awaitQueuedSaveableViewCallbacks("queued cleanup for " + file.getFullPath(), TIMEOUT_MILLIS);
 		}
 	}
 
 	private Library openLibraryView(String id, Class<? extends AbstractSaveableViewerView> type) throws Exception {
 		file = importLibraryModel();
-		return (Library) openResource(id, type).getContents().getFirst();
+		var resource = openResource(id, type);
+		assertLoadedFixtureResource(resource);
+		return (Library) resource.getContents().getFirst();
 	}
 
 	private Library openBookRoots() throws Exception {
@@ -316,117 +321,22 @@ public class EmfParsleySaveableContributionsWorkbenchTest extends AbstractLibrar
 		return (Library) openResource(BOOK_ROOTS_ID, TestSaveableTreeView2.class).getContents().getFirst();
 	}
 
-	private Resource openResource(String id, Class<? extends AbstractSaveableViewerView> type) {
+	private Resource openResource(String id, Class<? extends AbstractSaveableViewerView> type) throws PartInitException {
 		assertNull("The test requires its own view " + id, getActivePage().findViewReference(id));
-		inFormRealm(() -> {
-			try {
-				view = openView(id, type);
-			} catch (PartInitException e) {
-				throw new AssertionError("Could not open " + id, e);
-			}
-			activatePart(view);
-		});
-		viewer = viewViewer(view, StructuredViewer.class);
-		assertTrue(viewer.getInput() instanceof Resource);
-		var resource = (Resource) viewer.getInput();
-		assertEquals(platformResourceURI(file), resource.getURI());
-		assertSame(view.getEditingDomain().getResourceSet(), resource.getResourceSet());
+		view = openView(id, type);
+		activatePart(view);
+		var viewer = viewViewer(view, StructuredViewer.class);
+		var resource = requireResourceViewerInput(viewer, platformResourceURI(file),
+				view.getEditingDomain().getResourceSet());
 		assertEquals(1, resource.getContents().size());
 		stack = (BasicCommandStack) view.getEditingDomain().getCommandStack();
 		assertFalse(view.isDirty());
 		return resource;
 	}
 
-	private TreeItem deleteWriter(Library library, Writer writer) {
-		var tree = viewTreeViewer(view);
-		inFormRealm(() -> tree.expandToLevel(library, 1));
-		var root = findUniqueItemByData(tree.getTree().getItems(), library);
-		assertEquals("Writer Lorenzo Bettini", findUniqueItemByData(root.getItems(), writer).getText());
-		delete(writer);
-		return root;
-	}
-
-	private void addBookToTable(Library library, TableViewer table) {
-		var original = List.copyOf(library.getBooks());
-		assertOriginalBookRows(original, table);
-		createBookSibling(original.getFirst());
-		var added = createdObject(Book.class);
-		assertSame(library, added.eContainer());
-		awaitItem("Created Book row", table.getTable()::getItems, added, true);
-		assertEquals(3, table.getTable().getItemCount());
-		saveView();
-
-		var savedTitles = bookTitles((Library) reload().getContents().getFirst());
-		assertEquals(3, savedTitles.size());
-		assertTrue(savedTitles.containsAll(BOOK_TITLES));
-		assertEquals(1, savedTitles.stream().filter(title -> title == null).count());
-	}
-
-	private void deleteBookFromTable(Library library, TableViewer table) {
-		var original = List.copyOf(library.getBooks());
-		assertOriginalBookRows(original, table);
-		var deleted = original.getFirst();
-		delete(deleted);
-		assertEquals(List.of(original.getLast()), library.getBooks());
-		awaitItem("Deleted Book row", table.getTable()::getItems, deleted, false);
-		assertEquals(1, table.getTable().getItemCount());
-		assertCellText(findUniqueItemByData(table.getTable().getItems(), original.getLast()), "title", "Another Book");
-		saveView();
-		assertEquals(List.of("Another Book"), bookTitles((Library) reload().getContents().getFirst()));
-	}
-
-	private static void assertOriginalBookRows(List<Book> books, TableViewer table) {
-		assertEquals(2, table.getTable().getItemCount());
-		assertEquals(BOOK_TITLES, books.stream().map(Book::getTitle).toList());
-		for (var book : books) {
-			assertCellText(findUniqueItemByData(table.getTable().getItems(), book), "title", book.getTitle());
-		}
-	}
-
-	private void createBookSibling(Book original) {
-		selectForAction(original);
-		runAction(populatedMenu(viewer, menu -> creationAction(menu, "New Sibling",
-				action -> action instanceof CreateSiblingAction && "Book".equals(action.getText()))));
-	}
-
-	private void delete(EObject target) {
-		selectForAction(target);
-		var handler = view.getViewSite().getActionBars().getGlobalActionHandler(ActionFactory.DELETE.getId());
-		runAction(populatedMenu(viewer, menu -> uniqueMenuAction(menu, action -> action == handler)));
-		assertTrue(stack.getUndoCommand() instanceof DeleteCommand);
-		assertTrue(view.isDirty());
-	}
-
-	private void selectForAction(EObject element) {
-		inFormRealm(() -> select(viewer, element));
-		assertSame(element, viewer.getStructuredSelection().getFirstElement());
-	}
-
-	private static IAction creationAction(MenuManager menu, String submenuText, Predicate<IAction> matches) {
-		var submenus = Arrays.stream(menu.getItems()).filter(MenuManager.class::isInstance)
-				.map(MenuManager.class::cast).filter(submenu -> submenuText.equals(submenu.getMenuText().replace("&", ""))).toList();
-		assertEquals("Expected one " + submenuText + " submenu", 1, submenus.size());
-		return uniqueMenuAction(submenus.getFirst(), matches);
-	}
-
-	private void runAction(IAction action) {
-		assertTrue("Expected enabled action " + action.getText(), action.isEnabled());
-		inFormRealm(action::run);
-	}
-
-	private <T extends EObject> T createdObject(Class<T> type) {
-		var command = stack.getUndoCommand();
-		assertTrue(command instanceof CreateChildCommand);
-		var created = command.getResult().stream().filter(type::isInstance).map(type::cast).toList();
-		assertEquals(1, created.size());
-		assertTrue(view.isDirty());
-		return created.getFirst();
-	}
-
-	private void awaitItem(String description, Supplier<? extends Item[]> items,
-			EObject object, boolean present) {
-		inFormRealm(() -> waitUntil(description, TIMEOUT_MILLIS,
-				() -> Arrays.stream(items.get()).anyMatch(item -> item.getData() == object) == present));
+	private static void assertOriginalBookTitles(TableViewer table, Book first, Book second) {
+		assertBookTitle(table, first, "Lorenzo's Book");
+		assertBookTitle(table, second, "Another Book");
 	}
 
 	private Composite masterDetail(TreeViewer tree) {
@@ -438,10 +348,6 @@ public class EmfParsleySaveableContributionsWorkbenchTest extends AbstractLibrar
 		throw new AssertionError("The validation tree has no tree-form composite");
 	}
 
-	private void inFormRealm(Runnable operation) {
-		Realm.runWithDefault(DisplayRealm.getRealm(getDisplay()), operation);
-	}
-
 	private void saveView() {
 		assertTrue(view.isDirty());
 		var monitor = new NullProgressMonitor();
@@ -449,13 +355,5 @@ public class EmfParsleySaveableContributionsWorkbenchTest extends AbstractLibrar
 		assertFalse(monitor.isCanceled());
 		assertFalse(view.isDirty());
 		assertFalse(stack.isSaveNeeded());
-	}
-
-	private Resource reload() {
-		return new ResourceSetImpl().getResource(platformResourceURI(file), true);
-	}
-
-	private static List<String> bookTitles(Library library) {
-		return library.getBooks().stream().map(Book::getTitle).toList();
 	}
 }

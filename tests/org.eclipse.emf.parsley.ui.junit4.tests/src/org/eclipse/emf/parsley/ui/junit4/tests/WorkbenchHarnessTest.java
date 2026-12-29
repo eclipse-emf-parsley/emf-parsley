@@ -17,11 +17,15 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import org.eclipse.core.databinding.observable.Realm;
+import org.eclipse.emf.parsley.junit4.util.TestDefaultRealm;
 import org.eclipse.emf.parsley.ui.junit4.AbstractWorkbenchTest;
+import org.eclipse.jface.databinding.swt.DisplayRealm;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.ui.IViewPart;
 import org.eclipse.ui.PartInitException;
 import org.eclipse.ui.PlatformUI;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.Result;
@@ -36,6 +40,7 @@ public class WorkbenchHarnessTest extends AbstractWorkbenchTest {
 
 	@Test
 	public void accessesWorkbenchOnUiThread() {
+		assertSame(DisplayRealm.getRealm(getDisplay()), Realm.getDefault());
 		assertSame(PlatformUI.getWorkbench(), getWorkbench());
 		assertSame(getWorkbench().getActiveWorkbenchWindow(), getWorkbenchWindow());
 		assertSame(getWorkbenchWindow().getActivePage(), getActivePage());
@@ -103,7 +108,13 @@ public class WorkbenchHarnessTest extends AbstractWorkbenchTest {
 
 	@Test
 	public void cleansUpFailedSetupAndPreservesExistingView() throws PartInitException, InitializationError {
-		assertDeliberateSetupFailure();
+		var previous = new TestDefaultRealm();
+		try {
+			assertDeliberateSetupFailure();
+			assertSame(previous, Realm.getDefault());
+		} finally {
+			previous.dispose();
+		}
 		assertNull(findView(HarnessTestView.ID));
 
 		IViewPart existing = openView(HarnessTestView.ID);
@@ -129,8 +140,14 @@ public class WorkbenchHarnessTest extends AbstractWorkbenchTest {
 
 		@Before
 		public void openViewAndFail() throws PartInitException {
+			assertSame(DisplayRealm.getRealm(getDisplay()), Realm.getDefault());
 			openView(HarnessTestView.ID);
 			fail("deliberate setup failure");
+		}
+
+		@After
+		public void checksRealmDuringTeardown() {
+			assertSame(DisplayRealm.getRealm(getDisplay()), Realm.getDefault());
 		}
 
 		@FixtureRunner.Body

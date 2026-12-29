@@ -9,7 +9,9 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.ui.junit4.parsley;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import org.eclipse.core.resources.IFile;
@@ -151,6 +153,28 @@ public abstract class AbstractEmfParsleyWorkbenchTest extends AbstractWorkbenchT
 		assertNotNull("Resource " + uri + " is not in the viewer input " + resourceSet.getResources(), resource);
 		assertTrue("Resource " + uri + " is not loaded", resource.isLoaded());
 		assertTrue("Resource " + uri + " has errors: " + resource.getErrors(), resource.getErrors().isEmpty());
+		return resource;
+	}
+
+	/**
+	 * Returns the direct resource input of a live viewer on the workbench UI
+	 * thread. Checks its identity in the supplied resource set. The resource can
+	 * represent an initialized model with no persisted file yet.
+	 *
+	 * @param viewer the live viewer whose input is expected to be a resource
+	 * @param uri the expected resource URI
+	 * @param owner the expected editing domain's resource set
+	 * @return the resource already used by the viewer
+	 * @throws AssertionError if the caller is off the UI thread or the input has
+	 *         a different type, URI or owner
+	 */
+	protected final Resource requireResourceViewerInput(StructuredViewer viewer, URI uri, ResourceSet owner) {
+		getDisplay();
+		Object input = viewer.getInput();
+		assertTrue("Expected a Resource viewer input but was " + input, input instanceof Resource);
+		var resource = (Resource) input;
+		assertEquals("Viewer input URI", uri, resource.getURI());
+		assertSame("Viewer input resource set", owner, resource.getResourceSet());
 		return resource;
 	}
 }

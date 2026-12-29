@@ -21,6 +21,7 @@ import static org.junit.Assert.fail;
 
 import java.nio.charset.StandardCharsets;
 
+import org.eclipse.core.commands.common.NotDefinedException;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.NullProgressMonitor;
@@ -28,6 +29,7 @@ import org.eclipse.emf.parsley.ui.junit4.AbstractWorkbenchTest;
 import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Table;
+import org.eclipse.ui.IWorkbenchCommandConstants;
 import org.eclipse.ui.part.MultiPageEditorPart;
 import org.eclipse.ui.part.PageBookView;
 import org.junit.Before;
@@ -155,6 +157,31 @@ public class WorkbenchPartsHarnessTest extends AbstractWorkbenchTest {
 			ownedTable = owned.viewer().getTable();
 			assertFalse(ownedTable.isDisposed());
 		}
+	}
+
+	@Test
+	public void routesSaveToTheActiveSaveableView() throws Exception {
+		var view = openView(HarnessSaveableView.ID, HarnessSaveableView.class);
+		var saveId = IWorkbenchCommandConstants.FILE_SAVE;
+		activatePart(view);
+		view.edit();
+		try {
+			waitUntil("Save enabled for the fixture view", 5000, workbenchCommand(saveId)::isEnabled);
+			saveActivePart();
+			assertFalse(view.isDirty());
+		} finally {
+			if (view.isDirty()) {
+				view.doSave(new NullProgressMonitor());
+			}
+		}
+	}
+
+	@Test
+	public void reportsTheCommandIdAndCauseWhenExecutionFails() {
+		var commandId = "org.eclipse.emf.parsley.ui.junit4.tests.undefinedCommand";
+		var failure = assertThrows(AssertionError.class, () -> executeWorkbenchCommand(commandId));
+		assertTrue(failure.getMessage().contains(commandId));
+		assertTrue(failure.getCause() instanceof NotDefinedException);
 	}
 
 	@Test

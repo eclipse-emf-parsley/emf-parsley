@@ -19,6 +19,10 @@ import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTree
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.columnHeaders;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findColumnIndex;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitItemAbsent;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitItemPresent;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitTreeChildAbsent;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitTreeChildPresent;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
@@ -49,6 +53,52 @@ import org.junit.Test;
  * @author Lorenzo Bettini
  */
 public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
+
+	@Test
+	public void waitsForQueuedTableRowsByIdentity() {
+		syncExecVoid(() -> {
+			var viewer = new TableViewer(getShell());
+			var table = viewer.getTable();
+			var expected = new String("book");
+			new TableItem(table, SWT.NONE).setData(new String("book"));
+			getDisplay().asyncExec(() -> new TableItem(table, SWT.NONE).setData(expected));
+
+			awaitItemPresent(viewer, expected);
+			var added = findUniqueItemByData(table.getItems(), expected);
+			getDisplay().asyncExec(added::dispose);
+			awaitItemAbsent(viewer, expected);
+
+			assertEquals(1, table.getItemCount());
+		});
+	}
+
+	@Test
+	public void waitsForQueuedTreeChildrenUnderAnExpandedRoot() {
+		syncExecVoid(() -> {
+			var viewer = new TreeViewer(getShell());
+			var parent = new Object();
+			var child = new Object();
+			var tree = viewer.getTree();
+			var root = new TreeItem(tree, SWT.NONE);
+			root.setData(parent);
+			var item = new TreeItem(root, SWT.NONE);
+			item.setData(child);
+			root.setExpanded(true);
+			awaitTreeChildPresent(viewer, parent, child);
+
+			// A temporary loss of the root does not establish that its child was removed.
+			root.dispose();
+			getDisplay().asyncExec(() -> {
+				var replacement = new TreeItem(tree, SWT.NONE);
+				replacement.setData(parent);
+				new TreeItem(replacement, SWT.NONE).setData(new Object());
+				replacement.setExpanded(true);
+			});
+			awaitTreeChildAbsent(viewer, parent, child);
+
+			assertTrue(tree.getItem(0).getExpanded());
+		});
+	}
 
 	@Test
 	public void singleSelectionRequiresStructuredSelectionOfOneIdenticalObject() {

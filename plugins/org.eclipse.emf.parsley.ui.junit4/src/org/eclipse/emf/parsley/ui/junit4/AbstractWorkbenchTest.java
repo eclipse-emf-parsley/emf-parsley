@@ -21,6 +21,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
+import org.eclipse.core.commands.Command;
+import org.eclipse.core.commands.common.CommandException;
+import org.eclipse.core.databinding.observable.Realm;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.runtime.Adapters;
@@ -29,6 +32,7 @@ import org.eclipse.emf.parsley.junit4.ui.util.SwtEventWait;
 import org.eclipse.jface.action.IContributionManager;
 import org.eclipse.jface.action.StatusLineManager;
 import org.eclipse.jface.action.SubStatusLineManager;
+import org.eclipse.jface.databinding.swt.DisplayRealm;
 import org.eclipse.jface.viewers.ISelectionProvider;
 import org.eclipse.jface.viewers.StructuredSelection;
 import org.eclipse.jface.viewers.StructuredViewer;
@@ -48,11 +52,15 @@ import org.eclipse.ui.IViewPart;
 import org.eclipse.ui.IViewReference;
 import org.eclipse.ui.IViewSite;
 import org.eclipse.ui.IWorkbench;
+import org.eclipse.ui.IWorkbenchCommandConstants;
 import org.eclipse.ui.IWorkbenchPage;
 import org.eclipse.ui.IWorkbenchPart;
 import org.eclipse.ui.IWorkbenchWindow;
 import org.eclipse.ui.PartInitException;
 import org.eclipse.ui.PlatformUI;
+import org.eclipse.ui.actions.ActionFactory;
+import org.eclipse.ui.commands.ICommandService;
+import org.eclipse.ui.handlers.IHandlerService;
 import org.eclipse.ui.intro.IIntroManager;
 import org.eclipse.ui.intro.IIntroPart;
 import org.eclipse.ui.part.FileEditorInput;
@@ -60,12 +68,16 @@ import org.eclipse.ui.part.IPage;
 import org.eclipse.ui.part.PageBookView;
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
+import org.junit.rules.TestRule;
 import org.junit.runners.model.MultipleFailureException;
+import org.junit.runners.model.Statement;
 import org.osgi.framework.Bundle;
 
 /**
  * Base for JUnit 4 plug-in tests running on the workbench UI thread in a
- * dedicated test workspace. Subclasses can use their own {@code @Before} and
+ * dedicated test workspace. The display realm is active during setup, test
+ * execution and teardown. Subclasses can use their own {@code @Before} and
  * {@code @After} methods for additional fixtures. Call the protected helpers
  * on the workbench UI thread after setup.
  *
@@ -74,6 +86,8 @@ import org.osgi.framework.Bundle;
 public abstract class AbstractWorkbenchTest {
 
 	private static final int MAX_PENDING_DISPATCHES = 100;
+
+	private static final int COMMAND_TIMEOUT_MILLIS = 5000;
 
 	private static final int EDITOR_MATCH = IWorkbenchPage.MATCH_INPUT | IWorkbenchPage.MATCH_ID;
 
@@ -84,6 +98,30 @@ public abstract class AbstractWorkbenchTest {
 	private Display display;
 	private IWorkbenchWindow window;
 	private IWorkbenchPage page;
+
+	/**
+	 * Scopes the workbench display realm over the entire per-test lifecycle.
+	 */
+	@Rule(order = Integer.MIN_VALUE)
+	public final TestRule displayRealm = (base, description) -> new Statement() {
+		@Override
+		public void evaluate() throws Throwable {
+			assertTrue("Launch this test with the PDE UI harness", PlatformUI.isWorkbenchRunning());
+			var workbenchDisplay = PlatformUI.getWorkbench().getDisplay();
+			assertSame("Run this test on the workbench UI thread", workbenchDisplay, Display.getCurrent());
+			var failure = new Throwable[1];
+			Realm.runWithDefault(DisplayRealm.getRealm(workbenchDisplay), () -> {
+				try {
+					base.evaluate();
+				} catch (Throwable thrown) {
+					failure[0] = thrown;
+				}
+			});
+			if (failure[0] != null) {
+				throw failure[0];
+			}
+		}
+	};
 
 	/**
 	 * Runs the harness setup before subclass fixture setup, on the running
@@ -185,6 +223,77 @@ public abstract class AbstractWorkbenchTest {
 	protected final IWorkbenchWindow getWorkbenchWindow() {
 		getDisplay();
 		return window;
+	}
+
+	/**
+	 * Resolves the command in the test window on the workbench UI thread.
+	 * The returned command exposes the current handler and enablement state.
+	 *
+	 * @param commandId the Eclipse command identifier
+	 * @return the command from the window's command service
+	 * @throws AssertionError if the caller is off the UI thread or the service is unavailable
+	 */
+	protected final Command workbenchCommand(String commandId) {
+		getDisplay();
+		var service = getWorkbenchWindow().getService(ICommandService.class);
+		assertNotNull("No workbench command service for " + commandId, service);
+		return service.getCommand(commandId);
+	}
+
+	/**
+	 * Executes a command once through the test window's handler service. Call
+	 * on the workbench UI thread with the intended part active and the command
+	 * ready to execute.
+	 *
+	 * @param commandId the Eclipse command identifier
+	 * @throws AssertionError if the caller is off the UI thread, the service is
+	 *         unavailable or the routed command fails
+	 */
+	protected final void executeWorkbenchCommand(String commandId) {
+		getDisplay();
+		var service = getWorkbenchWindow().getService(IHandlerService.class);
+		assertNotNull("No workbench handler service for " + commandId, service);
+		try {
+			service.executeCommand(commandId, null);
+		} catch (CommandException e) {
+			throw new AssertionError("Could not execute workbench command " + commandId, e);
+		}
+	}
+
+	/**
+	 * Waits for the active part's routed Undo command to enable and runs it once.
+	 * Call on the workbench UI thread with the intended part active.
+	 *
+	 * @throws AssertionError if the command does not become enabled or execution fails
+	 */
+	protected final void undo() {
+		executeWhenEnabled(ActionFactory.UNDO.getCommandId());
+	}
+
+	/**
+	 * Waits for the active part's routed Redo command to enable and runs it once.
+	 * Call on the workbench UI thread with the intended part active.
+	 *
+	 * @throws AssertionError if the command does not become enabled or execution fails
+	 */
+	protected final void redo() {
+		executeWhenEnabled(ActionFactory.REDO.getCommandId());
+	}
+
+	/**
+	 * Executes Workbench Save once. Call on the workbench UI thread with the
+	 * intended part active and Save ready to execute.
+	 *
+	 * @throws AssertionError if the routed command cannot execute
+	 */
+	protected final void saveActivePart() {
+		executeWorkbenchCommand(IWorkbenchCommandConstants.FILE_SAVE);
+	}
+
+	private void executeWhenEnabled(String commandId) {
+		var command = workbenchCommand(commandId);
+		waitUntil("workbench command " + commandId + " to enable", COMMAND_TIMEOUT_MILLIS, command::isEnabled);
+		executeWorkbenchCommand(commandId);
 	}
 
 	/**

@@ -14,11 +14,15 @@ package org.eclipse.emf.parsley.junit4.tests;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import org.eclipse.core.databinding.observable.Realm;
 import org.eclipse.emf.parsley.junit4.AbstractEmfParsleyShellBasedTest;
+import org.eclipse.emf.parsley.junit4.util.TestDefaultRealm;
+import org.eclipse.jface.databinding.swt.DisplayRealm;
 import org.junit.Test;
 
 /**
@@ -27,6 +31,25 @@ import org.junit.Test;
  * @author Lorenzo Bettini
  */
 public class ShellBasedTest extends AbstractEmfParsleyShellBasedTest {
+
+	@Test
+	public void suppliesAndRestoresTheDisplayRealmForWidgetOperations() {
+		var display = getDisplay();
+		var previous = new TestDefaultRealm();
+		try {
+			assertSame(DisplayRealm.getRealm(display), syncExec(Realm::getDefault));
+			assertSame(previous, Realm.getDefault());
+			var failure = new IllegalStateException("Fixture failure");
+			var reported = assertThrows(AssertionError.class, () -> syncExecVoid(() -> {
+				assertSame(DisplayRealm.getRealm(display), Realm.getDefault());
+				throw failure;
+			}));
+			assertSame(failure, reported.getCause());
+			assertSame(previous, Realm.getDefault());
+		} finally {
+			previous.dispose();
+		}
+	}
 
 	@Test
 	public void testSyncExecSuccess() {

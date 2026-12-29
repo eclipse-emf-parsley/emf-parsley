@@ -17,8 +17,10 @@ import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertLabe
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
+import org.eclipse.core.databinding.observable.Realm;
 import org.eclipse.emf.parsley.junit4.ui.util.DisplayHelperTestRule;
 import org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions;
+import org.eclipse.jface.databinding.swt.DisplayRealm;
 import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.jface.viewers.TreeViewer;
 import org.eclipse.swt.widgets.Display;
@@ -51,7 +53,7 @@ public abstract class AbstractEmfParsleyShellBasedTest {
 
 	/**
 	 * Executes the specified {@link Supplier} synchronously on the SWT display
-	 * thread and returns its result.
+	 * thread with the display realm and returns its result.
 	 * <p>
 	 * The supplier may contain JUnit assertions. An assertion failure causes the
 	 * calling test to fail. Runtime exceptions thrown by the supplier are
@@ -64,13 +66,14 @@ public abstract class AbstractEmfParsleyShellBasedTest {
 		var result = new AtomicReference<T>();
 		var failure = new AtomicReference<Exception>();
 
-		getDisplay().syncExec(() -> {
+		var display = getDisplay();
+		display.syncExec(() -> Realm.runWithDefault(DisplayRealm.getRealm(display), () -> {
 			try {
 				result.setPlain(toExecute.get());
 			} catch (Exception e) {
 				failure.setPlain(e);
 			}
-		});
+		}));
 
 		var exception = failure.getPlain();
 		if (exception != null) {
@@ -82,7 +85,7 @@ public abstract class AbstractEmfParsleyShellBasedTest {
 
 	/**
 	 * Executes the specified {@link Runnable} synchronously on the SWT display
-	 * thread.
+	 * thread with the display realm.
 	 * <p>
 	 * The runnable may contain JUnit assertions. An assertion failure causes the
 	 * calling test to fail. Runtime exceptions thrown by the runnable are
@@ -93,13 +96,14 @@ public abstract class AbstractEmfParsleyShellBasedTest {
 	protected void syncExecVoid(final Runnable toExecute) {
 		var failure = new AtomicReference<Exception>();
 
-		getDisplay().syncExec(() -> {
+		var display = getDisplay();
+		display.syncExec(() -> Realm.runWithDefault(DisplayRealm.getRealm(display), () -> {
 			try {
 				toExecute.run();
 			} catch (Exception e) {
 				failure.setPlain(e);
 			}
-		});
+		}));
 
 		var exception = failure.getPlain();
 		if (exception != null) {

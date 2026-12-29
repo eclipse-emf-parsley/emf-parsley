@@ -9,15 +9,18 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.ui.tests;
 
+import static org.eclipse.emf.parsley.junit4.ui.util.ContextMenuTestUtils.runContextMenuAction;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.emf.ecore.resource.Resource;
+import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl;
 import org.eclipse.emf.parsley.editors.EmfTreeEditor;
 import org.eclipse.emf.parsley.tests.views.library.LibraryFixtures;
 import org.eclipse.emf.parsley.ui.junit4.parsley.AbstractEmfParsleyWorkbenchTest;
+import org.eclipse.jface.viewers.StructuredViewer;
 import org.eclipse.jface.viewers.TreeViewer;
 import org.eclipse.ui.PartInitException;
 
@@ -42,5 +45,30 @@ abstract class AbstractLibraryWorkbenchTest extends AbstractEmfParsleyWorkbenchT
 
 	final Resource loadedLibraryResource(TreeViewer viewer, IFile file) {
 		return getLoadedResource(viewer, platformResourceURI(file));
+	}
+
+	final void contextMenuDelete(StructuredViewer viewer, Object target) {
+		select(viewer, target);
+		runContextMenuAction(viewer.getControl(), "Delete");
+	}
+
+	final void assertLoadedFixtureResource(Resource resource) {
+		assertTrue("Fixture resource is not loaded: " + resource.getURI(), resource.isLoaded());
+		assertTrue("Fixture load errors: " + resource.getErrors(), resource.getErrors().isEmpty());
+	}
+
+	final Resource reloadPersistedModel(IFile file) {
+		var resource = new ResourceSetImpl().getResource(platformResourceURI(file), true);
+		assertTrue("Reload errors: " + resource.getErrors(), resource.getErrors().isEmpty());
+		assertEquals("Expected a single persisted root in " + file.getFullPath(), 1, resource.getContents().size());
+		return resource;
+	}
+
+	final void awaitQueuedSaveableViewCallbacks(String description, int timeoutMillis) {
+		var display = getDisplay();
+		var reachedMarker = new boolean[1];
+		// The command callback can enqueue a second callback to update selection.
+		display.asyncExec(() -> display.asyncExec(() -> reachedMarker[0] = true));
+		waitUntil(description, timeoutMillis, () -> reachedMarker[0]);
 	}
 }
