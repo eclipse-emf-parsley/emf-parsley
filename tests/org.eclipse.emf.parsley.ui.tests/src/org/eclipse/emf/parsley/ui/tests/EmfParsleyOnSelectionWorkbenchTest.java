@@ -73,6 +73,11 @@ public class EmfParsleyOnSelectionWorkbenchTest extends AbstractLibraryWorkbench
 		viewer.expandToLevel(library, 1);
 		var writerItem = findUniqueItemByData(libraryItem.getItems(), writer);
 		assertCellText(writerItem, 0, WRITER_LABEL);
+
+		var tree = viewer.getTree();
+		closeView(LIBRARY_TREE_VIEW_ID);
+		assertNull(findView(LIBRARY_TREE_VIEW_ID));
+		assertTrue("The closed view tree is not disposed", tree.isDisposed());
 	}
 
 	@Test

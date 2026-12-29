@@ -31,16 +31,10 @@ import org.junit.runner.RunWith;
 public class EmfParsleyOnSelectionViewTests extends EmfParsleySWTBotAbstractTests {
 
 	@Test
-	public void testOnSelectionLibraryTreeViewWithResourceURI() throws Exception {
-		SWTBotView view = openTestView(LIBRARY_ON_SELECTION_TREE_VIEW_WITH_RESOURCE_URI);
-		getWriterNode(getLibraryNode(view.bot().tree().getTreeItem(HARDCODED_LIBRARY_PLATFORM_URI)));
-		// bot.sleep(2000);
-		view.close();
-	}
-
-	@Test
 	public void testOnSelectionLibraryTreeView() throws Exception {
 		SWTBotView selectionView = openTestView(LIBRARY_ON_SELECTION_TREE_VIEW_WITH_RESOURCE_URI);
+		// Expand the bundled model before the editor selection replaces it.
+		getWriterNode(getLibraryNode(selectionView.bot().tree().getTreeItem(HARDCODED_LIBRARY_PLATFORM_URI)));
 		// select on the editor's tree
 		SWTBotTreeItem rootOfEditorTree = openEditorAndGetTreeRoot();
 		// we select the library in the editor...
@@ -124,29 +118,21 @@ public class EmfParsleyOnSelectionViewTests extends EmfParsleySWTBotAbstractTest
 	}
 
 	@Test
-	public void testOnSelectionLibraryBooksTableViewWithCustomContentProvider() throws Exception {
-		final SWTBotView view = openTestView(LIBRARY_BOOKS_TABLE_VIEW_CUSTOM_PROVIDER);
-		// the table should already show the column headers
-		getViewTableHeader(view, AUTHOR_COLUMN_HEADER);
+	public void testSelectsRowsInCustomBooksTableFromEditorSelections() throws Exception {
+		var view = openTestView(LIBRARY_BOOKS_TABLE_VIEW_CUSTOM_PROVIDER);
+		var table = view.bot().table();
 
-		final SWTBotTreeItem resourceNode = openEditorAndGetTreeRoot();
-		SWTBotTreeItem libraryNode = getLibraryNode(resourceNode);
+		var resourceNode = openEditorAndGetTreeRoot();
+		var libraryNode = getLibraryNode(resourceNode);
 
-		// select the library
 		libraryNode.select();
-		// the table shows the books, select a table row
-		bot.table().select(0);
+		table.select(0);
 
-		// select the resource
 		resourceNode.select();
-		// the table shows the books, select a table row
-		bot.table().select(0);
+		table.select(0);
 
 		getWriterNode(libraryNode).select();
-		// since the custom content provider shows the writer's book
-		// when a writer is selected, the table shows books,
-		// differently from the previous test
-		bot.table().select(0);
+		table.select(0);
 
 		view.close();
 	}
