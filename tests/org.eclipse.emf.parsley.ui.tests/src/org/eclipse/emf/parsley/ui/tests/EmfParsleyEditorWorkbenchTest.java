@@ -168,6 +168,9 @@ public class EmfParsleyEditorWorkbenchTest extends AbstractLibraryWorkbenchTest 
 		var editorRoot = findUniqueItemByData(editorViewer.getTree().getItems(), resource);
 		var editorLibrary = findUniqueItemByData(editorRoot.getItems(), library);
 		var editorWriter = findUniqueItemByData(editorLibrary.getItems(), writer);
+		assertCellText(editorRoot, 0, "platform:/resource/MyTestProject/My.extlibrary");
+		assertCellText(editorLibrary, 0, LIBRARY_LABEL);
+		assertCellText(editorWriter, 0, WRITER_LABEL);
 
 		activatePart(outline);
 		page.setSelection(new StructuredSelection(library));

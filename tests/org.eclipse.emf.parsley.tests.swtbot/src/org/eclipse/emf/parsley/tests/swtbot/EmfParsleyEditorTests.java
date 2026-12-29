@@ -12,8 +12,6 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.tests.swtbot;
 
-import static org.junit.Assert.assertTrue;
-
 import org.eclipse.swtbot.eclipse.finder.widgets.SWTBotEditor;
 import org.eclipse.swtbot.swt.finder.junit.SWTBotJunit4ClassRunner;
 import org.eclipse.swtbot.swt.finder.widgets.SWTBotTreeItem;
@@ -27,30 +25,11 @@ import org.junit.runner.RunWith;
 @RunWith(SWTBotJunit4ClassRunner.class)
 public class EmfParsleyEditorTests extends EmfParsleySWTBotAbstractTests {
 
-	public void canCreateProject() throws Exception {
-		createMyTestProject();
-	}
-
-	public void canCreateProjectWithFile() throws Exception {
-		createProjectAndTestFile();
-		getProjectTreeItem(MY_TEST_PROJECT).expand();
-	}
-
-	@Test
-	public void canOpenEmfFormEditorOnTestFile() throws Exception {
-		openEmfEditorOnTestFile(EMF_TREE_EDITOR, MY_EXTLIBRARY);
-	}
-
-	@Test
-	public void canAccessEditorTreeOfLibrary() throws Exception {
-		getWriterNode(getLibraryNode(openEditorAndGetTreeRoot(EMF_TREE_EDITOR,
-				MY_EXTLIBRARY, MY_EXT_LIBRARY_PLATFORM_URI)));
-	}
-
 	@Test
 	public void canAccessContextMenuOfLibrary() throws Exception {
 		SWTBotTreeItem libraryNode = getLibraryNode(openEditorAndGetTreeRoot(
 				EMF_TREE_EDITOR, MY_EXTLIBRARY, MY_EXT_LIBRARY_PLATFORM_URI));
+		canAccessStandardEditingActions(libraryNode);
 		clickOnContextMenu(libraryNode, NEW_CHILD, BOOK_ON_TAPE);
 		// check that the new item was created
 		libraryNode.expand().getNode(BOOK_ON_TAPE);
@@ -93,26 +72,6 @@ public class EmfParsleyEditorTests extends EmfParsleySWTBotAbstractTests {
 	}
 
 	@Test
-	public void canAccessStandardEditingActionsOnTreeEditor() throws Exception {
-		SWTBotTreeItem libraryNode = getLibraryNode(openEditorAndGetTreeRoot(
-				EMF_TREE_EDITOR, MY_EXTLIBRARY, MY_EXT_LIBRARY_PLATFORM_URI));
-		canAccessStandardEditingActions(libraryNode);
-	}
-
-	@Test
-	public void canAccessEditorTreeOfXtextFile() throws Exception {
-		accessXtextFileNodes(openEditorAndGetTreeRoot(
-				EMF_TREE_EDITOR_XTEXT, MY_PARSLEY,
-				MY_PARSLEY_PLATFORM_URI));
-	}
-
-	@Test
-	public void canPopulateOutlineView() throws Exception {
-		openEmfEditorOnTestFile(EMF_TREE_EDITOR, MY_EXTLIBRARY);
-		getRootOfOutlineViewTree();
-	}
-
-	@Test
 	public void canOpenPropertyViewWithDoubleClick() throws Exception {
 		// double click on Library node on the tree of the editor and outline
 		// view should open the property view
@@ -122,31 +81,6 @@ public class EmfParsleyEditorTests extends EmfParsleySWTBotAbstractTests {
 		assertPropertyViewIsOpenedAndCloseIt();
 		getLibraryNode(getRootOfOutlineViewTree()).doubleClick();
 		assertPropertyViewIsOpenedAndCloseIt();
-	}
-
-	@Test
-	public void canSelectInOutlineView() throws Exception {
-		SWTBotTreeItem editorTreeRoot = openEditorAndGetTreeRoot(EMF_TREE_EDITOR,
-				MY_EXTLIBRARY, MY_EXT_LIBRARY_PLATFORM_URI);
-		getLibraryWriterNode(getRootOfOutlineViewTree()).select();
-		assertTrue("writer node should be selected",
-				getLibraryWriterNode(editorTreeRoot).isSelected());
-	}
-
-	@Test
-	public void statusLineFromOutlineView() throws Exception {
-		openEditorAndGetTreeRoot(EMF_TREE_EDITOR, MY_EXTLIBRARY,
-				MY_EXT_LIBRARY_PLATFORM_URI);
-		getLibraryWriterNode(getRootOfOutlineViewTree()).select();
-		assertStatusLine("Selected Object: " + WRITER_LABEL);
-	}
-
-	@Test
-	public void statusLineFromEditor() throws Exception {
-		getLibraryWriterNode(
-				openEditorAndGetTreeRoot(EMF_TREE_EDITOR, MY_EXTLIBRARY,
-						MY_EXT_LIBRARY_PLATFORM_URI)).select();
-		assertStatusLine("Selected Object: " + WRITER_LABEL);
 	}
 
 }

@@ -53,8 +53,9 @@ public class EmfParsleyOnSelectionViewTests extends EmfParsleySWTBotAbstractTest
 		// select on the editor's tree
 		SWTBotTreeItem rootOfEditorTree = openEditorAndGetTreeRoot(EMF_TREE_EDITOR_XTEXT, MY_PARSLEY,
 				MY_PARSLEY_PLATFORM_URI);
-		// we select the Xtext Parsley model in the editor...
-		getParsleyModelNode(rootOfEditorTree).select();
+		var modelNode = getParsleyModelNode(rootOfEditorTree);
+		getParsleyModuleNode(modelNode);
+		modelNode.select();
 
 		// and the selection view should show its children (the Xtext Parsley
 		// module)
