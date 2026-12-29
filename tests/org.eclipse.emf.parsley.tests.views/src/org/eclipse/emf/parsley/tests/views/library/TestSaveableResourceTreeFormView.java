@@ -6,29 +6,14 @@
  * https://www.eclipse.org/legal/epl-2.0
  *
  * SPDX-License-Identifier: EPL-2.0
- * 
+ *
  * Contributors:
  * Lorenzo Bettini - Initial contribution and API
  *******************************************************************************/
-package org.eclipse.emf.parsley.tests.swtbot.factories;
+package org.eclipse.emf.parsley.tests.views.library;
 
-import org.eclipse.emf.parsley.tests.swtbot.activator.EmfParsleySwtBotTestsActivator;
+import org.eclipse.emf.parsley.views.SaveableTreeFormView;
 
-import com.google.inject.Injector;
-
-/**
- * Uses a custom label provider
- * 
- * @author Lorenzo Bettini
- * 
- */
-public class CustomElementsContentProviderLibraryExecutableExtensionFactory extends
-		EmfParsleyTestsExecutableExtensionFactory {
-
-	@Override
-	public Injector getInjector() {
-		return EmfParsleySwtBotTestsActivator.getDefault().getInjector(
-				this.getClass());
-	}
+public class TestSaveableResourceTreeFormView extends SaveableTreeFormView {
 
 }

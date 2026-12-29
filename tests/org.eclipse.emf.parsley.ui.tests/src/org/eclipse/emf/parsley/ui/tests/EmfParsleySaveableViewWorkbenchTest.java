@@ -45,14 +45,17 @@ import org.eclipse.emf.parsley.examples.library.BookOnTape;
 import org.eclipse.emf.parsley.examples.library.Library;
 import org.eclipse.emf.parsley.examples.library.VideoCassette;
 import org.eclipse.emf.parsley.examples.library.Writer;
+import org.eclipse.emf.parsley.listeners.OpenDialogMouseAdapter;
 import org.eclipse.emf.parsley.tests.views.library.TestSaveableTreeView;
 import org.eclipse.emf.parsley.tests.views.library.TestSaveableTreeViewWithSpecificColumns;
 import org.eclipse.emf.parsley.views.SaveableTreeView;
 import org.eclipse.jface.action.ActionContributionItem;
 import org.eclipse.jface.action.IAction;
 import org.eclipse.jface.action.MenuManager;
+import org.eclipse.jface.viewers.StructuredViewer;
 import org.eclipse.jface.viewers.TreeViewer;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.events.MouseListener;
 import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.TreeItem;
 import org.eclipse.ui.IPropertyListener;
@@ -110,13 +113,16 @@ public class EmfParsleySaveableViewWorkbenchTest extends AbstractLibraryWorkbenc
 		openLibraryView(TREE_VIEW_ID, TestSaveableTreeView.class);
 		select(viewer, library);
 		assertPartSelection(view, viewer, library);
+		assertEquals("Library My Library", libraryItem().getText());
+		assertTrue(viewer.getTree().getTypedListeners(SWT.MouseDoubleClick, MouseListener.class)
+				.anyMatch(OpenDialogMouseAdapter.class::isInstance));
 		assertFalse("Library must be collapsed before New Child", libraryItem().getExpanded());
 		assertFalse(view.isDirty());
 		var originalStock = List.copyOf(library.getStock());
 		assertEquals(ORIGINAL_TITLES, existingStockTitles(library));
 		assertTrue(originalStock.stream().noneMatch(BookOnTape.class::isInstance));
 
-		var childAction = populatedMenu(menu -> {
+		var childAction = populatedMenu(viewer, menu -> {
 			var newChild = Arrays.stream(menu.getItems())
 					.filter(MenuManager.class::isInstance).map(MenuManager.class::cast)
 					.filter(submenu -> "&New Child".equals(submenu.getMenuText())).toList();
@@ -141,6 +147,7 @@ public class EmfParsleySaveableViewWorkbenchTest extends AbstractLibraryWorkbenc
 						&& viewer.getStructuredSelection().getFirstElement() == added);
 		actionUpdatePending = false;
 		var child = findUniqueItemByData(libraryItem().getItems(), added);
+		assertEquals("Book On Tape", child.getText());
 		assertSingleSelectedItem("saveable Library tree", viewer.getTree(), child);
 		assertPartSelection(view, viewer, added);
 		assertTrue(view.isDirty());
@@ -159,6 +166,7 @@ public class EmfParsleySaveableViewWorkbenchTest extends AbstractLibraryWorkbenc
 		viewer.expandToLevel(library, 1);
 		select(viewer, writer);
 		var writerItem = findUniqueItemByData(libraryItem().getItems(), writer);
+		assertEquals("Writer Lorenzo Bettini", writerItem.getText());
 		assertSingleSelectedItem("saveable Library tree", viewer.getTree(), writerItem);
 		assertPartSelection(view, viewer, writer);
 		assertFalse(view.isDirty());
@@ -187,7 +195,7 @@ public class EmfParsleySaveableViewWorkbenchTest extends AbstractLibraryWorkbenc
 		};
 		view.addPropertyListener(listener);
 		try {
-			var popupDelete = populatedMenu(menu -> uniqueMenuAction(menu, action -> action == delete));
+			var popupDelete = populatedMenu(viewer, menu -> uniqueMenuAction(menu, action -> action == delete));
 			assertTrue(popupDelete.isEnabled());
 			assertPartSelection(view, viewer, writer);
 			actionUpdatePending = true;
@@ -207,6 +215,7 @@ public class EmfParsleySaveableViewWorkbenchTest extends AbstractLibraryWorkbenc
 			assertWriterReferences(library, writer);
 			assertFalse(view.isDirty());
 			awaitDirtyTransition(notifications, 2, writer, true, "Undo");
+			assertEquals("Writer Lorenzo Bettini", findUniqueItemByData(libraryItem().getItems(), writer).getText());
 			assertUndoRedo(commands, undo, redo, false, true);
 
 			actionUpdatePending = true;
@@ -279,7 +288,7 @@ public class EmfParsleySaveableViewWorkbenchTest extends AbstractLibraryWorkbenc
 		return findUniqueItemByData(viewer.getTree().getItems(), library);
 	}
 
-	private IAction populatedMenu(Function<MenuManager, IAction> lookup) {
+	static IAction populatedMenu(StructuredViewer viewer, Function<MenuManager, IAction> lookup) {
 		var menu = viewer.getControl().getMenu();
 		assertNotNull("The registered viewer popup is missing", menu);
 		assertTrue(menu.getData(MenuManager.MANAGER_KEY) instanceof MenuManager);
@@ -296,7 +305,7 @@ public class EmfParsleySaveableViewWorkbenchTest extends AbstractLibraryWorkbenc
 		}
 	}
 
-	private static IAction uniqueMenuAction(MenuManager menu, Predicate<IAction> matches) {
+	static IAction uniqueMenuAction(MenuManager menu, Predicate<IAction> matches) {
 		var actions = Arrays.stream(menu.getItems())
 				.filter(ActionContributionItem.class::isInstance).map(ActionContributionItem.class::cast)
 				.map(ActionContributionItem::getAction).filter(matches).toList();

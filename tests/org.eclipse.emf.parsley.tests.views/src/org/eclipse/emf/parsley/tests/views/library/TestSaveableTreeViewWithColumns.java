@@ -6,11 +6,11 @@
  * https://www.eclipse.org/legal/epl-2.0
  *
  * SPDX-License-Identifier: EPL-2.0
- * 
+ *
  * Contributors:
  * Francesco Guidieri - Initial contribution and API
  *******************************************************************************/
-package org.eclipse.emf.parsley.tests.swtbot.views;
+package org.eclipse.emf.parsley.tests.views.library;
 
 import org.eclipse.emf.parsley.views.SaveableTreeWithColumnsView;
 

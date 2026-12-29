@@ -12,11 +12,9 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.tests.swtbot.views;
 
-import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.EClass;
 import org.eclipse.emf.parsley.config.Configurator;
 import org.eclipse.emf.parsley.examples.library.EXTLibraryPackage;
-import org.eclipse.emf.parsley.tests.swtbot.EmfParsleySWTBotAbstractTests;
 import org.eclipse.emf.parsley.tests.views.library.LibrarySaveableViewConfigurator;
 
 /**
@@ -29,43 +27,6 @@ import org.eclipse.emf.parsley.tests.views.library.LibrarySaveableViewConfigurat
  *
  */
 public class TestConfigurator extends LibrarySaveableViewConfigurator {
-
-	public URI resourceURI(TestSaveableTreeView2 requestor) {
-		return URI.createPlatformResourceURI(
-				EmfParsleySWTBotAbstractTests.MY2_EXTLIBRARY_RELATIVE_PATH, true);
-	}
-	
-	public URI resourceURI(TestSaveableTreeViewWithColumns requestor) {
-		return URI.createPlatformResourceURI(
-				EmfParsleySWTBotAbstractTests.MY_EXTLIBRARY_RELATIVE_PATH, true);
-	}
-
-	public EClass eClass(TestSaveableTreeViewWithColumns requestor) {
-		return EXTLibraryPackage.Literals.WRITER;
-	}
-
-	public URI resourceURI(TestSaveableResourceTreeFormView requestor) {
-		return URI.createPlatformResourceURI(
-				EmfParsleySWTBotAbstractTests.MY_EXTLIBRARY_RELATIVE_PATH, true);
-	}
-
-	public EClass eClass(TestSaveableResourceTableView requestor) {
-		return EXTLibraryPackage.Literals.BOOK;
-	}
-
-	public URI resourceURI(TestSaveableResourceTableView requestor) {
-		return URI.createPlatformResourceURI(
-				EmfParsleySWTBotAbstractTests.MY_EXTLIBRARY_RELATIVE_PATH, true);
-	}
-
-	public EClass eClass(TestSaveableResourceTableFormView requestor) {
-		return EXTLibraryPackage.Literals.BOOK;
-	}
-	
-	public URI resourceURI(TestSaveableResourceTableFormView requestor) {
-		return URI.createPlatformResourceURI(
-				EmfParsleySWTBotAbstractTests.MY_EXTLIBRARY_RELATIVE_PATH, true);
-	}
 
 	public EClass eClass(TestOnSelectionLibraryBooksTableFormView requestor) {
 		return EXTLibraryPackage.Literals.BOOK;

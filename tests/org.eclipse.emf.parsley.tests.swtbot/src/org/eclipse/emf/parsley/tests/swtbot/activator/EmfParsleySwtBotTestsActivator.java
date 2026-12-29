@@ -31,8 +31,6 @@ import org.eclipse.core.runtime.URIUtil;
 import org.eclipse.emf.parsley.EmfParsleyExtensionFactory;
 import org.eclipse.emf.parsley.tests.swtbot.factories.CustomContentProviderLibraryExecutableExtensionFactory;
 import org.eclipse.emf.parsley.tests.swtbot.factories.CustomContentProviderLibraryModule;
-import org.eclipse.emf.parsley.tests.swtbot.factories.CustomElementsContentProviderLibraryExecutableExtensionFactory;
-import org.eclipse.emf.parsley.tests.swtbot.factories.CustomElementsContentProviderLibraryModule;
 import org.eclipse.emf.parsley.tests.swtbot.factories.CustomLibraryExecutableExtensionFactory;
 import org.eclipse.emf.parsley.tests.swtbot.factories.CustomLibraryModule;
 import org.eclipse.emf.parsley.tests.swtbot.factories.resourcelistening.ResourceListeningLibraryExecutableExtensionFactory;
@@ -120,11 +118,6 @@ public class EmfParsleySwtBotTestsActivator extends AbstractUIPlugin {
 			} else if (CustomContentProviderLibraryExecutableExtensionFactory.class
 					.equals(cName)) {
 				injector = createInjector(new CustomContentProviderLibraryModule(
-						this));
-				injectorsMap.put(cName.getCanonicalName(), injector);
-			} else if (CustomElementsContentProviderLibraryExecutableExtensionFactory.class
-					.equals(cName)) {
-				injector = createInjector(new CustomElementsContentProviderLibraryModule(
 						this));
 				injectorsMap.put(cName.getCanonicalName(), injector);
 			} else if (ResourceListeningLibraryExecutableExtensionFactory.class

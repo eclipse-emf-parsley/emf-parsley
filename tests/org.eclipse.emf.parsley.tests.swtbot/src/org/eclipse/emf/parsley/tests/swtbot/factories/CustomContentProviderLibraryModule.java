@@ -13,7 +13,7 @@
 package org.eclipse.emf.parsley.tests.swtbot.factories;
 
 
-import org.eclipse.emf.parsley.tests.swtbot.providers.CustomLibraryViewerContentProvider;
+import org.eclipse.emf.parsley.tests.views.library.CustomLibraryViewerContentProvider;
 import org.eclipse.jface.viewers.IContentProvider;
 import org.eclipse.ui.plugin.AbstractUIPlugin;
 

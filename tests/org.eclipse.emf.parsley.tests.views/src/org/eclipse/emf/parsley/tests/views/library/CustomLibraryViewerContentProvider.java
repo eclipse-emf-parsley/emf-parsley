@@ -6,11 +6,11 @@
  * https://www.eclipse.org/legal/epl-2.0
  *
  * SPDX-License-Identifier: EPL-2.0
- * 
+ *
  * Contributors:
  * Lorenzo Bettini - Initial contribution and API
  *******************************************************************************/
-package org.eclipse.emf.parsley.tests.swtbot.providers;
+package org.eclipse.emf.parsley.tests.views.library;
 
 
 import java.util.ArrayList;
@@ -25,9 +25,9 @@ import com.google.inject.Inject;
 
 /**
  * A custom content provider for Library
- * 
+ *
  * @author Lorenzo Bettini
- * 
+ *
  */
 public class CustomLibraryViewerContentProvider extends ViewerContentProvider {
 

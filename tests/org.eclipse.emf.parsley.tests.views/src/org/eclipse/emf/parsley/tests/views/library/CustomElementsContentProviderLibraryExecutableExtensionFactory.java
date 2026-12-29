@@ -6,14 +6,25 @@
  * https://www.eclipse.org/legal/epl-2.0
  *
  * SPDX-License-Identifier: EPL-2.0
- * 
+ *
  * Contributors:
  * Lorenzo Bettini - Initial contribution and API
  *******************************************************************************/
-package org.eclipse.emf.parsley.tests.swtbot.views;
+package org.eclipse.emf.parsley.tests.views.library;
 
-import org.eclipse.emf.parsley.views.SaveableTreeFormView;
+import org.eclipse.emf.parsley.EmfParsleyGuiceModule;
+import org.eclipse.emf.parsley.tests.views.ViewsActivator;
 
-public class TestSaveableResourceTreeFormView extends SaveableTreeFormView {
+/**
+ * Creates the contributed Library tree with Book roots.
+ *
+ * @author Lorenzo Bettini
+ */
+public class CustomElementsContentProviderLibraryExecutableExtensionFactory
+		extends LibrarySaveableViewExecutableExtensionFactory {
 
+	@Override
+	protected EmfParsleyGuiceModule getModule() {
+		return new CustomElementsContentProviderLibraryModule(ViewsActivator.getDefault());
+	}
 }
