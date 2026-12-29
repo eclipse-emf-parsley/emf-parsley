@@ -23,6 +23,7 @@ import java.util.stream.Stream;
 import org.eclipse.jface.action.ActionContributionItem;
 import org.eclipse.jface.action.IAction;
 import org.eclipse.jface.action.MenuManager;
+import org.eclipse.jface.viewers.StructuredViewer;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Event;
@@ -50,6 +51,18 @@ public final class ContextMenuTestUtils {
 		var actionLabel = path[path.length - 1];
 		runContextMenuAction(control, List.of(path).subList(0, path.length - 1),
 				action -> actionLabel.equals(withoutMnemonics(action.getText())));
+	}
+
+	/**
+	 * Runs the action at the given text path on the live viewer's display thread
+	 * after the caller has established the desired selection.
+	 *
+	 * @param viewer the live viewer whose control has a JFace context menu
+	 * @param path submenu labels followed by the action label, without mnemonics
+	 * @throws AssertionError if the menu is missing or the path does not identify a unique enabled action
+	 */
+	public static void runContextMenuAction(StructuredViewer viewer, String... path) {
+		runContextMenuAction(viewer.getControl(), path);
 	}
 
 	/**

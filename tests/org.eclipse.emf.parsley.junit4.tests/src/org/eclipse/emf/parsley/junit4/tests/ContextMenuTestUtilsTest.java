@@ -22,6 +22,7 @@ import java.util.List;
 import org.eclipse.emf.parsley.junit4.AbstractEmfParsleyShellBasedTest;
 import org.eclipse.jface.action.Action;
 import org.eclipse.jface.action.MenuManager;
+import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Label;
 import org.junit.Test;
@@ -36,7 +37,8 @@ public class ContextMenuTestUtilsTest extends AbstractEmfParsleyShellBasedTest {
 	@Test
 	public void populatesDynamicMenuAndRunsActionAfterHide() {
 		syncExecVoid(() -> {
-			var control = new Label(getShell(), SWT.NONE);
+			var viewer = new TableViewer(getShell());
+			var control = viewer.getControl();
 			var manager = new MenuManager("Fixture menu");
 			var events = new ArrayList<String>();
 			manager.setRemoveAllWhenShown(true);
@@ -58,7 +60,7 @@ public class ContextMenuTestUtilsTest extends AbstractEmfParsleyShellBasedTest {
 			control.getMenu().addListener(SWT.Hide, event -> events.add("hide"));
 
 			assertEquals(List.of("Edit & Review"), contextMenuActionLabels(control));
-			runContextMenuAction(control, "New Book & Tape", "Audio", "Book On Tape");
+			runContextMenuAction(viewer, "New Book & Tape", "Audio", "Book On Tape");
 			runContextMenuAction(control, List.of("New Book & Tape", "Audio"),
 					action -> "Book On Tape".equals(action.getText()));
 

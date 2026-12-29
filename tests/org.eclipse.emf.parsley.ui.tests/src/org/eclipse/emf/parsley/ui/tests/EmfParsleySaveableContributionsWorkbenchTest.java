@@ -15,6 +15,7 @@ import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUn
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialogs;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSameElementsIgnoringOrder;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTableRowDataIgnoringOrder;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitItemAbsent;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitItemPresent;
@@ -23,7 +24,6 @@ import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitTreeChildPr
 import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireSingleCommandResult;
 import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_FOR_VALIDATION__NOT_EMPTY;
-import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertBookRows;
 import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertBookTitle;
 import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertWriterDisplayed;
 import static org.junit.Assert.assertEquals;
@@ -108,7 +108,7 @@ public class EmfParsleySaveableContributionsWorkbenchTest extends AbstractLibrar
 		var tree = viewTreeViewer(view);
 
 		select(tree, library);
-		runContextMenuAction(tree.getControl(), "New Child", "Book On Tape");
+		runContextMenuAction(tree, "New Child", "Book On Tape");
 
 		assertEquals(1L, library.getStock().stream().filter(BookOnTape.class::isInstance).count());
 	}
@@ -121,7 +121,7 @@ public class EmfParsleySaveableContributionsWorkbenchTest extends AbstractLibrar
 		tree.expandToLevel(library, 1);
 		assertWriterDisplayed(tree, library, writer);
 
-		contextMenuDelete(tree, writer);
+		selectAndRunContextMenuAction(tree, writer, "Delete");
 
 		awaitTreeChildAbsent(tree, library, writer);
 	}
@@ -133,7 +133,7 @@ public class EmfParsleySaveableContributionsWorkbenchTest extends AbstractLibrar
 		var writer = library.getWriters().getFirst();
 		tree.expandToLevel(library, 1);
 		assertWriterDisplayed(tree, library, writer);
-		contextMenuDelete(tree, writer);
+		selectAndRunContextMenuAction(tree, writer, "Delete");
 		awaitTreeChildAbsent(tree, library, writer);
 
 		undo();
@@ -149,14 +149,14 @@ public class EmfParsleySaveableContributionsWorkbenchTest extends AbstractLibrar
 				.anyMatch(OpenDialogMouseAdapter.class::isInstance));
 		var first = library.getBooks().getFirst();
 		var second = library.getBooks().getLast();
-		assertBookRows(table, first, second);
+		assertTableRowDataIgnoringOrder(table, first, second);
 
 		select(table, first);
-		runContextMenuAction(table.getControl(), "New Sibling", "Book");
+		runContextMenuAction(table, "New Sibling", "Book");
 
 		var added = requireSingleCommandResult(requireUndoCommand(stack, CreateChildCommand.class), Book.class);
 		awaitItemPresent(table, added);
-		assertBookRows(table, first, second, added);
+		assertTableRowDataIgnoringOrder(table, first, second, added);
 		assertOriginalBookTitles(table, first, second);
 	}
 
@@ -166,14 +166,14 @@ public class EmfParsleySaveableContributionsWorkbenchTest extends AbstractLibrar
 		var table = viewTableViewer(view);
 		var first = library.getBooks().getFirst();
 		var second = library.getBooks().getLast();
-		assertBookRows(table, first, second);
+		assertTableRowDataIgnoringOrder(table, first, second);
 
 		select(table, first);
-		runContextMenuAction(table.getControl(), "New Sibling", "Book");
+		runContextMenuAction(table, "New Sibling", "Book");
 
 		var added = requireSingleCommandResult(requireUndoCommand(stack, CreateChildCommand.class), Book.class);
 		awaitItemPresent(table, added);
-		assertBookRows(table, first, second, added);
+		assertTableRowDataIgnoringOrder(table, first, second, added);
 		assertOriginalBookTitles(table, first, second);
 	}
 
@@ -183,12 +183,12 @@ public class EmfParsleySaveableContributionsWorkbenchTest extends AbstractLibrar
 		var table = viewTableViewer(view);
 		var deleted = library.getBooks().getFirst();
 		var remaining = library.getBooks().getLast();
-		assertBookRows(table, deleted, remaining);
+		assertTableRowDataIgnoringOrder(table, deleted, remaining);
 
-		contextMenuDelete(table, deleted);
+		selectAndRunContextMenuAction(table, deleted, "Delete");
 
 		awaitItemAbsent(table, deleted);
-		assertBookRows(table, remaining);
+		assertTableRowDataIgnoringOrder(table, remaining);
 		assertBookTitle(table, remaining, "Another Book");
 	}
 
@@ -198,12 +198,12 @@ public class EmfParsleySaveableContributionsWorkbenchTest extends AbstractLibrar
 		var table = viewTableViewer(view);
 		var deleted = library.getBooks().getFirst();
 		var remaining = library.getBooks().getLast();
-		assertBookRows(table, deleted, remaining);
+		assertTableRowDataIgnoringOrder(table, deleted, remaining);
 
-		contextMenuDelete(table, deleted);
+		selectAndRunContextMenuAction(table, deleted, "Delete");
 
 		awaitItemAbsent(table, deleted);
-		assertBookRows(table, remaining);
+		assertTableRowDataIgnoringOrder(table, remaining);
 		assertBookTitle(table, remaining, "Another Book");
 	}
 
@@ -217,7 +217,7 @@ public class EmfParsleySaveableContributionsWorkbenchTest extends AbstractLibrar
 		assertSame(original.getFirst(), tree.getItem(0).getData());
 
 		select(viewer, original.getFirst());
-		runContextMenuAction(viewer.getControl(), "New Sibling", "Book");
+		runContextMenuAction(viewer, "New Sibling", "Book");
 		var added = requireSingleCommandResult(requireUndoCommand(stack, CreateChildCommand.class), Book.class);
 		awaitItemPresent(viewer, added);
 		assertEquals(4, tree.getItemCount());
@@ -234,7 +234,7 @@ public class EmfParsleySaveableContributionsWorkbenchTest extends AbstractLibrar
 		assertEquals(3, tree.getItemCount());
 		assertSame(deleted, tree.getItem(0).getData());
 
-		contextMenuDelete(viewer, deleted);
+		selectAndRunContextMenuAction(viewer, deleted, "Delete");
 		awaitItemAbsent(viewer, deleted);
 		assertEquals(2, tree.getItemCount());
 		assertSameElementsIgnoringOrder(library.getBooks(),
@@ -268,7 +268,7 @@ public class EmfParsleySaveableContributionsWorkbenchTest extends AbstractLibrar
 		assertTrue(container.getObjectsForValidation().isEmpty());
 
 		select(tree, container);
-		runContextMenuAction(tree.getControl(), "New Child", "Objects For Validation Class For Validation");
+		runContextMenuAction(tree, "New Child", "Objects For Validation Class For Validation");
 		assertEquals(1, container.getObjectsForValidation().size());
 		var child = container.getObjectsForValidation().getFirst();
 		awaitTreeChildPresent(tree, container, child);

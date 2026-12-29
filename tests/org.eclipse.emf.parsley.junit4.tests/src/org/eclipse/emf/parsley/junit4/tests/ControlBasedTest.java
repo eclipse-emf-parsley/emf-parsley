@@ -14,7 +14,6 @@ package org.eclipse.emf.parsley.junit4.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -22,6 +21,7 @@ import static org.junit.Assert.assertTrue;
 import org.eclipse.core.databinding.observable.Realm;
 import org.eclipse.emf.parsley.junit4.AbstractEmfParsleyControlBasedTest;
 import org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions;
+import org.eclipse.jface.databinding.swt.DisplayRealm;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Combo;
@@ -38,10 +38,9 @@ public class ControlBasedTest extends AbstractEmfParsleyControlBasedTest {
 
 	@Test
 	public void testSyncExecInRealmSuccess() {
-		assertTrue(syncExecInRealm(() -> {
-			return true;
-		}));
-		assertNotNull(syncExecInRealm(Realm::getDefault));
+		var previous = Realm.getDefault();
+		assertSame(DisplayRealm.getRealm(getDisplay()), syncExecInRealm(Realm::getDefault));
+		assertSame(previous, syncExec(Realm::getDefault));
 	}
 
 	@Test

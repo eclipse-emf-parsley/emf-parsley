@@ -151,10 +151,8 @@ public class EmfParsleyEditorWorkbenchTest extends AbstractLibraryWorkbenchTest 
 		var outline = openView(IPageLayout.ID_OUTLINE, ContentOutline.class);
 		var page = displayedOutlinePage(outline, editor);
 		var resourceItem = findUniqueItemByData(((Tree) page.getControl()).getItems(), resource);
-		assertCellText(resourceItem, 0, "platform:/resource/MyTestProject/My.extlibrary");
 		var libraryItem = outlineLibraryItem(resourceItem);
-		assertCellText(libraryItem, 0, LIBRARY_LABEL);
-		assertCellText(outlineWriterItem(libraryItem), 0, WRITER_LABEL);
+		assertLibraryHierarchyLabels(resourceItem, libraryItem, outlineWriterItem(libraryItem));
 	}
 
 	@Test
@@ -168,9 +166,7 @@ public class EmfParsleyEditorWorkbenchTest extends AbstractLibraryWorkbenchTest 
 		var editorRoot = findUniqueItemByData(editorViewer.getTree().getItems(), resource);
 		var editorLibrary = findUniqueItemByData(editorRoot.getItems(), library);
 		var editorWriter = findUniqueItemByData(editorLibrary.getItems(), writer);
-		assertCellText(editorRoot, 0, "platform:/resource/MyTestProject/My.extlibrary");
-		assertCellText(editorLibrary, 0, LIBRARY_LABEL);
-		assertCellText(editorWriter, 0, WRITER_LABEL);
+		assertLibraryHierarchyLabels(editorRoot, editorLibrary, editorWriter);
 
 		activatePart(outline);
 		page.setSelection(new StructuredSelection(library));
@@ -355,6 +351,12 @@ public class EmfParsleyEditorWorkbenchTest extends AbstractLibraryWorkbenchTest 
 			item.setExpanded(true);
 		}
 		assertTrue("Expanded Outline item " + item.getText(), item.getExpanded());
+	}
+
+	private void assertLibraryHierarchyLabels(TreeItem resourceItem, TreeItem libraryItem, TreeItem writerItem) {
+		assertCellText(resourceItem, 0, "platform:/resource/MyTestProject/My.extlibrary");
+		assertCellText(libraryItem, 0, LIBRARY_LABEL);
+		assertCellText(writerItem, 0, WRITER_LABEL);
 	}
 
 	private void assertEditorSelection(Object expected, TreeItem expectedItem) {

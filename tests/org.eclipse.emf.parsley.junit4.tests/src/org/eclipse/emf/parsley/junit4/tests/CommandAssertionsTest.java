@@ -9,6 +9,7 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.junit4.tests;
 
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireRedoCommand;
 import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireSingleCommandResult;
 import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
 import static org.junit.Assert.assertSame;
@@ -40,6 +41,17 @@ public class CommandAssertionsTest {
 	}
 
 	@Test
+	public void requiresTheCurrentRedoEntryToHaveTheExpectedType() {
+		var stack = new BasicCommandStack();
+		var command = new ResultCommand(List.of());
+		stack.execute(command);
+		assertThrows(AssertionError.class, () -> requireRedoCommand(stack, ResultCommand.class));
+		stack.undo();
+		assertSame(command, requireRedoCommand(stack, ResultCommand.class));
+		assertThrows(AssertionError.class, () -> requireRedoCommand(stack, CompoundCommand.class));
+	}
+
+	@Test
 	public void requiresExactlyOneResultOfTheExpectedType() {
 		var expected = new StringBuilder("result");
 		var command = new ResultCommand(List.of("other result", expected));
@@ -63,6 +75,10 @@ public class CommandAssertionsTest {
 
 		@Override
 		public void execute() {
+		}
+
+		@Override
+		public void undo() {
 		}
 
 		@Override

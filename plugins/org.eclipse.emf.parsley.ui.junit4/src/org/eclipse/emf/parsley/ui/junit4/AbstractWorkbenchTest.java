@@ -9,6 +9,7 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.ui.junit4;
 
+import static org.eclipse.emf.parsley.junit4.ui.util.ContextMenuTestUtils.runContextMenuAction;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSingleSelection;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -641,6 +642,21 @@ public abstract class AbstractWorkbenchTest {
 	protected final void select(StructuredViewer viewer, Object element) {
 		requireLiveViewer(viewer, StructuredViewer.class, viewer)
 				.setSelection(new StructuredSelection(element), true);
+	}
+
+	/**
+	 * Requests selection and reveal of an element, then runs a JFace context
+	 * menu action on the workbench UI thread.
+	 *
+	 * @param viewer the live viewer whose control has a JFace context menu
+	 * @param element the non-null element to select
+	 * @param path submenu labels followed by the action label, without mnemonics
+	 * @throws AssertionError if the viewer or control is unavailable, the caller
+	 *         is off the workbench UI thread, or the path does not identify a unique enabled action
+	 */
+	protected final void selectAndRunContextMenuAction(StructuredViewer viewer, Object element, String... path) {
+		select(viewer, element);
+		runContextMenuAction(viewer, path);
 	}
 
 	/**

@@ -22,6 +22,7 @@ import java.util.function.Supplier;
 
 import org.eclipse.jface.viewers.ISelection;
 import org.eclipse.jface.viewers.IStructuredSelection;
+import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Item;
 import org.eclipse.swt.widgets.Table;
@@ -277,6 +278,19 @@ public final class ViewerAssertions {
 		}
 		assertTrue("No item shows " + data + " in " + Arrays.toString(items), found != null);
 		return found;
+	}
+
+	/**
+	 * Checks that the materialized rows contain exactly the expected data
+	 * objects by identity, including repeated occurrences, in any order.
+	 *
+	 * @param viewer the live, populated table viewer on its owning SWT thread
+	 * @param expected the expected row data
+	 * @throws AssertionError if the row data identities or occurrence counts differ
+	 */
+	public static void assertTableRowDataIgnoringOrder(TableViewer viewer, Object... expected) {
+		assertSameElementsIgnoringOrder(Arrays.asList(expected),
+				Arrays.stream(viewer.getTable().getItems()).map(Item::getData).toList());
 	}
 
 	/**

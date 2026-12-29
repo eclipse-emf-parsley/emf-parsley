@@ -15,6 +15,7 @@ import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSame
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSingleSelectedItem;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSingleSelection;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTableLabels;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTableRowDataIgnoringOrder;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTreeLabels;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.columnHeaders;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findColumnIndex;
@@ -126,6 +127,22 @@ public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 				() -> assertSameElementsIgnoringOrder(List.of(first), List.of(second)));
 		assertThrows(AssertionError.class,
 				() -> assertSameElementsIgnoringOrder(expected, List.of(first, first, second, second)));
+	}
+
+	@Test
+	public void comparesTableRowDataByIdentityRegardlessOfOrder() {
+		syncExecVoid(() -> {
+			var viewer = new TableViewer(getShell());
+			var table = viewer.getTable();
+			var first = new String("row");
+			var second = new String("row");
+			new TableItem(table, SWT.NONE).setData(first);
+			new TableItem(table, SWT.NONE).setData(second);
+			new TableItem(table, SWT.NONE).setData(first);
+
+			assertTableRowDataIgnoringOrder(viewer, second, first, first);
+			assertThrows(AssertionError.class, () -> assertTableRowDataIgnoringOrder(viewer, second, second, first));
+		});
 	}
 
 	@Test

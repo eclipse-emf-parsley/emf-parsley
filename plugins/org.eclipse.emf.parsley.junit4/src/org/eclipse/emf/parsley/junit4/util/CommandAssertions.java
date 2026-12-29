@@ -35,8 +35,24 @@ public final class CommandAssertions {
 	 * @throws AssertionError if the undo command is absent or has another type
 	 */
 	public static <C extends Command> C requireUndoCommand(CommandStack stack, Class<C> type) {
-		var command = stack.getUndoCommand();
-		assertTrue("Expected undo command of type " + type.getSimpleName() + " but was " + command,
+		return requireCommand(stack.getUndoCommand(), type, "undo");
+	}
+
+	/**
+	 * Checks the redo entry on the thread that owns the command stack.
+	 *
+	 * @param <C> the expected command type
+	 * @param stack the command stack to inspect
+	 * @param type the expected command class
+	 * @return the current redo command
+	 * @throws AssertionError if the redo command is absent or has another type
+	 */
+	public static <C extends Command> C requireRedoCommand(CommandStack stack, Class<C> type) {
+		return requireCommand(stack.getRedoCommand(), type, "redo");
+	}
+
+	private static <C extends Command> C requireCommand(Command command, Class<C> type, String direction) {
+		assertTrue("Expected " + direction + " command of type " + type.getSimpleName() + " but was " + command,
 				type.isInstance(command));
 		return type.cast(command);
 	}

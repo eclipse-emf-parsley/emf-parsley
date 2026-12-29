@@ -22,7 +22,6 @@ import static org.junit.Assert.fail;
 import org.eclipse.core.databinding.observable.Realm;
 import org.eclipse.emf.parsley.junit4.AbstractEmfParsleyShellBasedTest;
 import org.eclipse.emf.parsley.junit4.util.TestDefaultRealm;
-import org.eclipse.jface.databinding.swt.DisplayRealm;
 import org.junit.Test;
 
 /**
@@ -33,15 +32,14 @@ import org.junit.Test;
 public class ShellBasedTest extends AbstractEmfParsleyShellBasedTest {
 
 	@Test
-	public void suppliesAndRestoresTheDisplayRealmForWidgetOperations() {
-		var display = getDisplay();
+	public void preservesTheCurrentRealmDuringWidgetOperations() {
 		var previous = new TestDefaultRealm();
 		try {
-			assertSame(DisplayRealm.getRealm(display), syncExec(Realm::getDefault));
+			assertSame(previous, syncExec(Realm::getDefault));
 			assertSame(previous, Realm.getDefault());
 			var failure = new IllegalStateException("Fixture failure");
 			var reported = assertThrows(AssertionError.class, () -> syncExecVoid(() -> {
-				assertSame(DisplayRealm.getRealm(display), Realm.getDefault());
+				assertSame(previous, Realm.getDefault());
 				throw failure;
 			}));
 			assertSame(failure, reported.getCause());

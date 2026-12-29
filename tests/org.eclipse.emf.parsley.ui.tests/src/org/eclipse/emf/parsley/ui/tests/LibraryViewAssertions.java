@@ -9,14 +9,10 @@
 package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSameElementsIgnoringOrder;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-
-import java.util.Arrays;
-import java.util.List;
 
 import org.eclipse.emf.parsley.examples.library.Book;
 import org.eclipse.emf.parsley.examples.library.Library;
@@ -24,7 +20,6 @@ import org.eclipse.emf.parsley.examples.library.VideoCassette;
 import org.eclipse.emf.parsley.examples.library.Writer;
 import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.jface.viewers.TreeViewer;
-import org.eclipse.swt.widgets.Item;
 
 /**
  * Checks the model and rendered rows of the contributed Library fixtures.
@@ -34,11 +29,6 @@ import org.eclipse.swt.widgets.Item;
 final class LibraryViewAssertions {
 
 	private LibraryViewAssertions() {
-	}
-
-	static void assertBookRows(TableViewer table, Book... books) {
-		assertSameElementsIgnoringOrder(List.of(books),
-				Arrays.stream(table.getTable().getItems()).map(Item::getData).toList());
 	}
 
 	static void assertBookTitle(TableViewer table, Book book, String title) {

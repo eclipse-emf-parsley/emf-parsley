@@ -135,8 +135,8 @@ public abstract class AbstractEmfParsleyControlBasedTest extends
 
 	/**
 	 * Executes the specified {@link Supplier} synchronously on the SWT display
-	 * thread using {@link Realm#runWithDefault(Realm, Runnable)} and returns its
-	 * result.
+	 * thread with the display realm as the default and returns its result.
+	 * Restores the previous default realm when the operation completes.
 	 * <p>
 	 * The supplier may contain JUnit assertions. An assertion failure causes the
 	 * calling test to fail. Runtime exceptions thrown by the supplier are

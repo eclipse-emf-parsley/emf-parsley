@@ -9,7 +9,6 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.ui.tests;
 
-import static org.eclipse.emf.parsley.junit4.ui.util.ContextMenuTestUtils.runContextMenuAction;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
@@ -20,7 +19,6 @@ import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl;
 import org.eclipse.emf.parsley.editors.EmfTreeEditor;
 import org.eclipse.emf.parsley.tests.views.library.LibraryFixtures;
 import org.eclipse.emf.parsley.ui.junit4.parsley.AbstractEmfParsleyWorkbenchTest;
-import org.eclipse.jface.viewers.StructuredViewer;
 import org.eclipse.jface.viewers.TreeViewer;
 import org.eclipse.ui.PartInitException;
 
@@ -45,11 +43,6 @@ abstract class AbstractLibraryWorkbenchTest extends AbstractEmfParsleyWorkbenchT
 
 	final Resource loadedLibraryResource(TreeViewer viewer, IFile file) {
 		return getLoadedResource(viewer, platformResourceURI(file));
-	}
-
-	final void contextMenuDelete(StructuredViewer viewer, Object target) {
-		select(viewer, target);
-		runContextMenuAction(viewer.getControl(), "Delete");
 	}
 
 	final void assertLoadedFixtureResource(Resource resource) {

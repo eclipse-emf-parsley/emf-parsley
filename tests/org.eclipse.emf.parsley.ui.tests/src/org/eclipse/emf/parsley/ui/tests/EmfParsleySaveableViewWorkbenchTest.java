@@ -105,7 +105,7 @@ public class EmfParsleySaveableViewWorkbenchTest extends AbstractLibraryWorkbenc
 				.anyMatch(OpenDialogMouseAdapter.class::isInstance));
 		assertFalse("Library must be collapsed before New Child", libraryItem().getExpanded());
 
-		runContextMenuAction(viewer.getControl(), "New Child", "Book On Tape");
+		runContextMenuAction(viewer, "New Child", "Book On Tape");
 
 		var creation = requireUndoCommand(stack, CreateChildCommand.class);
 		var added = requireSingleCommandResult(creation, BookOnTape.class);
