@@ -19,6 +19,7 @@ import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import org.eclipse.jface.action.LegacyActionTools;
@@ -91,13 +92,49 @@ public final class SwtModalDialogs {
 	 */
 	public static void runWithExpectedDialogs(Shell owner, int timeoutMillis, Runnable operation,
 			Expectation... expected) {
+		var responses = Arrays.stream(expected)
+				.map(dialog -> new Response(dialog.title(), shell -> answerMessageDialog(shell, dialog)))
+				.toList();
+		run(owner, timeoutMillis, operation, responses);
+	}
+
+	/**
+	 * Runs an operation and interacts with exactly one newly shown owned modal shell.
+	 * The operation must open the shell on the owner's SWT thread and allow its modal
+	 * event loop to dispatch. The interaction runs on that thread and must close the shell.
+	 * Use a test process deadline for operations that block outside the observed event loop.
+	 *
+	 * @param owner the live owner shell on the current SWT thread
+	 * @param timeoutMillis positive deadline for the interaction
+	 * @param operation the operation to run once
+	 * @param title exact shell title
+	 * @param interact interaction with the matched live shell, called once
+	 * @throws AssertionError if the caller is off the SWT thread, the dialog is missing,
+	 *         unexpected or still open, or the interaction fails
+	 * @throws IllegalArgumentException if the timeout is not positive
+	 * @throws NullPointerException if any object argument is null
+	 */
+	public static void runWithExpectedDialog(Shell owner, int timeoutMillis, Runnable operation, String title,
+			Consumer<Shell> interact) {
+		requireNonNull(title);
+		requireNonNull(interact);
+		run(owner, timeoutMillis, operation, List.of(new Response(title, shell -> {
+			interact.accept(shell);
+			assertTrue("Interaction left modal dialog open: " + title, shell.isDisposed());
+		})));
+	}
+
+	private record Response(String title, Consumer<Shell> interact) {
+	}
+
+	private static void run(Shell owner, int timeoutMillis, Runnable operation, List<Response> responses) {
 		requireNonNull(operation);
 		assertTrue("Expected a live dialog owner", !requireNonNull(owner).isDisposed());
 		assertSame("Expected the owner's SWT thread", owner.getDisplay(), Display.getCurrent());
 		if (timeoutMillis <= 0) {
 			throw new IllegalArgumentException("Timeout must be positive");
 		}
-		var observation = new Observation(owner, List.of(expected));
+		var observation = new Observation(owner, responses);
 		Throwable operationFailure = null;
 		try {
 			observation.start(timeoutMillis);
@@ -121,10 +158,23 @@ public final class SwtModalDialogs {
 		}
 	}
 
+	private static void answerMessageDialog(Shell shell, Expectation dialog) {
+		var title = shell.getText();
+		requireUniqueDescendant(shell, Label.class,
+				label -> label.isVisible() && label.getText().contains(dialog.messageFragment()),
+				"message containing '" + dialog.messageFragment() + "' in '" + title + "'");
+		var button = requireUniqueDescendant(shell, Button.class,
+				candidate -> candidate.isVisible()
+						&& LegacyActionTools.removeMnemonics(candidate.getText()).equals(dialog.buttonText()),
+				"button '" + dialog.buttonText() + "' in '" + title + "'");
+		assertTrue("Disabled button '" + dialog.buttonText() + "' in '" + title + "'", button.isEnabled());
+		button.notifyListeners(SWT.Selection, new Event());
+	}
+
 	private static final class Observation {
 		private final Shell owner;
 		private final Display display;
-		private final List<Expectation> expected;
+		private final List<Response> expected;
 		private final Set<Shell> existing;
 		private final Set<Shell> observed = new LinkedHashSet<>();
 		private final ArrayDeque<Shell> pending = new ArrayDeque<>();
@@ -134,7 +184,7 @@ public final class SwtModalDialogs {
 		private int next;
 		private AssertionError failure;
 
-		private Observation(Shell owner, List<Expectation> expected) {
+		private Observation(Shell owner, List<Response> expected) {
 			this.owner = owner;
 			this.display = owner.getDisplay();
 			this.expected = expected;
@@ -182,17 +232,9 @@ public final class SwtModalDialogs {
 			assertTrue("Unexpected modal dialog '" + title + "'. Awaiting " + awaiting(),
 					next < expected.size() && expected.get(next).title().equals(title));
 			var dialog = expected.get(next);
-			requireUniqueDescendant(shell, Label.class,
-					label -> label.isVisible() && label.getText().contains(dialog.messageFragment()),
-					"message containing '" + dialog.messageFragment() + "' in '" + title + "'");
-			var button = requireUniqueDescendant(shell, Button.class,
-					candidate -> candidate.isVisible()
-							&& LegacyActionTools.removeMnemonics(candidate.getText()).equals(dialog.buttonText()),
-					"button '" + dialog.buttonText() + "' in '" + title + "'");
-			assertTrue("Disabled button '" + dialog.buttonText() + "' in '" + title + "'", button.isEnabled());
-			// A button handler may open another blocking dialog before it returns.
+			// A handler may open another blocking dialog before it returns.
 			next++;
-			button.notifyListeners(SWT.Selection, new Event());
+			dialog.interact().accept(shell);
 		}
 
 		private void timeOut() {

@@ -12,7 +12,10 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.tests;
 
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import java.util.Collections;
@@ -20,6 +23,7 @@ import java.util.Collections;
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.EStructuralFeature;
 import org.eclipse.emf.ecore.resource.Resource;
+import org.eclipse.emf.edit.command.SetCommand;
 import org.eclipse.emf.edit.domain.AdapterFactoryEditingDomain;
 import org.eclipse.emf.parsley.junit4.AbstractEmfParsleyApplicationTest;
 import org.eclipse.emf.parsley.listeners.AsyncCommandStackListenerHelper;
@@ -191,6 +195,28 @@ public class TableViewerEditingSupportTest extends AbstractEmfParsleyApplication
 	public void testReferenceFeatureNewValue() {
 		// a reference feature is set to null by default
 		assertUpdatesAfterSimulation(fixtures.getTestPackage().getClassForControls_ReferenceToClassWithName(), referredInstance1, true);
+	}
+
+	@Test
+	public void createsOneSetCommandForAChangedEditorValue() {
+		var feature = fixtures.getTestPackage().getClassForControls_StringFeature();
+		assertUpdatesAfterSimulation(feature, "revised text", true);
+
+		var stack = editingDomain.getCommandStack();
+		var command = requireUndoCommand(stack, SetCommand.class);
+		assertSame(modelInstance, command.getOwner());
+		assertSame(feature, command.getFeature());
+		assertEquals("revised text", command.getValue());
+		stack.undo();
+		assertFalse("Expected just one command", stack.canUndo());
+	}
+
+	@Test
+	public void createsNoCommandForTheInitializedEditorValue() {
+		assertUpdatesAfterSimulation(fixtures.getTestPackage().getClassForControls_StringFeatureWithDefault(),
+				"default", false);
+
+		assertFalse(editingDomain.getCommandStack().canUndo());
 	}
 
 	private void assertUpdatesAfterSimulation(EStructuralFeature feature, Object newValue, boolean expectModelChanged) {

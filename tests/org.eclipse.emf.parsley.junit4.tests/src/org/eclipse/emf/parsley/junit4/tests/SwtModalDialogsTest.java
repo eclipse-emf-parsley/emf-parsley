@@ -8,6 +8,8 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.junit4.tests;
 
+import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
+import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialog;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialogs;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -19,6 +21,8 @@ import org.eclipse.emf.parsley.junit4.AbstractEmfParsleyShellBasedTest;
 import org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.Expectation;
 import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.widgets.Button;
+import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Shell;
 import org.junit.Before;
 import org.junit.Test;
@@ -145,6 +149,32 @@ public class SwtModalDialogsTest extends AbstractEmfParsleyShellBasedTest {
 
 		var next = dialog(getShell(), "First", "Proceed?", "Continue");
 		runWithExpectedDialogs(getShell(), TIMEOUT_MILLIS, () -> assertEquals(0, next.open()), FIRST);
+	}
+
+	@Test
+	public void interactsWithControlsInAnOwnedModalDialog() {
+		var dialog = dialog(getShell(), "First", "Proceed?", "Cancel", "Continue");
+		runWithExpectedDialog(getShell(), TIMEOUT_MILLIS, () -> assertEquals(1, dialog.open()),
+				"First", SwtModalDialogsTest::pressContinue);
+	}
+
+	@Test
+	public void clearsObservationAfterDialogInteractionFails() {
+		var original = new AssertionError("Interaction failed");
+		var dialog = dialog(getShell(), "First", "Proceed?", "Continue");
+		var failure = assertThrows(AssertionError.class, () -> runWithExpectedDialog(getShell(), TIMEOUT_MILLIS,
+				dialog::open, "First", shell -> { throw original; }));
+		assertSame(original, failure.getCause());
+		assertEquals(0, getShell().getShells().length);
+
+		var next = dialog(getShell(), "First", "Proceed?", "Continue");
+		runWithExpectedDialog(getShell(), TIMEOUT_MILLIS, () -> assertEquals(0, next.open()),
+				"First", SwtModalDialogsTest::pressContinue);
+	}
+
+	private static void pressContinue(Shell shell) {
+		requireUniqueDescendant(shell, Button.class, button -> "Continue".equals(button.getText()), "Continue")
+				.notifyListeners(SWT.Selection, new Event());
 	}
 
 	private static MessageDialog dialog(Shell owner, String title, String message, String... buttons) {

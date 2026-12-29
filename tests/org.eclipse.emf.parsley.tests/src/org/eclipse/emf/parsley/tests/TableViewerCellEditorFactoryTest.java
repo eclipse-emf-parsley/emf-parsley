@@ -12,17 +12,23 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.tests;
 
+import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.fail;
+import static org.junit.Assert.assertTrue;
 
 import org.eclipse.emf.common.ui.celleditor.ExtendedComboBoxCellEditor;
 import org.eclipse.emf.ecore.EStructuralFeature;
+import org.eclipse.emf.edit.ui.provider.PropertyDescriptor.CheckBoxCellEditor;
 import org.eclipse.emf.edit.ui.provider.PropertyDescriptor.EDataTypeCellEditor;
 import org.eclipse.emf.parsley.junit4.AbstractEmfParsleyApplicationTest;
 import org.eclipse.emf.parsley.tests.util.EmfParsleyFixturesAndUtilitiesTestRule;
 import org.eclipse.emf.parsley.viewers.TableViewerCellEditorFactory;
 import org.eclipse.jface.viewers.CellEditor;
+import org.eclipse.swt.SWT;
+import org.eclipse.swt.widgets.Button;
+import org.eclipse.swt.widgets.Composite;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -60,12 +66,24 @@ public class TableViewerCellEditorFactoryTest extends AbstractEmfParsleyApplicat
 	}
 
 	@Test
-	public void testBooleanFeature() {
-		assertClassNames(
-				createCellEditor(fixtures.getClassForControlsInstance(), fixtures.getTestPackage().getClassForControls_BooleanFeature()).getClass(),
-				ExtendedComboBoxCellEditor.class.getSimpleName(),
-				"CheckBoxCellEditor"); // this was introduced in EMF 2.14, and it's used by default in EMF 2.14
-				// we can't refer to the actual type since it's not present in previous versions
+	public void configuresCheckboxForPrimitiveBoolean() {
+		assertCheckboxConfiguration(fixtures.getTestPackage().getClassForControls_BooleanFeature(), false, false);
+	}
+
+	@Test
+	public void configuresTriStateCheckboxForBoxedBoolean() {
+		assertCheckboxConfiguration(fixtures.getTestPackage().getClassForControls_BooleanObjectFeature(), null, true);
+	}
+
+	@Test
+	public void configuresCheckboxForCustomPrimitiveBoolean() {
+		assertCheckboxConfiguration(fixtures.getTestPackage().getClassForControls_BooleanPrimitiveDataTypeFeature(),
+				false, false);
+	}
+
+	@Test
+	public void configuresTriStateCheckboxForCustomBoxedBoolean() {
+		assertCheckboxConfiguration(fixtures.getTestPackage().getClassForControls_BooleanDataTypeFeature(), null, true);
 	}
 
 	@Test
@@ -90,19 +108,17 @@ public class TableViewerCellEditorFactoryTest extends AbstractEmfParsleyApplicat
 		assertEquals(expected.getSimpleName(), actual.getSimpleName());
 	}
 
-	private void assertClassNames(Class<?> actual, String... expected) {
-		for (String e : expected) {
-			if (e.equals(actual.getSimpleName())) {
-				return;
-			}
+	private void assertCheckboxConfiguration(EStructuralFeature feature, Boolean value, boolean grayed) {
+		var editor = createCellEditor(fixtures.getClassForControlsInstance(), feature);
+		assertTrue(editor instanceof CheckBoxCellEditor);
+		try {
+			editor.setValue(value);
+			var checkbox = requireUniqueDescendant((Composite) editor.getControl(), Button.class,
+					button -> (button.getStyle() & SWT.CHECK) != 0, "checkbox for " + feature.getName());
+			assertFalse(checkbox.getSelection());
+			assertEquals(grayed, checkbox.getGrayed());
+		} finally {
+			editor.dispose();
 		}
-		StringBuilder sb = new StringBuilder();
-		for (int i = 0; i < expected.length; i++) {
-			if (i > 0) {
-				sb.append(", ");
-			}
-			sb.append(expected[i]);
-		}
-		fail(actual.getSimpleName() + " does not match any of " + sb.toString());
 	}
 }
