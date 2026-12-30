@@ -70,10 +70,11 @@ public class EmfParsleyEditorLifecycleWorkbenchTest extends AbstractLibraryWorkb
 
 	@Before
 	public void openContributedEditor() throws Exception {
-		file = importLibraryModel();
-		editor = openLibraryTreeEditor(file);
-		viewer = editorTreeViewer(editor);
-		library = (Library) loadedLibraryResource(viewer, file).getContents().getFirst();
+		var source = openLibraryEditorFixture();
+		file = source.file();
+		editor = source.editor();
+		viewer = source.tree();
+		library = source.library();
 		writer = library.getWriters().getFirst();
 		activatePart(editor);
 		select(viewer, writer);
