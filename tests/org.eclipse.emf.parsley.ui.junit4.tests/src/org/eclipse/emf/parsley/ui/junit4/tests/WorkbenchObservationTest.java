@@ -18,11 +18,11 @@ import static org.junit.Assert.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
-
 import org.eclipse.emf.parsley.ui.junit4.AbstractWorkbenchTest;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Shell;
+import org.eclipse.swt.widgets.Tree;
 import org.eclipse.ui.part.MessagePage;
 import org.junit.Test;
 
@@ -32,6 +32,27 @@ import org.junit.Test;
  * @author Lorenzo Bettini
  */
 public class WorkbenchObservationTest extends AbstractWorkbenchTest {
+
+	@Test
+	public void opensSeparatePropertiesAndRevealsItsTree() throws Exception {
+		var primary = openProperties("observation.primary");
+		var secondary = openProperties("observation.secondary");
+		assertNotSame(primary, secondary);
+		assertThrows(AssertionError.class, () -> openProperties("observation.secondary"));
+		showPropertiesIfHidden(secondary);
+		var tree = new Tree(getDisplay().getActiveShell(), SWT.NONE);
+		try {
+			assertSame(tree, assertDisplayedTree(secondary, tree));
+			var label = new Label(getDisplay().getActiveShell(), SWT.NONE);
+			try {
+				assertThrows(AssertionError.class, () -> assertDisplayedTree(secondary, label));
+			} finally {
+				label.dispose();
+			}
+		} finally {
+			tree.dispose();
+		}
+	}
 
 	@Test
 	public void returnsActualCurrentPageEvenWhenItsControlIsHidden() throws Exception {

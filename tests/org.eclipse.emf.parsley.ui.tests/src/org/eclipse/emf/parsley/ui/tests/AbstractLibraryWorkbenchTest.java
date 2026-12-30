@@ -9,15 +9,15 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.ui.tests;
 
+import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.expandTreeItem;
+
 import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-import java.util.ArrayList;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.runtime.CoreException;
@@ -32,17 +32,11 @@ import org.eclipse.emf.parsley.tests.views.library.LibraryFixtures;
 import org.eclipse.emf.parsley.ui.junit4.parsley.AbstractEmfParsleyWorkbenchTest;
 import org.eclipse.emf.parsley.views.OnSelectionFormView;
 import org.eclipse.jface.viewers.TreeViewer;
-import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Composite;
-import org.eclipse.swt.widgets.Control;
-import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Tree;
 import org.eclipse.swt.widgets.TreeItem;
 import org.eclipse.ui.IViewPart;
 import org.eclipse.ui.PartInitException;
-import org.eclipse.ui.part.IContributedContentsView;
-import org.eclipse.ui.views.contentoutline.ContentOutline;
-import org.eclipse.ui.views.contentoutline.IContentOutlinePage;
 
 /**
  * Shared Library fixture setup and observations for workbench tests.
@@ -70,45 +64,10 @@ abstract class AbstractLibraryWorkbenchTest extends AbstractEmfParsleyWorkbenchT
 		return new LibraryEditorFixture(file, editor, tree, resource, (Library) resource.getContents().getFirst());
 	}
 
-	final EmfEditorContentOutlinePage displayedOutlinePage(ContentOutline outline, EmfTreeEditor expectedEditor) {
-		assertSame("Active editor", expectedEditor, getActivePage().getActiveEditor());
-		var contributor = outline.getAdapter(IContributedContentsView.class);
-		assertNotNull("Outline contributing-part adapter", contributor);
-		assertSame("Outline contributing editor", expectedEditor, contributor.getContributingPart());
-		var page = requireCurrentPage(outline, EmfEditorContentOutlinePage.class);
-		assertSame("Displayed Outline and cached editor adapter", page, expectedEditor.getAdapter(IContentOutlinePage.class));
-		assertDisplayedTree(outline, page.getControl());
-		return page;
-	}
-
 	final TreeItem outlineLibraryItem(EmfEditorContentOutlinePage page, LibraryEditorFixture source) {
 		var resourceItem = findUniqueItemByData(((Tree) page.getControl()).getItems(), source.resource());
-		expandOutlineItem(resourceItem);
+		expandTreeItem(resourceItem);
 		return findUniqueItemByData(resourceItem.getItems(), source.library());
-	}
-
-	final void expandOutlineItem(TreeItem item) {
-		if (!item.getExpanded()) {
-			var event = new Event();
-			event.item = item;
-			// The page hides its viewer. SWT's setter alone does not materialize JFace children.
-			item.getParent().notifyListeners(SWT.Expand, event);
-			item.setExpanded(true);
-		}
-		assertTrue("Expanded Outline item " + item.getText(), item.getExpanded());
-	}
-
-	final void assertDisplayedTree(IViewPart view, Control control) {
-		assertTrue("Expected a live tree for " + view.getTitle() + " but got " + control,
-				control instanceof Tree tree && !tree.isDisposed());
-		if (!control.isVisible()) {
-			var visibility = new ArrayList<String>();
-			for (Control ancestor = control; ancestor != null; ancestor = ancestor.getParent()) {
-				visibility.add(ancestor.getClass().getSimpleName() + "=" + ancestor.getVisible());
-			}
-			waitUntil(view.getTitle() + " tree to become visible (initially " + visibility
-					+ ", active part " + getActivePage().getActivePart() + ")", 2000, control::isVisible);
-		}
 	}
 
 	final OnSelectionFormView openWritableDetailView() throws PartInitException {

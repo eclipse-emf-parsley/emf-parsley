@@ -9,6 +9,8 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.ui.junit4.parsley;
 
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSingleSelectedItem;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSingleSelection;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
@@ -18,12 +20,20 @@ import org.eclipse.core.resources.IFile;
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.ecore.resource.ResourceSet;
+import org.eclipse.emf.edit.ui.view.ExtendedPropertySheetPage;
 import org.eclipse.emf.parsley.editors.EmfAbstractEditor;
+import org.eclipse.emf.parsley.editors.EmfEditorContentOutlinePage;
+import org.eclipse.emf.parsley.editors.EmfTreeEditor;
 import org.eclipse.emf.parsley.ui.junit4.AbstractWorkbenchTest;
 import org.eclipse.emf.parsley.viewers.IStructuredViewerProvider;
 import org.eclipse.jface.viewers.StructuredViewer;
 import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.jface.viewers.TreeViewer;
+import org.eclipse.swt.widgets.TreeItem;
+import org.eclipse.ui.part.IContributedContentsView;
+import org.eclipse.ui.views.contentoutline.ContentOutline;
+import org.eclipse.ui.views.contentoutline.IContentOutlinePage;
+import org.eclipse.ui.views.properties.PropertySheet;
 
 /**
  * Base for JUnit 4 plug-in tests of EMF Parsley views and editors contributed
@@ -177,4 +187,64 @@ public abstract class AbstractEmfParsleyWorkbenchTest extends AbstractWorkbenchT
 		assertSame("Viewer input resource set", owner, resource.getResourceSet());
 		return resource;
 	}
+
+	/**
+	 * Verifies the displayed Parsley Outline page and its contributing editor.
+	 * Call on the UI thread with the editor active and Outline open.
+	 * @param outline the live Outline view
+	 * @param expectedEditor the active contributing editor
+	 * @return the displayed page
+	 * @throws AssertionError if page, contribution or displayed control differs
+	 */
+	protected final EmfEditorContentOutlinePage displayedOutlinePage(ContentOutline outline, EmfTreeEditor expectedEditor) {
+		assertSame("Active editor", expectedEditor, getActivePage().getActiveEditor());
+		var contributor = outline.getAdapter(IContributedContentsView.class);
+		assertNotNull("Outline contributing-part adapter", contributor);
+		assertSame("Outline contributing editor", expectedEditor, contributor.getContributingPart());
+		var page = requireCurrentPage(outline, EmfEditorContentOutlinePage.class);
+		assertSame("Displayed Outline and cached editor adapter", page, expectedEditor.getAdapter(IContentOutlinePage.class));
+		assertDisplayedTree(outline, page.getControl());
+		return page;
+	}
+
+	/**
+	 * Returns the displayed EMF Properties page on the workbench UI thread.
+	 * @param sheet the open Properties view
+	 * @return its live displayed EMF page
+	 * @throws AssertionError if its page or displayed tree differs
+	 */
+	protected final ExtendedPropertySheetPage displayedPropertiesPage(PropertySheet sheet) {
+		var page = requireCurrentPage(sheet, ExtendedPropertySheetPage.class);
+		assertDisplayedTree(sheet, page.getControl());
+		return page;
+	}
+
+	/**
+	 * Asserts the single identical EMF Properties input on the UI thread.
+	 * @param page the live EMF page
+	 * @param expected the expected input object
+	 * @throws AssertionError if the input differs
+	 */
+	protected final void assertPropertiesInput(ExtendedPropertySheetPage page, Object expected) {
+		var input = page.getInput();
+		assertNotNull("Displayed Properties input", input);
+		assertEquals("Number of objects in displayed Properties", 1, input.size());
+		assertSame("Object in displayed Properties", expected, input.getFirst());
+	}
+
+	/**
+	 * Asserts viewer, registered provider and native tree selection for an editor.
+	 * Call on the UI thread with a live editor and materialized tree items.
+	 * @param editor the open Parsley editor
+	 * @param expected the selected object
+	 * @param expectedItem the selected native item
+	 * @throws AssertionError if any selection differs
+	 */
+	protected final void assertEditorSelection(EmfTreeEditor editor, Object expected, TreeItem expectedItem) {
+		var viewer = editorTreeViewer(editor);
+		assertSingleSelection("editor viewer", expected, viewer.getSelection());
+		assertPartProviderSelection(editor, expected);
+		assertSingleSelectedItem("editor", viewer.getTree(), expectedItem);
+	}
+
 }

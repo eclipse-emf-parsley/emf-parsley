@@ -9,8 +9,10 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.junit4.tests;
 
+import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.expandTreeItem;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertLabelSnapshot;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertProperty;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSameElementsIgnoringOrder;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSingleSelectedItem;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSingleSelection;
@@ -32,7 +34,6 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
-
 import org.eclipse.emf.parsley.junit4.AbstractEmfParsleyShellBasedTest;
 import org.eclipse.jface.viewers.ISelection;
 import org.eclipse.jface.viewers.StructuredSelection;
@@ -54,6 +55,34 @@ import org.junit.Test;
  * @author Lorenzo Bettini
  */
 public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
+
+	@Test
+	public void expandsTreeOnceAndChecksPropertyRows() {
+		syncExecVoid(() -> {
+			var tree = new Tree(getShell(), SWT.NONE);
+			new TreeColumn(tree, SWT.NONE);
+			new TreeColumn(tree, SWT.NONE);
+			var item = new TreeItem(tree, SWT.NONE);
+			item.setText(new String[] { "Name", "Value" });
+			var expansions = new AtomicInteger();
+			tree.addListener(SWT.Expand, event -> {
+				assertSame(item, event.item);
+				expansions.incrementAndGet();
+				new TreeItem(item, SWT.NONE);
+			});
+			expandTreeItem(item);
+			expandTreeItem(item);
+			assertEquals(1, expansions.get());
+			assertProperty(tree, "Name", "Value");
+			assertThrows(AssertionError.class, () ->
+				assertProperty(tree, "Name", "Other"));
+			assertThrows(AssertionError.class, () ->
+				assertProperty(tree, "Missing", "Value"));
+			new TreeItem(tree, SWT.NONE).setText("Name");
+			assertThrows(AssertionError.class, () ->
+				assertProperty(tree, "Name", "Value"));
+		});
+	}
 
 	@Test
 	public void waitsForQueuedTableRowsByIdentity() {

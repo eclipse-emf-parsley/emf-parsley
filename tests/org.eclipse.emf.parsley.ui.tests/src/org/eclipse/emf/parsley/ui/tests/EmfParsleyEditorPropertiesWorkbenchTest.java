@@ -8,7 +8,9 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.ui.tests;
 
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
+import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.expandTreeItem;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertProperty;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
@@ -18,20 +20,15 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
-import org.eclipse.emf.edit.ui.view.ExtendedPropertySheetPage;
 import org.eclipse.jface.viewers.StructuredSelection;
 import org.eclipse.swt.widgets.Tree;
-import org.eclipse.swt.widgets.TreeItem;
 import org.eclipse.ui.IPageLayout;
 import org.eclipse.ui.IViewReference;
 import org.eclipse.ui.IWorkbenchPage;
-import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.views.contentoutline.ContentOutline;
 import org.eclipse.ui.views.properties.PropertySheet;
-import org.junit.BeforeClass;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.function.ThrowingRunnable;
@@ -77,14 +74,6 @@ public class EmfParsleyEditorPropertiesWorkbenchTest extends AbstractLibraryWork
 		}
 	};
 
-	@BeforeClass
-	public static void reportWelcomeAtStartup() {
-		var manager = PlatformUI.getWorkbench().getIntroManager();
-		var intro = manager.getIntro();
-		System.out.println("Editor workbench startup: Welcome present=" + (intro != null)
-				+ ", full=" + (intro != null && !manager.isIntroStandby(intro)));
-	}
-
 	private static void collectFailure(List<Throwable> failures, ThrowingRunnable action) {
 		try {
 			action.run();
@@ -118,7 +107,7 @@ public class EmfParsleyEditorPropertiesWorkbenchTest extends AbstractLibraryWork
 		var writer = library.getWriters().getFirst();
 		var outline = openView(IPageLayout.ID_OUTLINE, ContentOutline.class);
 		var outlinePage = displayedOutlinePage(outline, source.editor());
-		expandOutlineItem(outlineLibraryItem(outlinePage, source));
+		expandTreeItem(outlineLibraryItem(outlinePage, source));
 		activatePart(source.editor());
 		select(source.tree(), source.resource());
 		var properties = openProperties();
@@ -172,7 +161,7 @@ public class EmfParsleyEditorPropertiesWorkbenchTest extends AbstractLibraryWork
 		var writer = source.library().getWriters().getFirst();
 		var outline = openView(IPageLayout.ID_OUTLINE, ContentOutline.class);
 		var outlinePage = displayedOutlinePage(outline, source.editor());
-		expandOutlineItem(outlineLibraryItem(outlinePage, source));
+		expandTreeItem(outlineLibraryItem(outlinePage, source));
 		activatePart(source.editor());
 		select(source.tree(), source.resource());
 		var properties = openProperties();
@@ -220,45 +209,14 @@ public class EmfParsleyEditorPropertiesWorkbenchTest extends AbstractLibraryWork
 	}
 
 	private PropertySheet openProperties() throws Exception {
-		var page = getActivePage();
-		if (page.findViewReference(IPageLayout.ID_PROP_SHEET) == null) {
-			return openView(IPageLayout.ID_PROP_SHEET, PropertySheet.class);
-		}
 		assertNull("The secondary Properties instance is already open",
-				page.findViewReference(IPageLayout.ID_PROP_SHEET, PROPERTIES_SECONDARY_ID));
+				getActivePage().findViewReference(IPageLayout.ID_PROP_SHEET, PROPERTIES_SECONDARY_ID));
 		try {
-			var properties = openView(IPageLayout.ID_PROP_SHEET, PROPERTIES_SECONDARY_ID, PropertySheet.class);
-			assertNotSame("Properties must use a separate instance",
-					page.findViewReference(IPageLayout.ID_PROP_SHEET).getView(false), properties);
-			return properties;
+			return openProperties(PROPERTIES_SECONDARY_ID);
 		} finally {
-			ownedSecondary = page.findViewReference(IPageLayout.ID_PROP_SHEET, PROPERTIES_SECONDARY_ID);
+			ownedSecondary = getActivePage().findViewReference(IPageLayout.ID_PROP_SHEET, PROPERTIES_SECONDARY_ID);
 		}
 	}
 
-	private void showPropertiesIfHidden(PropertySheet sheet) {
-		if (!getActivePage().isPartVisible(sheet)) {
-			activatePart(sheet);
-		}
-	}
 
-	private ExtendedPropertySheetPage displayedPropertiesPage(PropertySheet sheet) {
-		var page = requireCurrentPage(sheet, ExtendedPropertySheetPage.class);
-		assertDisplayedTree(sheet, page.getControl());
-		return page;
-	}
-
-	private void assertPropertiesInput(ExtendedPropertySheetPage page, Object expected) {
-		var input = page.getInput();
-		assertNotNull("Displayed Properties input", input);
-		assertEquals("Number of objects in displayed Properties", 1, input.size());
-		assertSame("Object in displayed Properties", expected, input.getFirst());
-	}
-
-	private void assertProperty(Tree tree, String name, String value) {
-		var matches = Arrays.stream(tree.getItems()).filter(item -> name.equals(item.getText(0))).toList();
-		assertEquals("Expected one property named " + name + " in "
-				+ Arrays.stream(tree.getItems()).map(TreeItem::getText).toList(), 1, matches.size());
-		assertCellText(matches.getFirst(), 1, value);
-	}
 }

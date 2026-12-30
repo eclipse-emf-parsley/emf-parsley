@@ -13,6 +13,8 @@ import static org.eclipse.emf.parsley.junit4.ui.util.ContextMenuTestUtils.runCon
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSingleSelection;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -21,7 +23,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.BooleanSupplier;
-
 import org.eclipse.core.commands.Command;
 import org.eclipse.core.commands.common.CommandException;
 import org.eclipse.core.databinding.observable.Realm;
@@ -44,10 +45,12 @@ import org.eclipse.swt.custom.CLabel;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.Tree;
 import org.eclipse.ui.IActionBars;
 import org.eclipse.ui.IEditorPart;
 import org.eclipse.ui.IEditorReference;
 import org.eclipse.ui.IEditorSite;
+import org.eclipse.ui.IPageLayout;
 import org.eclipse.ui.ISaveablePart;
 import org.eclipse.ui.IViewPart;
 import org.eclipse.ui.IViewReference;
@@ -67,6 +70,7 @@ import org.eclipse.ui.intro.IIntroPart;
 import org.eclipse.ui.part.FileEditorInput;
 import org.eclipse.ui.part.IPage;
 import org.eclipse.ui.part.PageBookView;
+import org.eclipse.ui.views.properties.PropertySheet;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -892,4 +896,58 @@ public abstract class AbstractWorkbenchTest {
 	protected final void waitUntil(String description, int timeoutMillis, BooleanSupplier condition) {
 		SwtEventWait.waitUntil(getDisplay(), description, timeoutMillis, condition);
 	}
+
+	/**
+	 * Verifies a live tree and waits up to two seconds for its displayed visibility.
+	 * Call on the workbench UI thread with an open view.
+	 * @param view the containing view
+	 * @param control the expected tree control
+	 * @return the verified tree
+	 * @throws AssertionError if the control is not a live, visible tree
+	 */
+	protected final Tree assertDisplayedTree(IViewPart view, Control control) {
+		assertTrue("Expected a live tree for " + view.getTitle() + " but got " + control,
+				control instanceof Tree tree && !tree.isDisposed());
+		if (!control.isVisible()) {
+			var visibility = new ArrayList<String>();
+			for (Control ancestor = control; ancestor != null; ancestor = ancestor.getParent()) {
+				visibility.add(ancestor.getClass().getSimpleName() + "=" + ancestor.getVisible());
+			}
+			waitUntil(view.getTitle() + " tree to become visible (initially " + visibility
+					+ ", active part " + getActivePage().getActivePart() + ")", 2000, control::isVisible);
+		}
+		return (Tree) control;
+	}
+
+	/**
+	 * Reveals an open Properties view if hidden, on the workbench UI thread.
+	 * @param sheet the live Properties view
+	 */
+	protected final void showPropertiesIfHidden(PropertySheet sheet) {
+		if (!getActivePage().isPartVisible(sheet)) {
+			activatePart(sheet);
+		}
+	}
+
+	/**
+	 * Opens an owned Properties view using the existing view-opening lifecycle.
+	 * Uses a secondary instance when a primary already exists. Call on the UI thread.
+	 * @param secondaryId the secondary ID, which must be unoccupied
+	 * @return the opened Properties view
+	 * @throws PartInitException if workbench creation fails
+	 * @throws AssertionError if the secondary is occupied or opening fails validation
+	 */
+	protected final PropertySheet openProperties(String secondaryId) throws PartInitException {
+		var page = getActivePage();
+		if (page.findViewReference(IPageLayout.ID_PROP_SHEET) == null) {
+			return openView(IPageLayout.ID_PROP_SHEET, PropertySheet.class);
+		}
+		assertNull("The secondary Properties instance is already open",
+				page.findViewReference(IPageLayout.ID_PROP_SHEET, secondaryId));
+		var sheet = openView(IPageLayout.ID_PROP_SHEET, secondaryId, PropertySheet.class);
+		assertNotSame("Properties must use a separate instance",
+				page.findViewReference(IPageLayout.ID_PROP_SHEET).getView(false), sheet);
+		return sheet;
+	}
+
 }

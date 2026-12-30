@@ -9,6 +9,7 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.junit4.ui.util;
 
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -19,7 +20,6 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
-
 import org.eclipse.jface.viewers.ISelection;
 import org.eclipse.jface.viewers.IStructuredSelection;
 import org.eclipse.jface.viewers.TableViewer;
@@ -356,5 +356,19 @@ public final class ViewerAssertions {
 	private static void assertSelectedItem(String source, Item[] selected, Item expected) {
 		assertEquals(source + " selected item count", 1, selected.length);
 		assertSame(source + " selected item", expected, selected[0]);
+	}
+
+	/**
+	 * Asserts one top-level property row and its displayed value on the SWT thread.
+	 * @param tree the live two-column property tree
+	 * @param name the property label
+	 * @param value the expected value text
+	 * @throws AssertionError if the row is missing, ambiguous or has another value
+	 */
+	public static void assertProperty(Tree tree, String name, String value) {
+		var matches = Arrays.stream(tree.getItems()).filter(item -> name.equals(item.getText(0))).toList();
+		assertEquals("Expected one property named " + name + " in "
+				+ Arrays.stream(tree.getItems()).map(TreeItem::getText).toList(), 1, matches.size());
+		assertCellText(matches.getFirst(), 1, value);
 	}
 }

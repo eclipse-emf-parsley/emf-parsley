@@ -8,6 +8,8 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.junit4.ui.util;
 
+import org.eclipse.swt.widgets.TreeItem;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -67,4 +69,22 @@ public final class SwtControlActions {
 		assertSame("Expected the control's SWT thread", control.getDisplay(), Display.getCurrent());
 		assertTrue("Expected an enabled control: " + control, control.isEnabled());
 	}
+	/**
+	 * Expands a live tree item, delivering SWT Expand to materialize JFace children.
+	 * Call on the owning SWT thread. Already expanded items receive no event.
+	 * @param item the live item
+	 * @throws AssertionError if the item is not expanded afterward
+	 */
+	public static void expandTreeItem(TreeItem item) {
+		if (!item.getExpanded()) {
+			var event = new Event();
+			event.item = item;
+			// SWT's setter alone does not materialize JFace children.
+			item.getParent().notifyListeners(SWT.Expand, event);
+			item.setExpanded(true);
+		}
+		assertTrue("Expanded tree item " + item.getText(), item.getExpanded());
+	}
+
+
 }

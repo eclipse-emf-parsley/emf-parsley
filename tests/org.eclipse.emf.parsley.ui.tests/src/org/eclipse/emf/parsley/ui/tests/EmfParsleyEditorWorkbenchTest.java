@@ -37,7 +37,7 @@ public class EmfParsleyEditorWorkbenchTest extends AbstractLibraryWorkbenchTest 
 	}
 
 	@Test
-	public void selectingWriterInEditorUpdatesStatusLine() throws Exception {
+	public void updatesStatusLineForEditorSelection() throws Exception {
 		var source = openLibraryEditorFixture();
 		var library = source.library();
 		var writer = library.getWriters().getFirst();
