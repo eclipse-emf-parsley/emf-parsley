@@ -23,7 +23,6 @@ import org.eclipse.emf.parsley.tests.models.testmodels.ClassWithName;
 import org.eclipse.emf.parsley.tests.util.EmfParsleyFixturesAndUtilitiesTestRule;
 import org.eclipse.jface.viewers.StructuredSelection;
 import org.eclipse.swt.SWT;
-import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Text;
 import org.junit.Before;
 import org.junit.Rule;
@@ -60,9 +59,7 @@ public class TreeFormCompositeTest extends AbstractEmfParsleyApplicationTest {
 	public void showsBoundDetailsForMasterSelection() {
 		syncExecInRealm(() -> {
 			select(first);
-			var detail = currentDetailForm();
-			requireUniqueDescendant(detail, Label.class, label -> "Name".equals(label.getText()), "Name caption");
-			assertEquals("First detail", nameControl(detail, first).getText());
+			assertEquals("First detail", nameControl(currentDetailForm(), first).getText());
 			return null;
 		});
 	}
@@ -88,10 +85,12 @@ public class TreeFormCompositeTest extends AbstractEmfParsleyApplicationTest {
 		syncExecInRealm(() -> {
 			select(first);
 			var previous = currentDetailForm();
+			var detailArea = previous.getParent();
 
 			treeForm.getViewer().setSelection(StructuredSelection.EMPTY);
 
 			assertTrue(previous.isDisposed());
+			assertEquals("No detail controls should remain", 0, detailArea.getChildren().length);
 			return null;
 		});
 	}

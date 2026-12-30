@@ -36,9 +36,12 @@ import org.eclipse.emf.parsley.tests.models.testmodels.ClassWithName;
 import org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsFactory;
 import org.eclipse.emf.parsley.tests.util.EmfParsleyFixturesAndUtilitiesTestRule;
 import org.eclipse.swt.widgets.Shell;
-import org.eclipse.ui.forms.widgets.FormToolkit;
+import org.junit.After;
+import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+
+import com.google.inject.Injector;
 
 /**
  * Exercises how a bound many-valued field interacts with the EMF feature editor dialog.
@@ -50,80 +53,97 @@ public class MultipleFeatureControlTest extends AbstractEmfParsleyApplicationTes
 	@Rule
 	public final EmfParsleyFixturesAndUtilitiesTestRule fixtures = new EmfParsleyFixturesAndUtilitiesTestRule();
 
+	private FormControlFactory factory;
+	private ClassForControls owner;
+	private ClassWithName candidate;
+	private ClassWithName customCandidate;
+	private MultipleFeatureControl field;
+
+	@Override
+	protected Injector createInjector() {
+		return createInjector(new EmfParsleyJavaGuiceModule() {
+			@Override
+			public Class<? extends ProposalCreator> bindProposalCreator() {
+				return AdditionalReferenceProposals.class;
+			}
+		});
+	}
+
+	@Before
+	public void createReferenceField() {
+		var resource = fixtures.createResourceInResouceSet();
+		owner = fixtures.getClassForControlsInstance();
+		resource.getContents().add(owner);
+		candidate = fixtures.createClassWithName(resource, "Resource candidate");
+		factory = new FormControlFactory();
+		initialize(factory, owner);
+		field = (MultipleFeatureControl) createControl(factory, CLASS_FOR_CONTROLS__MULTI_REFERENCE_FEATURE);
+		var proposals = (AdditionalReferenceProposals) getOrCreateInjector().getInstance(ProposalCreator.class);
+		customCandidate = proposals.customCandidate;
+	}
+
+	@After
+	public void disposeReferenceFieldFactory() {
+		if (factory != null) {
+			syncExecInRealm(() -> {
+				try {
+					factory.dispose();
+				} finally {
+					if (factory.getToolkit() != null) {
+						factory.getToolkit().dispose();
+					}
+				}
+				return null;
+			});
+		}
+	}
+
 	@Test
 	public void offersDefaultAndCustomReferenceChoices() {
-		withReferenceField(fixture -> openDialog(fixture.field(), shell -> {
-			var choices = availableChoices(shell, fixture.candidate());
-			assertEquals("Class With Name Custom candidate",
-					findUniqueItemByData(choices.getItems(), fixture.customCandidate()).getText());
-			pressDialogButton(shell, "Cancel");
-		}));
+		syncExecInRealm(() -> {
+			openDialog(shell -> {
+				var choices = availableChoices(shell, candidate);
+				assertEquals("Class With Name Custom candidate",
+						findUniqueItemByData(choices.getItems(), customCandidate).getText());
+				pressDialogButton(shell, "Cancel");
+			});
+			return null;
+		});
 	}
 
 	@Test
 	public void publishesAcceptedDialogResultToBinding() {
-		withReferenceField(fixture -> {
-			openDialog(fixture.field(), shell -> {
-				addChoice(shell, fixture.candidate());
+		syncExecInRealm(() -> {
+			openDialog(shell -> {
+				addChoice(shell, candidate);
 				pressDialogButton(shell, "OK");
 			});
 
-			assertEquals(List.of(fixture.candidate()), fixture.owner().getMultiReferenceFeature());
-			assertEquals("Class With Name Resource candidate", fixture.field().getLabel().getText());
+			assertEquals(List.of(candidate), owner.getMultiReferenceFeature());
+			assertEquals("Class With Name Resource candidate", field.getLabel().getText());
+			return null;
 		});
 	}
 
 	@Test
 	public void leavesBindingUnchangedWhenDialogIsCancelled() {
-		withReferenceField(fixture -> {
-			var initial = fixture.customCandidate();
-			fixture.owner().getMultiReferenceFeature().add(initial);
+		syncExecInRealm(() -> {
+			owner.getMultiReferenceFeature().add(customCandidate);
 
-			openDialog(fixture.field(), shell -> {
-				addChoice(shell, fixture.candidate());
+			openDialog(shell -> {
+				addChoice(shell, candidate);
 				pressDialogButton(shell, "Cancel");
 			});
 
-			assertEquals(1, fixture.owner().getMultiReferenceFeature().size());
-			assertSame(initial, fixture.owner().getMultiReferenceFeature().getFirst());
-		});
-	}
-
-	private void openDialog(MultipleFeatureControl field, Consumer<Shell> interact) {
-		runWithExpectedDialog(getShell(), 5000, () -> pressButton(field.getButton()),
-				"Select -- Class For Controls", interact);
-	}
-
-	private void withReferenceField(Consumer<ReferenceField> test) {
-		syncExecInRealm(() -> {
-			var injector = createInjector(new EmfParsleyJavaGuiceModule() {
-				@Override
-				public Class<? extends ProposalCreator> bindProposalCreator() {
-					return AdditionalReferenceProposals.class;
-				}
-			});
-			var resource = fixtures.createResourceInResouceSet();
-			var owner = fixtures.getClassForControlsInstance();
-			resource.getContents().add(owner);
-			var candidate = fixtures.createClassWithName(resource, "Resource candidate");
-			var toolkit = new FormToolkit(getDisplay());
-			var factory = injector.getInstance(FormControlFactory.class);
-			try {
-				factory.init(null, owner, getShell(), toolkit);
-				var field = (MultipleFeatureControl) factory.create(CLASS_FOR_CONTROLS__MULTI_REFERENCE_FEATURE);
-				getShell().open();
-				var proposals = (AdditionalReferenceProposals) injector.getInstance(ProposalCreator.class);
-				test.accept(new ReferenceField(owner, candidate, proposals.customCandidate, field));
-			} finally {
-				factory.dispose();
-				toolkit.dispose();
-			}
+			assertEquals(1, owner.getMultiReferenceFeature().size());
+			assertSame(customCandidate, owner.getMultiReferenceFeature().getFirst());
 			return null;
 		});
 	}
 
-	private record ReferenceField(ClassForControls owner, ClassWithName candidate, ClassWithName customCandidate,
-			MultipleFeatureControl field) {
+	private void openDialog(Consumer<Shell> interact) {
+		runWithExpectedDialog(getShell(), 5000, () -> pressButton(field.getButton()),
+				"Select -- Class For Controls", interact);
 	}
 
 	/**

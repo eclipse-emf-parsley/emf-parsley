@@ -48,7 +48,7 @@ public class DialogControlFactoryTest extends AbstractControlFactoryTest {
 
 	@Before
 	public void setupEObject() {
-		classForControlsInstance = fixtures.getTestFactory().createClassForControls();
+		classForControlsInstance = fixtures.getClassForControlsInstance();
 		factory = createAndInitializeFactory();
 	}
 
@@ -361,7 +361,7 @@ public class DialogControlFactoryTest extends AbstractControlFactoryTest {
 	}
 
 	@Test
-	public void testReferenceFeatureNotNullAndThenNull() {
+	public void createsUnselectedComboAfterModelReferenceIsCleared() {
 		Resource res = fixtures.createResource();
 		res.getContents().add(classForControlsInstance);
 

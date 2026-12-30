@@ -21,7 +21,6 @@ import org.eclipse.emf.edit.domain.EditingDomain;
 import org.eclipse.emf.parsley.composite.FormControlFactory;
 import org.eclipse.emf.parsley.junit4.AbstractEmfParsleyApplicationTest;
 import org.eclipse.emf.parsley.tests.models.testmodels.ClassForControls;
-import org.eclipse.emf.parsley.tests.models.testmodels.ClassWithName;
 import org.eclipse.emf.parsley.tests.util.EmfParsleyFixturesAndUtilitiesTestRule;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Text;
@@ -41,27 +40,27 @@ public class FormControlBindingTest extends AbstractEmfParsleyApplicationTest {
 	@Rule
 	public final EmfParsleyFixturesAndUtilitiesTestRule fixtures = new EmfParsleyFixturesAndUtilitiesTestRule();
 
+	private EditingDomain domain;
 	private ClassForControls owner;
-	private ClassWithName candidate;
 	private FormToolkit toolkit;
 	private FormControlFactory factory;
 
 	@Before
 	public void createFactory() {
-		syncExecInRealm(() -> {
-			var injector = getOrCreateInjector();
-			var domain = injector.getInstance(EditingDomain.class);
-			var resource = fixtures.createResourceInResouceSet(domain.getResourceSet());
-			resource.setURI(URI.createURI("memory:/form-control-binding.xmi"));
-			owner = fixtures.getClassForControlsInstance();
-			resource.getContents().add(owner);
-			candidate = fixtures.createClassWithName(resource, "Candidate");
-			owner.setReferenceToClassWithName(candidate);
-			toolkit = new FormToolkit(getDisplay());
-			factory = injector.getInstance(FormControlFactory.class);
-			factory.init(domain, owner, getShell(), toolkit);
-			return null;
-		});
+		var injector = getOrCreateInjector();
+		domain = injector.getInstance(EditingDomain.class);
+		var resource = fixtures.createResourceInResouceSet(domain.getResourceSet());
+		resource.setURI(URI.createURI("memory:/form-control-binding.xmi"));
+		owner = fixtures.getClassForControlsInstance();
+		resource.getContents().add(owner);
+		factory = new FormControlFactory();
+		initialize(factory, owner);
+		toolkit = factory.getToolkit();
+	}
+
+	@Override
+	protected EditingDomain getEditingDomain() {
+		return domain;
 	}
 
 	@After
@@ -83,6 +82,8 @@ public class FormControlBindingTest extends AbstractEmfParsleyApplicationTest {
 	@Test
 	public void clearsOptionalReferenceFromBlankComboItem() {
 		syncExecInRealm(() -> {
+			var candidate = fixtures.createClassWithName(owner.eResource(), "Candidate");
+			owner.setReferenceToClassWithName(candidate);
 			var combo = (Combo) factory.create(CLASS_FOR_CONTROLS__REFERENCE_TO_CLASS_WITH_NAME);
 			assertSame(candidate, owner.getReferenceToClassWithName());
 			assertEquals("Class With Name Candidate", combo.getText());
@@ -95,7 +96,7 @@ public class FormControlBindingTest extends AbstractEmfParsleyApplicationTest {
 	}
 
 	@Test
-	public void stopsModelUpdatesAfterControlFactoryDisposal() {
+	public void stopsUpdatingControlAfterFactoryDisposal() {
 		syncExecInRealm(() -> {
 			owner.setStringFeature("Initial");
 			var text = (Text) factory.create(CLASS_FOR_CONTROLS__STRING_FEATURE);

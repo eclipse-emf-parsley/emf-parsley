@@ -32,7 +32,7 @@ public class FormControlFactoryTest extends DialogControlFactoryTest {
 	}
 
 	@Test
-	public void testToolkit() {
+	public void initializesFormToolkit() {
 		assertNotNull(((FormControlFactory) factory).getToolkit());
 	}
 

@@ -35,12 +35,8 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.forms.widgets.ScrolledForm;
-import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
-
-import com.google.inject.Inject;
-import com.google.inject.Injector;
 
 /**
  * @author Lorenzo Bettini
@@ -49,26 +45,6 @@ public class FormDetailCompositeTest extends AbstractEmfParsleyApplicationTest {
 
 	@Rule
 	public EmfParsleyFixturesAndUtilitiesTestRule fixtures = new EmfParsleyFixturesAndUtilitiesTestRule();
-
-	@Inject
-	EditingDomain editingDomain;
-
-	private TestableFormDetailComposite formDetailComposite;
-
-	static class TestableFormDetailComposite extends FormDetailComposite {
-		/**
-		 * public for tests
-		 */
-		public TestableFormDetailComposite(Composite parent, int style) {
-			super(parent, style);
-		}
-
-		@Override
-		public ScrolledForm getScrolledForm() {
-			return super.getScrolledForm();
-		}
-
-	}
 
 	/**
 	 * For testing the case when isDisposed returns true while the form title
@@ -94,63 +70,90 @@ public class FormDetailCompositeTest extends AbstractEmfParsleyApplicationTest {
 
 	}
 
-	@Before
-	public void setupTestCase() {
-		Injector injector = getOrCreateInjector();
-		injector.injectMembers(this);
-		formDetailComposite = new TestableFormDetailComposite(getShell(), SWT.NONE);
-		injector.injectMembers(formDetailComposite);
-	}
-
 	@Test
-	public void testTitleIsUpdatedOnObjectChange() {
-		ClassWithName o = fixtures.getTestFactory().createClassWithName();
-		o.setName("Test");
-		formDetailComposite.init(o, editingDomain);
-		assertEquals("Class With Name Test", formDetailComposite.getScrolledForm().getText());
-		syncExecVoid(() -> assertEquals("Test",
-				requireBoundControl(formDetailComposite, Text.class, o, CLASS_WITH_NAME__NAME).getText()));
-		o.setName("Changed");
-		syncExecVoid(() -> {
-			assertEquals("Class With Name Changed", formDetailComposite.getScrolledForm().getText());
-			assertEquals("Changed",
-					requireBoundControl(formDetailComposite, Text.class, o, CLASS_WITH_NAME__NAME).getText());
+	public void updatesTitleWhenModelChangesInEditingDomain() {
+		syncExecInRealm(() -> {
+			var injector = getOrCreateInjector();
+			var owner = fixtures.createClassWithName("Initial");
+			var form = createDetailForm();
+			try {
+				form.init(owner, injector.getInstance(EditingDomain.class));
+
+				assertTitleUpdates(form, owner);
+			} finally {
+				form.dispose();
+			}
+			return null;
 		});
-		formDetailComposite.dispose();
 	}
-	
+
 	@Test
-	public void testTitleIsUpdatedOnObjectChangeWithoutEditingDomain() {
-		ClassWithName o = fixtures.getTestFactory().createClassWithName();
-		o.setName("Test");
-		formDetailComposite.init(o);
-		assertEquals("Class With Name Test", formDetailComposite.getScrolledForm().getText());
-		o.setName("Changed");
-		syncExecVoid(() -> {
-			assertEquals("Class With Name Changed", formDetailComposite.getScrolledForm().getText());
+	public void updatesTitleWhenModelChangesWithoutEditingDomain() {
+		syncExecInRealm(() -> {
+			var owner = fixtures.createClassWithName("Initial");
+			var form = createDetailForm();
+			try {
+				form.init(owner);
+
+				assertTitleUpdates(form, owner);
+			} finally {
+				form.dispose();
+			}
+			return null;
 		});
-		formDetailComposite.dispose();
 	}
 
 	@Test
-	public void testDisposeWhenInitIsNotCalled() { // NOSONAR: we just ensure it doesn't throw
-		Injector injector = getOrCreateInjector();
-		FormDetailComposite composite = new FormDetailComposite(getShell(), SWT.NONE);
-		injector.injectMembers(composite);
-		composite.dispose();
+	public void updatesBoundTextWhenModelChanges() {
+		syncExecInRealm(() -> {
+			var injector = getOrCreateInjector();
+			var owner = fixtures.createClassWithName("Initial");
+			var form = createDetailForm();
+			try {
+				form.init(owner, injector.getInstance(EditingDomain.class));
+				var text = requireBoundControl(form, Text.class, owner, CLASS_WITH_NAME__NAME);
+				assertEquals("Initial", text.getText());
+
+				owner.setName("Changed");
+
+				assertEquals("Changed", text.getText());
+			} finally {
+				form.dispose();
+			}
+			return null;
+		});
 	}
 
 	@Test
-	public void testDisposeWhenWidgetIsDisposed() { // NOSONAR: we just ensure it doesn't throw
-		Injector injector = getOrCreateInjector();
-		FormDetailCompositeWithCustomIsDisposed composite = new FormDetailCompositeWithCustomIsDisposed(getShell(), SWT.NONE);
-		injector.injectMembers(composite);
-		ClassWithName o = fixtures.getTestFactory().createClassWithName();
-		o.setName("Test");
-		composite.init(o);
-		composite.dispose();
+	public void disposesBeforeInitialization() { // NOSONAR: we just ensure it doesn't throw
+		syncExecInRealm(() -> {
+			createDetailForm().dispose();
+			return null;
+		});
 	}
 
+	@Test
+	public void disposesWhenWidgetReportsDisposed() { // NOSONAR: we just ensure it doesn't throw
+		syncExecInRealm(() -> {
+			var form = injectMembers(new FormDetailCompositeWithCustomIsDisposed(getShell(), SWT.NONE));
+			form.init(fixtures.createClassWithName("Initial"));
+			form.dispose();
+			return null;
+		});
+	}
+
+	private FormDetailComposite createDetailForm() {
+		return getOrCreateInjector().getInstance(FormFactory.class).createFormDetailComposite(getShell(), SWT.NONE);
+	}
+
+	private static void assertTitleUpdates(FormDetailComposite form, ClassWithName owner) {
+		var scrolled = requireUniqueDescendant(form, ScrolledForm.class, candidate -> true, "detail form title");
+		assertEquals("Class With Name Initial", scrolled.getText());
+
+		owner.setName("Changed");
+
+		assertEquals("Class With Name Changed", scrolled.getText());
+	}
 
 	@Test
 	public void createsFieldsForConfiguredFeatures() {
