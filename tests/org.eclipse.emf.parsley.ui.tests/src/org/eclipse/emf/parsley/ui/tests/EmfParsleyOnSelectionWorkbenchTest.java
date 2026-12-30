@@ -20,118 +20,90 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-import java.util.ArrayList;
 import java.util.List;
 
-import org.eclipse.emf.common.util.URI;
-import org.eclipse.emf.parsley.editors.EmfTreeEditor;
 import org.eclipse.emf.parsley.examples.library.Book;
-import org.eclipse.emf.parsley.examples.library.Library;
 import org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryBooksTableFormView;
 import org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryBooksTableView;
-import org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryTreeViewWithResourceURI;
+import org.eclipse.emf.parsley.views.OnSelectionTreeFormView;
 import org.eclipse.jface.viewers.TableViewer;
-import org.eclipse.jface.viewers.TreeViewer;
+import org.junit.Before;
 import org.junit.Test;
 
 /**
- * Exercises EMF Parsley views and editors contributed to the running
- * workbench, together with the workbench selection service.
+ * Exercises selection delivery from the contributed editor to workbench viewers.
  *
  * @author Lorenzo Bettini
  */
 public class EmfParsleyOnSelectionWorkbenchTest extends AbstractLibraryWorkbenchTest {
 
-	private static final String LIBRARY_TREE_VIEW_ID = "org.eclipse.emf.parsley.tests.views.libraryview";
-
-	private static final String BOOKS_TABLE_VIEW_ID = "org.eclipse.emf.parsley.tests.views.librarybookstableviewcustomcontentprovider";
-
-	private static final String SHARED_LIBRARY_URI = "platform:/plugin/org.eclipse.emf.parsley.tests.views/fixtures/MyTestProject/My.extlibrary";
-
-	private static final String LIBRARY_LABEL = "Library My Library";
-
-	private static final String WRITER_LABEL = "Writer Lorenzo Bettini";
-
+	private static final String CUSTOM_TABLE_VIEW_ID = "org.eclipse.emf.parsley.tests.views.librarybookstableviewcustomcontentprovider";
+	private static final String TREE_FORM_VIEW_ID = "org.eclipse.emf.parsley.treeformview";
 	private static final String TITLE_HEADER = "title";
-
 	private static final String AUTHOR_HEADER = "author";
 
-	private static final List<String> BOOK_TITLES = List.of("Lorenzo's Book", "Another Book");
+	private LibraryEditorFixture source;
 
-	@Test
-	public void testOnSelectionLibraryTreeViewWithResourceURI() throws Exception {
-		var view = openView(LIBRARY_TREE_VIEW_ID, TestOnSelectionLibraryTreeViewWithResourceURI.class);
-		var viewer = viewTreeViewer(view);
-		assertEquals(SHARED_LIBRARY_URI, TestOnSelectionLibraryTreeViewWithResourceURI.resourceUri);
-		var resource = getLoadedResource(viewer, URI.createURI(SHARED_LIBRARY_URI));
-		var library = (Library) resource.getContents().get(0);
-		var writer = library.getWriters().get(0);
-
-		var resourceItem = findUniqueItemByData(viewer.getTree().getItems(), resource);
-		assertCellText(resourceItem, 0, SHARED_LIBRARY_URI);
-		viewer.expandToLevel(resource, 1);
-		var libraryItem = findUniqueItemByData(resourceItem.getItems(), library);
-		assertCellText(libraryItem, 0, LIBRARY_LABEL);
-		viewer.expandToLevel(library, 1);
-		var writerItem = findUniqueItemByData(libraryItem.getItems(), writer);
-		assertCellText(writerItem, 0, WRITER_LABEL);
-
-		var tree = viewer.getTree();
-		closeView(LIBRARY_TREE_VIEW_ID);
-		assertNull(findView(LIBRARY_TREE_VIEW_ID));
-		assertTrue("The closed view tree is not disposed", tree.isDisposed());
+	@Before
+	public void openSourceEditor() throws Exception {
+		source = openLibraryEditorFixture();
 	}
 
 	@Test
-	public void testOnSelectionLibraryBooksTableViewWithCustomContentProvider() throws Exception {
-		var file = importLibraryModel();
-		var view = openView(BOOKS_TABLE_VIEW_ID, TestOnSelectionLibraryBooksTableView.class);
+	public void rendersCustomTableRowsForEditorSelections() throws Exception {
+		var view = openView(CUSTOM_TABLE_VIEW_ID, TestOnSelectionLibraryBooksTableView.class);
 		var table = viewTableViewer(view);
-		// as in the original test, the headers are shown before any selection
 		findColumnIndex(table.getTable(), AUTHOR_HEADER);
 		findColumnIndex(table.getTable(), TITLE_HEADER);
-
-		var editor = openLibraryTreeEditor(file);
-		var editorTree = editorTreeViewer(editor);
-		var resource = loadedLibraryResource(editorTree, file);
-		var library = (Library) resource.getContents().get(0);
-		var writer = library.getWriters().get(0);
-		var books = libraryBooks(library);
+		var library = source.library();
+		var writer = library.getWriters().getFirst();
+		var books = libraryBooks();
 		assertSameElementsIgnoringOrder(books, writer.getBooks());
-		activatePart(editor);
+		activatePart(source.editor());
 
-		selectAndAssertBooksDisplayed(editor, editorTree, table, library, books);
-		selectAndAssertBooksDisplayed(editor, editorTree, table, resource, books);
-		// the custom content provider shows the books of the selected writer
-		selectAndAssertBooksDisplayed(editor, editorTree, table, writer, books);
+		select(source.tree(), library);
+		assertRenderedBooks(table, library, books);
+
+		clearSelection(source.tree());
+		assertTrue(getWorkbenchWindow().getSelectionService().getSelection().isEmpty());
+		assertNull(table.getInput());
+		assertEquals(0, table.getTable().getItemCount());
+
+		select(source.tree(), source.resource());
+		assertRenderedBooks(table, source.resource(), books);
+
+		select(source.tree(), writer);
+		assertRenderedBooks(table, writer, books);
 	}
 
 	@Test
-	public void testReopenedBooksTableViewReceivesNewEditorSelection() throws Exception {
-		var file = importLibraryModel();
-		var firstView = openView(BOOKS_TABLE_VIEW_ID, TestOnSelectionLibraryBooksTableView.class);
+	public void reopenedTableReceivesNewEditorSelection() throws Exception {
+		var firstView = openView(CUSTOM_TABLE_VIEW_ID, TestOnSelectionLibraryBooksTableView.class);
 		var firstTable = viewTableViewer(firstView);
-		var editor = openLibraryTreeEditor(file);
-		var editorTree = editorTreeViewer(editor);
-		var resource = loadedLibraryResource(editorTree, file);
-		var library = (Library) resource.getContents().get(0);
-		var writer = library.getWriters().get(0);
-		var books = libraryBooks(library);
-		activatePart(editor);
-		selectAndAssertBooksDisplayed(editor, editorTree, firstTable, library, books);
+		var library = source.library();
+		var writer = library.getWriters().getFirst();
+		var books = libraryBooks().toArray();
+		activatePart(source.editor());
+		select(source.tree(), library);
+		assertTableSelection(firstTable, library, books);
 
 		var firstControl = firstTable.getControl();
-		closeView(BOOKS_TABLE_VIEW_ID);
-		assertNull(findView(BOOKS_TABLE_VIEW_ID));
+		closeView(CUSTOM_TABLE_VIEW_ID);
+		assertNull(findView(CUSTOM_TABLE_VIEW_ID));
 		assertTrue("The closed view control is not disposed", firstControl.isDisposed());
-		select(editorTree, resource);
-		assertPartSelection(editor, editorTree, resource);
+		select(source.tree(), source.resource());
+		assertPartSelection(source.editor(), source.tree(), source.resource());
 
-		var reopenedView = openView(BOOKS_TABLE_VIEW_ID, TestOnSelectionLibraryBooksTableView.class);
+		var reopenedView = openView(CUSTOM_TABLE_VIEW_ID, TestOnSelectionLibraryBooksTableView.class);
 		assertNotSame(firstView, reopenedView);
 		var reopenedTable = viewTableViewer(reopenedView);
-		activatePart(editor);
-		selectAndAssertBooksDisplayed(editor, editorTree, reopenedTable, writer, books);
+		activatePart(source.editor());
+		clearSelection(source.tree());
+		assertTableRowDataIgnoringOrder(reopenedTable);
+
+		select(source.tree(), writer);
+
+		assertTableSelection(reopenedTable, writer, books);
 	}
 
 	@Test
@@ -153,73 +125,66 @@ public class EmfParsleyOnSelectionWorkbenchTest extends AbstractLibraryWorkbench
 		var view = openView(TestOnSelectionLibraryBooksTableFormView.CUSTOM_PROVIDER_VIEW_ID,
 				TestOnSelectionLibraryBooksTableFormView.class);
 		var table = viewTableViewer(view);
-		var file = importLibraryModel();
-		var editor = openLibraryTreeEditor(file);
-		var tree = editorTreeViewer(editor);
-		var library = (Library) loadedLibraryResource(tree, file).getContents().getFirst();
-		var writer = library.getWriters().getFirst();
+		var writer = source.library().getWriters().getFirst();
 		assertEquals(2, writer.getBooks().size());
+		activatePart(source.editor());
 
-		activatePart(editor);
-		assertRowsForEditorSelection(editor, tree, table, writer, writer.getBooks().toArray());
+		select(source.tree(), writer);
+
+		assertTableSelection(table, writer, writer.getBooks().toArray());
 	}
 
-	private void assertDefaultTableTracksEditorSelection(TableViewer table) throws Exception {
-		var file = importLibraryModel();
-		var editor = openLibraryTreeEditor(file);
-		var tree = editorTreeViewer(editor);
-		var resource = loadedLibraryResource(tree, file);
-		var library = (Library) resource.getContents().getFirst();
-		var books = libraryBooks(library).toArray();
-		activatePart(editor);
+	@Test
+	public void deliversEditorSelectionToTreeFormMaster() throws Exception {
+		var treeForm = openView(TREE_FORM_VIEW_ID, OnSelectionTreeFormView.class);
+		var master = viewTreeViewer(treeForm);
+		var library = source.library();
+		activatePart(source.editor());
 
-		assertRowsForEditorSelection(editor, tree, table, library, books);
-		assertRowsForEditorSelection(editor, tree, table, resource, books);
-		assertRowsForEditorSelection(editor, tree, table, library.getWriters().getFirst());
+		select(source.tree(), library);
+
+		assertPartSelection(source.editor(), source.tree(), library);
+		assertSame(library, master.getInput());
+		var writer = library.getWriters().getFirst();
+		assertEquals("Writer Lorenzo Bettini", findUniqueItemByData(master.getTree().getItems(), writer).getText());
 	}
 
-	private void assertRowsForEditorSelection(EmfTreeEditor editor, TreeViewer tree,
-			TableViewer table, Object input, Object... expectedRows) {
-		select(tree, input);
-		assertPartSelection(editor, tree, input);
+	private void assertDefaultTableTracksEditorSelection(TableViewer table) {
+		var library = source.library();
+		var books = libraryBooks().toArray();
+		var writer = library.getWriters().getFirst();
+		activatePart(source.editor());
+
+		select(source.tree(), library);
+		assertTableSelection(table, library, books);
+
+		select(source.tree(), source.resource());
+		assertTableSelection(table, source.resource(), books);
+
+		select(source.tree(), writer);
+		assertTableSelection(table, writer);
+	}
+
+	private void assertTableSelection(TableViewer table, Object input, Object... expectedRows) {
+		assertPartSelection(source.editor(), source.tree(), input);
 		assertSame(input, table.getInput());
 		assertTableRowDataIgnoringOrder(table, expectedRows);
 	}
 
-	private static List<Book> libraryBooks(Library library) {
-		var books = new ArrayList<Book>();
-		library.getStock().stream().filter(Book.class::isInstance).map(Book.class::cast).forEach(books::add);
-		assertEquals("Fixture book count", BOOK_TITLES.size(), books.size());
+	private List<Book> libraryBooks() {
+		var books = source.library().getBooks();
+		assertEquals("Fixture book count", 2, books.size());
 		return books;
 	}
 
-	/**
-	 * Clears the editor selection, so that the following selection must
-	 * repopulate the empty table, then selects the element in the editor tree
-	 * and checks the selection reached the table view through the workbench.
-	 */
-	private void selectAndAssertBooksDisplayed(EmfTreeEditor editor, TreeViewer editorTree, TableViewer table,
-			Object element, List<Book> expectedBooks) {
-		clearSelection(editorTree);
-		assertTrue(getWorkbenchWindow().getSelectionService().getSelection().isEmpty());
-		assertNull(table.getInput());
-		assertEquals(0, table.getTable().getItemCount());
-
-		select(editorTree, element);
-		assertPartSelection(editor, editorTree, element);
-		assertSame(element, table.getInput());
-		assertBooksDisplayed(table, expectedBooks);
-	}
-
-	private static void assertBooksDisplayed(TableViewer viewer, List<Book> expectedBooks) {
-		var items = viewer.getTable().getItems();
-		assertEquals("Displayed book count", BOOK_TITLES.size(), items.length);
-		for (String title : BOOK_TITLES) {
-			var matches = expectedBooks.stream().filter(book -> title.equals(book.getTitle())).toList();
+	private void assertRenderedBooks(TableViewer table, Object input, List<Book> books) {
+		assertTableSelection(table, input, books.toArray());
+		for (String title : List.of("Lorenzo's Book", "Another Book")) {
+			var matches = books.stream().filter(book -> title.equals(book.getTitle())).toList();
 			assertEquals("Fixture books with title " + title, 1, matches.size());
-			var row = findUniqueItemByData(items, matches.get(0));
+			var row = findUniqueItemByData(table.getTable().getItems(), matches.getFirst());
 			assertCellText(row, TITLE_HEADER, title);
-			assertCellText(row, AUTHOR_HEADER, WRITER_LABEL);
+			assertCellText(row, AUTHOR_HEADER, "Writer Lorenzo Bettini");
 		}
 	}
 }

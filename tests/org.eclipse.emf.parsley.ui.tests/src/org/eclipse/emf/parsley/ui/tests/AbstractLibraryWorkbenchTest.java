@@ -13,24 +13,22 @@ import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUn
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import org.eclipse.core.resources.IFile;
-import org.eclipse.e4.core.contexts.IEclipseContext;
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.e4.core.contexts.IEclipseContext;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl;
 import org.eclipse.emf.parsley.composite.FormDetailComposite;
 import org.eclipse.emf.parsley.editors.EmfTreeEditor;
+import org.eclipse.emf.parsley.examples.library.Library;
 import org.eclipse.emf.parsley.tests.views.library.LibraryFixtures;
 import org.eclipse.emf.parsley.ui.junit4.parsley.AbstractEmfParsleyWorkbenchTest;
+import org.eclipse.emf.parsley.views.OnSelectionFormView;
 import org.eclipse.jface.viewers.TreeViewer;
 import org.eclipse.swt.widgets.Composite;
-import org.eclipse.ui.IEditorPart;
-import org.eclipse.ui.IPropertyListener;
 import org.eclipse.ui.IViewPart;
 import org.eclipse.ui.PartInitException;
 
@@ -40,6 +38,30 @@ import org.eclipse.ui.PartInitException;
  * @author Lorenzo Bettini
  */
 abstract class AbstractLibraryWorkbenchTest extends AbstractEmfParsleyWorkbenchTest {
+
+	private static final String FORM_VIEW_ID = "org.eclipse.emf.parsley.formview";
+
+	/**
+	 * The imported fixture and the live objects loaded by its contributed editor.
+	 * The workbench harness owns the editor and workspace project.
+	 *
+	 * @author Lorenzo Bettini
+	 */
+	record LibraryEditorFixture(IFile file, EmfTreeEditor editor, TreeViewer tree, Resource resource, Library library) {
+	}
+
+	final LibraryEditorFixture openLibraryEditorFixture() throws CoreException {
+		var file = importLibraryModel();
+		var editor = openLibraryTreeEditor(file);
+		var tree = editorTreeViewer(editor);
+		var resource = loadedLibraryResource(tree, file);
+		return new LibraryEditorFixture(file, editor, tree, resource, (Library) resource.getContents().getFirst());
+	}
+
+	final OnSelectionFormView openWritableDetailView() throws PartInitException {
+		assertNull("The test requires its own form view", getActivePage().findViewReference(FORM_VIEW_ID));
+		return openView(FORM_VIEW_ID, OnSelectionFormView.class);
+	}
 
 	final IFile importLibraryModel() throws CoreException {
 		var project = importProject(LibraryFixtures.bundle(), LibraryFixtures.PROJECT_DIRECTORY);
@@ -76,24 +98,6 @@ abstract class AbstractLibraryWorkbenchTest extends AbstractEmfParsleyWorkbenchT
 		// The compatibility workbench stores the part parent in its local context.
 		var root = context.getLocal(Composite.class);
 		return requireUniqueDescendant(root, type, form -> true, id + " detail form");
-	}
-
-	final void assertEditorNotifiedBy(EmfTreeEditor editor, Runnable edit) {
-		assertFalse(editor.isDirty());
-		var notifications = new ArrayList<Boolean>();
-		IPropertyListener listener = (source, property) -> {
-			if (source == editor && property == IEditorPart.PROP_DIRTY) {
-				notifications.add(editor.isDirty());
-			}
-		};
-		editor.addPropertyListener(listener);
-		try {
-			edit.run();
-			waitUntil("source editor dirty notification", 5000, () -> !notifications.isEmpty());
-			assertEquals(List.of(true), notifications);
-		} finally {
-			editor.removePropertyListener(listener);
-		}
 	}
 
 	final void awaitQueuedSaveableViewCallbacks(String description, int timeoutMillis) {

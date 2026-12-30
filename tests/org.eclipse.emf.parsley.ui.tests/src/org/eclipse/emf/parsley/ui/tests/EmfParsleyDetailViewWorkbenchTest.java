@@ -11,6 +11,8 @@ package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.ADDRESSABLE__ADDRESS;
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.LENDABLE__BORROWERS;
+import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.LIBRARY__NAME;
+import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.PERSON__FIRST_NAME;
 import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.requireBoundControl;
 import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.pressButton;
@@ -21,22 +23,26 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
-import java.util.function.Function;
 
 import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.ecore.EStructuralFeature;
 import org.eclipse.emf.parsley.composite.FormDetailComposite;
 import org.eclipse.emf.parsley.composite.FormDetailReadOnlyComposite;
 import org.eclipse.emf.parsley.composite.MultipleFeatureControl;
+import org.eclipse.emf.parsley.editors.EmfEditorContentOutlinePage;
 import org.eclipse.emf.parsley.examples.library.Book;
-import org.eclipse.emf.parsley.examples.library.Library;
 import org.eclipse.emf.parsley.views.OnSelectionFormView;
 import org.eclipse.emf.parsley.views.OnSelectionReadOnlyFormView;
+import org.eclipse.jface.viewers.StructuredSelection;
 import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.Text;
+import org.eclipse.ui.IPageLayout;
+import org.eclipse.ui.views.contentoutline.ContentOutline;
+import org.junit.Before;
 import org.junit.Test;
 
 /**
- * Exercises the configuration of contributed detail views.
+ * Exercises contributed detail view construction, binding and selection updates.
  *
  * @author Lorenzo Bettini
  */
@@ -45,10 +51,20 @@ public class EmfParsleyDetailViewWorkbenchTest extends AbstractLibraryWorkbenchT
 	private static final String READ_ONLY_VIEW_ID = "org.eclipse.emf.parsley.readonlyformview";
 	private static final String CUSTOM_VIEW_ID = "org.eclipse.emf.parsley.tests.swtbot.views.librarydetailviewcustom";
 
+	private LibraryEditorFixture source;
+
+	@Before
+	public void openSourceEditor() throws Exception {
+		source = openLibraryEditorFixture();
+	}
+
 	@Test
 	public void createsReadOnlyDetailForSelectedObject() throws Exception {
 		var view = openView(READ_ONLY_VIEW_ID, OnSelectionReadOnlyFormView.class);
-		var library = openEditorAndSelect(model -> model);
+		var library = source.library();
+		activatePart(source.editor());
+		select(source.tree(), library);
+		assertPartSelection(source.editor(), source.tree(), library);
 
 		var form = detailForm(view, FormDetailReadOnlyComposite.class);
 		var address = requireBoundControl(form, Text.class, library, ADDRESSABLE__ADDRESS);
@@ -58,8 +74,12 @@ public class EmfParsleyDetailViewWorkbenchTest extends AbstractLibraryWorkbenchT
 	@Test
 	public void offersContributedReferenceProposals() throws Exception {
 		var view = openView(CUSTOM_VIEW_ID, OnSelectionFormView.class);
-		var library = openEditorAndSelect(model -> model.getStock().getFirst());
+		var library = source.library();
 		var book = (Book) library.getStock().getFirst();
+		activatePart(source.editor());
+		select(source.tree(), book);
+		assertPartSelection(source.editor(), source.tree(), book);
+
 		var field = requireBoundControl(detailForm(view, FormDetailComposite.class),
 				MultipleFeatureControl.class, book, LENDABLE__BORROWERS);
 		var borrower = library.getBorrowers().getFirst();
@@ -76,16 +96,68 @@ public class EmfParsleyDetailViewWorkbenchTest extends AbstractLibraryWorkbenchT
 				});
 	}
 
-	private Library openEditorAndSelect(Function<Library, EObject> selectedObject) throws Exception {
-		var file = importLibraryModel();
-		var editor = openLibraryTreeEditor(file);
-		var tree = editorTreeViewer(editor);
-		var resource = loadedLibraryResource(tree, file);
-		var library = (Library) resource.getContents().getFirst();
-		var selected = selectedObject.apply(library);
-		activatePart(editor);
-		select(tree, selected);
-		assertPartSelection(editor, tree, selected);
-		return library;
+	@Test
+	public void rebuildsDetailFormForEditorSelection() throws Exception {
+		var view = openWritableDetailView();
+		var library = source.library();
+		activatePart(source.editor());
+		var writer = library.getWriters().getFirst();
+		select(source.tree(), writer);
+		assertPartSelection(source.editor(), source.tree(), writer);
+		var writerForm = detailForm(view, FormDetailComposite.class);
+		assertEquals("writer's address", boundText(writerForm, writer, ADDRESSABLE__ADDRESS).getText());
+
+		select(source.tree(), library);
+		assertPartSelection(source.editor(), source.tree(), library);
+		var libraryForm = detailForm(view, FormDetailComposite.class);
+		assertTrue("Previous Writer form should be disposed", writerForm.isDisposed());
+		assertEquals("Library's address", boundText(libraryForm, library, ADDRESSABLE__ADDRESS).getText());
+
+		select(source.tree(), writer);
+		assertPartSelection(source.editor(), source.tree(), writer);
+		var reopenedWriterForm = detailForm(view, FormDetailComposite.class);
+		assertTrue("Previous Library form should be disposed", libraryForm.isDisposed());
+		assertEquals("writer's address", boundText(reopenedWriterForm, writer, ADDRESSABLE__ADDRESS).getText());
+		assertEquals("Lorenzo", boundText(reopenedWriterForm, writer, PERSON__FIRST_NAME).getText());
+	}
+
+	@Test
+	public void writesTextEditsToBoundModel() throws Exception {
+		var view = openWritableDetailView();
+		var library = source.library();
+		activatePart(source.editor());
+		select(source.tree(), library);
+		assertPartSelection(source.editor(), source.tree(), library);
+		var form = detailForm(view, FormDetailComposite.class);
+		var name = boundText(form, library, LIBRARY__NAME);
+		assertEquals("My Library", name.getText());
+
+		name.setText("My Library MODIFIED");
+
+		assertEquals("My Library MODIFIED", library.getName());
+	}
+
+	@Test
+	public void receivesOutlineSelectionInDetailView() throws Exception {
+		var detailView = openWritableDetailView();
+		var library = source.library();
+		activatePart(source.editor());
+		select(source.tree(), library.getWriters().getFirst());
+		var outline = openView(IPageLayout.ID_OUTLINE, ContentOutline.class);
+		var page = requireCurrentPage(outline, EmfEditorContentOutlinePage.class);
+		activatePart(outline);
+
+		page.setSelection(new StructuredSelection(library));
+
+		assertPartSelection(outline, page, library);
+		var address = requireBoundControl(detailForm(detailView, FormDetailComposite.class),
+				Text.class, library, ADDRESSABLE__ADDRESS);
+		assertEquals("Library's address", address.getText());
+	}
+
+	private static Text boundText(FormDetailComposite form, EObject owner, EStructuralFeature feature) {
+		var text = requireBoundControl(form, Text.class, owner, feature);
+		assertTrue("Expected editable " + feature.getName(), text.getEditable() && text.isEnabled());
+		return text;
 	}
 }
