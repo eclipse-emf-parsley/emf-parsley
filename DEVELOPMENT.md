@@ -107,6 +107,13 @@ extension factories create them.
 events in the queue. Use `waitUntil()` to observe a specific asynchronous
 outcome.
 
+Use `withDirtyNotifications(part, notifications -> { ... })` to check
+ordered dirty notifications around an edit, Undo, or Save. The callback
+receives a read-only live list for that part; it can check synchronous
+notifications immediately or wait for a specific queued notification.
+Use `reloadPersistedModel(file)` to verify a single-root model independently
+of the one open in the workbench.
+
 ### Run a single test class or method
 
 The standalone test projects use Maven Surefire. Use `-Dtest=ClassName` for one

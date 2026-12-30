@@ -21,8 +21,11 @@ import static org.junit.Assert.assertTrue;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+
 import org.eclipse.core.commands.Command;
 import org.eclipse.core.commands.common.CommandException;
 import org.eclipse.core.databinding.observable.Realm;
@@ -31,6 +34,7 @@ import org.eclipse.core.resources.IProject;
 import org.eclipse.core.runtime.Adapters;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.emf.parsley.junit4.ui.util.SwtEventWait;
+import org.eclipse.jface.action.IAction;
 import org.eclipse.jface.action.IContributionManager;
 import org.eclipse.jface.action.StatusLineManager;
 import org.eclipse.jface.action.SubStatusLineManager;
@@ -51,6 +55,7 @@ import org.eclipse.ui.IEditorPart;
 import org.eclipse.ui.IEditorReference;
 import org.eclipse.ui.IEditorSite;
 import org.eclipse.ui.IPageLayout;
+import org.eclipse.ui.IPropertyListener;
 import org.eclipse.ui.ISaveablePart;
 import org.eclipse.ui.IViewPart;
 import org.eclipse.ui.IViewReference;
@@ -246,6 +251,26 @@ public abstract class AbstractWorkbenchTest {
 	}
 
 	/**
+	 * Checks the supplied action and the corresponding workbench command's
+	 * current enablement without dispatching events. Call on the workbench UI
+	 * thread with the part contributing the action active.
+	 *
+	 * @param factory the factory identifying the routed command
+	 * @param action the part's registered action
+	 * @param enabled the expected enablement of both action and command
+	 * @throws AssertionError if the command is undefined or unhandled, or
+	 *         either enablement differs
+	 */
+	protected final void assertRoutedActionState(ActionFactory factory, IAction action, boolean enabled) {
+		String id = factory.getCommandId();
+		var command = workbenchCommand(id);
+		assertTrue("Workbench command definition unavailable: " + id, command.isDefined());
+		assertTrue("Active part has no workbench handler for " + id, command.isHandled());
+		assertEquals("Registered action enabled state for " + id, enabled, action.isEnabled());
+		assertEquals("Workbench handler enabled state for " + id, enabled, command.isEnabled());
+	}
+
+	/**
 	 * Executes a command once through the test window's handler service. Call
 	 * on the workbench UI thread with the intended part active and the command
 	 * ready to execute.
@@ -293,6 +318,35 @@ public abstract class AbstractWorkbenchTest {
 	 */
 	protected final void saveActivePart() {
 		executeWorkbenchCommand(IWorkbenchCommandConstants.FILE_SAVE);
+	}
+
+	/**
+	 * Observes the supplied part's dirty property notifications in delivery order
+	 * while the callback runs on the workbench UI thread. It records the value
+	 * of {@code isDirty()} at each notification, not the initial state.
+	 * The listener is removed even if the callback fails.
+	 *
+	 * @param <P> the saveable workbench part type
+	 * @param part the live part to observe; it must remain open during the callback
+	 * @param observation the callback receiving a read-only live list of dirty values;
+	 *        it can assert immediately or wait for a specific queued notification
+	 * @throws AssertionError if called off the workbench UI thread
+	 */
+	protected final <P extends IWorkbenchPart & ISaveablePart> void withDirtyNotifications(
+			P part, Consumer<List<Boolean>> observation) {
+		getDisplay();
+		var notifications = new ArrayList<Boolean>();
+		IPropertyListener listener = (source, property) -> {
+			if (source == part && property == ISaveablePart.PROP_DIRTY) {
+				notifications.add(part.isDirty());
+			}
+		};
+		part.addPropertyListener(listener);
+		try {
+			observation.accept(Collections.unmodifiableList(notifications));
+		} finally {
+			part.removePropertyListener(listener);
+		}
 	}
 
 	private void executeWhenEnabled(String commandId) {

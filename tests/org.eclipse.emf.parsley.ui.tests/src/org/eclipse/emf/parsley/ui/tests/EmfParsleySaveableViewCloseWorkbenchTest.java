@@ -124,7 +124,7 @@ public class EmfParsleySaveableViewCloseWorkbenchTest extends AbstractLibraryWor
 	}
 
 	@Test
-	public void closesCleanLibraryWithoutPrompting() throws Exception {
+	public void closesCleanViewWithoutPrompting() throws Exception {
 		openLibraryView();
 		closeView(reference);
 		assertViewClosed(reference);
@@ -174,7 +174,7 @@ public class EmfParsleySaveableViewCloseWorkbenchTest extends AbstractLibraryWor
 	}
 
 	@Test
-	public void savesDirtyLibraryWhenConfirmed() throws Exception {
+	public void savesDirtyViewWhenConfirmed() throws Exception {
 		var library = openLibraryView();
 		editLibrary(library);
 
@@ -185,7 +185,7 @@ public class EmfParsleySaveableViewCloseWorkbenchTest extends AbstractLibraryWor
 	}
 
 	@Test
-	public void discardsDirtyLibraryOnlyWhenRequested() throws Exception {
+	public void discardsDirtyViewOnlyWhenRequested() throws Exception {
 		var library = openLibraryView();
 		editLibrary(library);
 		closeView(reference, confirm("Don't Save"));
@@ -194,7 +194,7 @@ public class EmfParsleySaveableViewCloseWorkbenchTest extends AbstractLibraryWor
 	}
 
 	@Test
-	public void cancelLeavesDirtyLibraryOpen() throws Exception {
+	public void cancellingCloseLeavesDirtyViewOpen() throws Exception {
 		var library = openLibraryView();
 		editLibrary(library);
 		closeView(reference, confirm("Cancel"));
@@ -202,7 +202,7 @@ public class EmfParsleySaveableViewCloseWorkbenchTest extends AbstractLibraryWor
 	}
 
 	@Test
-	public void switchingAwayFromDirtyLibraryKeepsItsUnsavedEdit() throws Exception {
+	public void changingActivePartPreservesUnsavedEdit() throws Exception {
 		var library = openLibraryView();
 		var editor = openLibraryTreeEditor(file);
 		assertNull("The test requires its own alternate view", getActivePage().findViewReference(OTHER_LIBRARY_VIEW_ID));
@@ -317,7 +317,7 @@ public class EmfParsleySaveableViewCloseWorkbenchTest extends AbstractLibraryWor
 		viewer = liveViewer.getControl();
 		resource = requireResourceViewerInput(liveViewer, platformResourceURI(file),
 				view.getEditingDomain().getResourceSet());
-		assertLoadedFixtureResource(resource);
+		assertLoadedResource(resource);
 		assertEquals(1, resource.getContents().size());
 		stack = (BasicCommandStack) view.getEditingDomain().getCommandStack();
 		assertFalse(view.isDirty());

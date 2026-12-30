@@ -21,7 +21,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import org.eclipse.emf.edit.command.CreateChildCommand;
@@ -30,8 +29,6 @@ import org.eclipse.emf.parsley.examples.library.Book;
 import org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryBooksTableFormView;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Text;
-import org.eclipse.ui.IEditorPart;
-import org.eclipse.ui.IPropertyListener;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -99,19 +96,10 @@ public class EmfParsleySelectionEditingWorkbenchTest extends AbstractLibraryWork
 	private void assertEditorNotifiedBy(Runnable edit) {
 		var editor = source.editor();
 		assertFalse(editor.isDirty());
-		var notifications = new ArrayList<Boolean>();
-		IPropertyListener listener = (sender, property) -> {
-			if (sender == editor && property == IEditorPart.PROP_DIRTY) {
-				notifications.add(editor.isDirty());
-			}
-		};
-		editor.addPropertyListener(listener);
-		try {
+		withDirtyNotifications(editor, notifications -> {
 			edit.run();
 			waitUntil("source editor dirty notification", 5000, () -> !notifications.isEmpty());
 			assertEquals(List.of(true), notifications);
-		} finally {
-			editor.removePropertyListener(listener);
-		}
+		});
 	}
 }

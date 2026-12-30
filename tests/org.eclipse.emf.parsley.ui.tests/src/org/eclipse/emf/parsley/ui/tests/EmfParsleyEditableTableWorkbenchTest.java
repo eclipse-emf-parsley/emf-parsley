@@ -24,14 +24,12 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.emf.common.command.CommandStack;
 import org.eclipse.emf.ecore.resource.Resource;
-import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl;
 import org.eclipse.emf.edit.command.SetCommand;
 import org.eclipse.emf.parsley.tests.models.testmodels.ClassForControls;
 import org.eclipse.emf.parsley.tests.models.testmodels.TestContainer;
@@ -41,8 +39,6 @@ import org.eclipse.emf.parsley.views.SaveableTableView;
 import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.swt.widgets.TableItem;
 import org.eclipse.swt.widgets.Text;
-import org.eclipse.ui.IPropertyListener;
-import org.eclipse.ui.ISaveablePart;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -116,15 +112,8 @@ public class EmfParsleyEditableTableWorkbenchTest extends AbstractEmfParsleyWork
 
 	@Test
 	public void notifiesDirtyStateAfterEditingAndSaving() {
-		var notifications = new ArrayList<Boolean>();
-		IPropertyListener listener = (source, property) -> {
-			if (source == view && property == ISaveablePart.PROP_DIRTY) {
-				notifications.add(view.isDirty());
-			}
-		};
 		assertFalse(view.isDirty());
-		view.addPropertyListener(listener);
-		try {
+		withDirtyNotifications(view, notifications -> {
 			applyTextEdit(STRING_COLUMN, EDITED_VALUE);
 			waitUntil("editable view to report the edit", TIMEOUT_MILLIS, () -> !notifications.isEmpty());
 			assertEquals(List.of(true), notifications);
@@ -132,9 +121,7 @@ public class EmfParsleyEditableTableWorkbenchTest extends AbstractEmfParsleyWork
 			saveView();
 
 			assertEquals(List.of(true, false), notifications);
-		} finally {
-			view.removePropertyListener(listener);
-		}
+		});
 	}
 
 	@Test
@@ -143,8 +130,7 @@ public class EmfParsleyEditableTableWorkbenchTest extends AbstractEmfParsleyWork
 
 		saveView();
 
-		var saved = new ResourceSetImpl().getResource(platformResourceURI(file), true);
-		assertTrue("Reload errors: " + saved.getErrors(), saved.getErrors().isEmpty());
+		var saved = reloadPersistedModel(file);
 		assertEquals(EDITED_VALUE, controlsOf(saved).getStringFeature());
 	}
 

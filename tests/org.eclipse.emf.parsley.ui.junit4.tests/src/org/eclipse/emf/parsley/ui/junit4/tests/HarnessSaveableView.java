@@ -27,6 +27,10 @@ public class HarnessSaveableView extends HarnessTestView implements ISaveablePar
 		setDirty(true);
 	}
 
+	void rename(String name) {
+		setPartName(name);
+	}
+
 	@Override
 	public void doSave(IProgressMonitor monitor) {
 		setDirty(false);

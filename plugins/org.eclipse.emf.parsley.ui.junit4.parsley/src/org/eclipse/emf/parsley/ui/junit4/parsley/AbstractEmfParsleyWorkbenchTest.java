@@ -20,15 +20,19 @@ import org.eclipse.core.resources.IFile;
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.ecore.resource.ResourceSet;
+import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl;
 import org.eclipse.emf.edit.ui.view.ExtendedPropertySheetPage;
 import org.eclipse.emf.parsley.editors.EmfAbstractEditor;
 import org.eclipse.emf.parsley.editors.EmfEditorContentOutlinePage;
 import org.eclipse.emf.parsley.editors.EmfTreeEditor;
+import org.eclipse.emf.parsley.listeners.OpenDialogMouseAdapter;
 import org.eclipse.emf.parsley.ui.junit4.AbstractWorkbenchTest;
 import org.eclipse.emf.parsley.viewers.IStructuredViewerProvider;
 import org.eclipse.jface.viewers.StructuredViewer;
 import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.jface.viewers.TreeViewer;
+import org.eclipse.swt.SWT;
+import org.eclipse.swt.events.MouseListener;
 import org.eclipse.swt.widgets.TreeItem;
 import org.eclipse.ui.part.IContributedContentsView;
 import org.eclipse.ui.views.contentoutline.ContentOutline;
@@ -103,6 +107,21 @@ public abstract class AbstractEmfParsleyWorkbenchTest extends AbstractWorkbenchT
 	}
 
 	/**
+	 * Checks that a live Parsley viewer has the dialog adapter registered for
+	 * double-clicks. This checks wiring without opening the dialog.
+	 *
+	 * @param viewer the live viewer to inspect on the workbench UI thread
+	 * @throws AssertionError if the adapter is not registered or the caller is
+	 *         off the workbench UI thread
+	 */
+	protected final void assertOpenDialogMouseAdapterRegistered(StructuredViewer viewer) {
+		getDisplay();
+		assertTrue("No dialog mouse adapter registered on " + viewer.getControl(),
+				viewer.getControl().getTypedListeners(SWT.MouseDoubleClick, MouseListener.class)
+						.anyMatch(OpenDialogMouseAdapter.class::isInstance));
+	}
+
+	/**
 	 * Returns the live main tree viewer of an open Parsley editor on the workbench UI thread.
 	 *
 	 * @param editor the open editor
@@ -136,6 +155,25 @@ public abstract class AbstractEmfParsleyWorkbenchTest extends AbstractWorkbenchT
 	}
 
 	/**
+	 * Loads a persisted single-root model from a workspace file in a new
+	 * resource set, independently of the model open in the workbench. Call
+	 * on the workbench UI thread after the write under test has completed.
+	 *
+	 * @param file the file to load, with a registered EMF resource factory
+	 * @return the independently loaded resource
+	 * @throws AssertionError if called off the workbench UI thread, the
+	 *         resource reports errors or it does not have exactly one root
+	 * @throws RuntimeException if EMF cannot load the file
+	 */
+	protected final Resource reloadPersistedModel(IFile file) {
+		getDisplay();
+		var resource = new ResourceSetImpl().getResource(platformResourceURI(file), true);
+		assertTrue("Reload errors: " + resource.getErrors(), resource.getErrors().isEmpty());
+		assertEquals("Expected a single persisted root in " + file.getFullPath(), 1, resource.getContents().size());
+		return resource;
+	}
+
+	/**
 	 * Returns a resource already loaded in the resource set used as the input
 	 * of a viewer, without loading, creating or replacing any resource. Searches
 	 * the set's own resource list in order using its URI converter to normalize
@@ -161,9 +199,21 @@ public abstract class AbstractEmfParsleyWorkbenchTest extends AbstractWorkbenchT
 				.findFirst()
 				.orElse(null);
 		assertNotNull("Resource " + uri + " is not in the viewer input " + resourceSet.getResources(), resource);
-		assertTrue("Resource " + uri + " is not loaded", resource.isLoaded());
-		assertTrue("Resource " + uri + " has errors: " + resource.getErrors(), resource.getErrors().isEmpty());
+		assertLoadedResource(resource);
 		return resource;
+	}
+
+	/**
+	 * Checks that a resource has loaded without errors, without reloading it.
+	 * Call on the workbench UI thread when inspecting a live part's resource.
+	 *
+	 * @param resource the resource to inspect
+	 * @throws AssertionError if its loaded flag is unset or it reports errors
+	 */
+	protected final void assertLoadedResource(Resource resource) {
+		assertTrue("Resource " + resource.getURI() + " is not loaded", resource.isLoaded());
+		assertTrue("Resource " + resource.getURI() + " has errors: " + resource.getErrors(),
+				resource.getErrors().isEmpty());
 	}
 
 	/**
@@ -186,6 +236,24 @@ public abstract class AbstractEmfParsleyWorkbenchTest extends AbstractWorkbenchT
 		assertEquals("Viewer input URI", uri, resource.getURI());
 		assertSame("Viewer input resource set", owner, resource.getResourceSet());
 		return resource;
+	}
+
+	/**
+	 * Observes the two queued stages of a Parsley saveable viewer view: a
+	 * command-stack callback and the selection callback it can enqueue.
+	 * Call on the workbench UI thread after the command or close under test.
+	 * This is not a general event-queue drain or an assertion about the view.
+	 *
+	 * @param description the pending operation to identify in a timeout
+	 * @param timeoutMillis the maximum observation time in milliseconds
+	 * @throws AssertionError if the marker is not reached or the caller is
+	 *         off the workbench UI thread
+	 */
+	protected final void awaitQueuedSaveableViewCallbacks(String description, int timeoutMillis) {
+		var display = getDisplay();
+		var reachedMarker = new boolean[1];
+		display.asyncExec(() -> display.asyncExec(() -> reachedMarker[0] = true));
+		waitUntil(description, timeoutMillis, () -> reachedMarker[0]);
 	}
 
 	/**

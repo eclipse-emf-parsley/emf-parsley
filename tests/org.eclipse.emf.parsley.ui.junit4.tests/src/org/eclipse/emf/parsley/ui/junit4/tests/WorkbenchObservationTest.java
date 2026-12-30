@@ -18,6 +18,9 @@ import static org.junit.Assert.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
 import org.eclipse.emf.parsley.ui.junit4.AbstractWorkbenchTest;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Label;
@@ -27,11 +30,47 @@ import org.eclipse.ui.part.MessagePage;
 import org.junit.Test;
 
 /**
- * Checks immediate observation of real parts, pages and workbench controls.
+ * Checks observation of real parts, pages and workbench controls.
  *
  * @author Lorenzo Bettini
  */
 public class WorkbenchObservationTest extends AbstractWorkbenchTest {
+
+	@Test
+	public void capturesOnlyTheSuppliedPartsDirtyNotificationsInOrder() throws Exception {
+		var view = openView(HarnessSaveableView.ID, HarnessSaveableView.class);
+		var file = createProject("dirtyObservation").getFile("fixture.txt");
+		file.create(new ByteArrayInputStream("fixture".getBytes(StandardCharsets.UTF_8)), false, null);
+		var editor = openEditor(file, HarnessTestEditor.ID, HarnessTestEditor.class);
+
+		withDirtyNotifications(view, notifications -> {
+			view.rename("Renamed saveable view");
+			editor.edit("Unrelated edit");
+			assertTrue(notifications.isEmpty());
+
+			view.edit();
+			assertEquals(List.of(true), notifications);
+			assertThrows(UnsupportedOperationException.class, () -> notifications.add(false));
+			view.doSave(null);
+			assertEquals(List.of(true, false), notifications);
+		});
+	}
+
+	@Test
+	public void stopsCapturingDirtyNotificationsWhenTheCallbackFails() throws Exception {
+		var view = openView(HarnessSaveableView.ID, HarnessSaveableView.class);
+		var observed = new ArrayList<List<Boolean>>();
+		var failure = new AssertionError("fixture callback failed");
+
+		assertSame(failure, assertThrows(AssertionError.class, () -> withDirtyNotifications(view, notifications -> {
+			view.edit();
+			observed.add(notifications);
+			throw failure;
+		})));
+		view.doSave(null);
+
+		assertEquals(List.of(true), observed.getFirst());
+	}
 
 	@Test
 	public void opensSeparatePropertiesAndRevealsItsTree() throws Exception {

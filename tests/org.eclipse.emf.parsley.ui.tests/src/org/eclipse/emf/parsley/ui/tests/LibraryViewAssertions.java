@@ -35,6 +35,12 @@ final class LibraryViewAssertions {
 		assertCellText(findUniqueItemByData(table.getTable().getItems(), book), "title", title);
 	}
 
+	static void assertInitialBookTitles(TableViewer table, Library library) {
+		var books = library.getBooks();
+		assertBookTitle(table, books.getFirst(), "Lorenzo's Book");
+		assertBookTitle(table, books.getLast(), "Another Book");
+	}
+
 	static void assertWriterDisplayed(TreeViewer tree, Library library, Writer writer) {
 		var root = findUniqueItemByData(tree.getTree().getItems(), library);
 		assertEquals("Writer Lorenzo Bettini", findUniqueItemByData(root.getItems(), writer).getText());
