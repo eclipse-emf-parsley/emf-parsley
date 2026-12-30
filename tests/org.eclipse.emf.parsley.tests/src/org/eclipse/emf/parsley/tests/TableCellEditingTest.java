@@ -13,6 +13,8 @@ import static org.eclipse.emf.parsley.junit4.ui.util.CellEditorAssertions.assert
 import static org.eclipse.emf.parsley.junit4.ui.util.CellEditorAssertions.requireActiveEditorControl;
 import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtEventWait.waitUntil;
+import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.pressButton;
+import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.pressDialogButton;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialog;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
@@ -40,6 +42,7 @@ import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_FOR_CONTROLS__STRING_DATA_TYPE_FEATURE;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_FOR_CONTROLS__STRING_FEATURE;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_FOR_CONTROLS__STRING_FEATURE_WITH_DEFAULT;
+import static org.eclipse.emf.parsley.tests.FeatureEditorDialogTestSupport.addChoice;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -50,7 +53,6 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.function.Consumer;
@@ -75,7 +77,6 @@ import org.eclipse.emf.parsley.viewers.TableViewerCellEditorFactory;
 import org.eclipse.emf.parsley.viewers.TableViewerColumnBuilder;
 import org.eclipse.emf.parsley.viewers.TableViewerEditableColumnBuilder;
 import org.eclipse.emf.parsley.viewers.ViewerFactory;
-import org.eclipse.jface.action.LegacyActionTools;
 import org.eclipse.jface.viewers.CellEditor;
 import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.swt.SWT;
@@ -85,7 +86,6 @@ import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Shell;
-import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.TableItem;
 import org.eclipse.swt.widgets.Text;
 import org.junit.After;
@@ -344,7 +344,7 @@ public class TableCellEditingTest extends AbstractEmfParsleyApplicationTest {
 		assertEquals(List.of(), editor.getValue());
 
 		editReferenceSelection(editor, shell -> {
-			addReferenceChoice(shell, candidate);
+			addChoice(shell, candidate);
 			assertTrue(model.getMultiReferenceFeature().isEmpty());
 			pressDialogButton(shell, "OK");
 		});
@@ -360,7 +360,7 @@ public class TableCellEditingTest extends AbstractEmfParsleyApplicationTest {
 		var editor = activate(CLASS_FOR_CONTROLS__MULTI_REFERENCE_FEATURE);
 
 		editReferenceSelection(editor, shell -> {
-			addReferenceChoice(shell, candidate);
+			addChoice(shell, candidate);
 			pressDialogButton(shell, "Cancel");
 		});
 
@@ -376,7 +376,7 @@ public class TableCellEditingTest extends AbstractEmfParsleyApplicationTest {
 		var candidate = createReferenceChoices();
 		var editor = activate(CLASS_FOR_CONTROLS__MULTI_REFERENCE_FEATURE);
 		editReferenceSelection(editor, shell -> {
-			addReferenceChoice(shell, candidate);
+			addChoice(shell, candidate);
 			pressDialogButton(shell, "OK");
 		});
 
@@ -441,27 +441,8 @@ public class TableCellEditingTest extends AbstractEmfParsleyApplicationTest {
 		var control = requireActiveEditorControl(viewer, editor, Composite.class);
 		var browse = requireUniqueDescendant(control, Button.class, button -> "...".equals(button.getText()),
 				"reference selection button");
-		runWithExpectedDialog(getShell(), 5000, () -> browse.notifyListeners(SWT.Selection, new Event()),
+		runWithExpectedDialog(getShell(), 5000, () -> pressButton(browse),
 				REFERENCE_DIALOG, interact);
-	}
-
-	private void addReferenceChoice(Shell shell, ClassWithName candidate) {
-		var available = requireUniqueDescendant(shell, Table.class,
-				table -> Arrays.stream(table.getItems()).anyMatch(item -> item.getData() == candidate),
-				"table offering the reference candidate");
-		available.setSelection(findUniqueItemByData(available.getItems(), candidate));
-		available.notifyListeners(SWT.Selection, new Event());
-		pressDialogButton(shell, "Add");
-		requireUniqueDescendant(shell, Table.class,
-				table -> table != available && Arrays.stream(table.getItems())
-						.anyMatch(item -> item.getData() == candidate), "table containing the added reference");
-	}
-
-	private void pressDialogButton(Shell shell, String label) {
-		var button = requireUniqueDescendant(shell, Button.class,
-				candidate -> label.equals(LegacyActionTools.removeMnemonics(candidate.getText())), label);
-		assertTrue("Expected an enabled " + label + " button", button.isEnabled());
-		button.notifyListeners(SWT.Selection, new Event());
 	}
 
 	private Text activateText(EStructuralFeature feature, String initial) {

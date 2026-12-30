@@ -13,16 +13,26 @@
 package org.eclipse.emf.parsley.tests;
 
 import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.requireBoundControl;
+import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
+import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_FOR_CONTROLS;
+import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_FOR_CONTROLS__STRING_FEATURE;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_WITH_NAME__NAME;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 
 import org.eclipse.emf.edit.domain.EditingDomain;
+import org.eclipse.emf.parsley.EmfParsleyJavaGuiceModule;
+import org.eclipse.emf.parsley.composite.AbstractControlFactory;
 import org.eclipse.emf.parsley.composite.FormDetailComposite;
+import org.eclipse.emf.parsley.composite.FormFactory;
 import org.eclipse.emf.parsley.junit4.AbstractEmfParsleyApplicationTest;
 import org.eclipse.emf.parsley.tests.models.testmodels.ClassWithName;
 import org.eclipse.emf.parsley.tests.util.EmfParsleyFixturesAndUtilitiesTestRule;
+import org.eclipse.emf.parsley.ui.provider.FeaturesProvider;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.forms.widgets.ScrolledForm;
 import org.junit.Before;
@@ -141,4 +151,42 @@ public class FormDetailCompositeTest extends AbstractEmfParsleyApplicationTest {
 		composite.dispose();
 	}
 
+
+	@Test
+	public void createsFieldsForConfiguredFeatures() {
+		syncExecInRealm(() -> {
+			var injector = createInjector(new EmfParsleyJavaGuiceModule() {
+				@Override
+				public Class<? extends FeaturesProvider> bindFeaturesProvider() {
+					return SingleFieldFeatures.class;
+				}
+			});
+			var owner = fixtures.getClassForControlsInstance();
+			var form = injector.getInstance(FormFactory.class).createFormDetailComposite(getShell(), SWT.NONE);
+			try {
+				form.init(owner);
+				var onlyField = requireUniqueDescendant(form, Control.class,
+						control -> control.getData(AbstractControlFactory.EOBJECT_KEY) == owner,
+						"configured field for the form owner");
+				assertTrue(onlyField instanceof Text);
+				assertSame(CLASS_FOR_CONTROLS__STRING_FEATURE,
+						onlyField.getData(AbstractControlFactory.ESTRUCTURALFEATURE_KEY));
+			} finally {
+				form.dispose();
+			}
+			return null;
+		});
+	}
+
+	/**
+	 * Supplies the form fixture with one configured feature.
+	 *
+	 * @author Lorenzo Bettini
+	 */
+	public static class SingleFieldFeatures extends FeaturesProvider {
+		@Override
+		protected void buildMap(EClassToEStructuralFeatureMap map) {
+			map.mapTo(CLASS_FOR_CONTROLS, CLASS_FOR_CONTROLS__STRING_FEATURE);
+		}
+	}
 }

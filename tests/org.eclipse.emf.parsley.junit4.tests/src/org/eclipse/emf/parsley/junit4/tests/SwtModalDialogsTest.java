@@ -8,7 +8,8 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.junit4.tests;
 
-import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
+import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.selectComboItem;
+import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.pressDialogButton;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialog;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialogs;
 import static org.junit.Assert.assertEquals;
@@ -22,7 +23,7 @@ import org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.Expectation;
 import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Button;
-import org.eclipse.swt.widgets.Event;
+import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Shell;
 import org.junit.Before;
 import org.junit.Test;
@@ -155,7 +156,7 @@ public class SwtModalDialogsTest extends AbstractEmfParsleyShellBasedTest {
 	public void interactsWithControlsInAnOwnedModalDialog() {
 		var dialog = dialog(getShell(), "First", "Proceed?", "Cancel", "Continue");
 		runWithExpectedDialog(getShell(), TIMEOUT_MILLIS, () -> assertEquals(1, dialog.open()),
-				"First", SwtModalDialogsTest::pressContinue);
+				"First", shell -> pressDialogButton(shell, "Continue"));
 	}
 
 	@Test
@@ -169,12 +170,52 @@ public class SwtModalDialogsTest extends AbstractEmfParsleyShellBasedTest {
 
 		var next = dialog(getShell(), "First", "Proceed?", "Continue");
 		runWithExpectedDialog(getShell(), TIMEOUT_MILLIS, () -> assertEquals(0, next.open()),
-				"First", SwtModalDialogsTest::pressContinue);
+				"First", shell -> pressDialogButton(shell, "Continue"));
 	}
 
-	private static void pressContinue(Shell shell) {
-		requireUniqueDescendant(shell, Button.class, button -> "Continue".equals(button.getText()), "Continue")
-				.notifyListeners(SWT.Selection, new Event());
+	@Test
+	public void pressesMnemonicButtonOnceWithoutClosingShell() {
+		var button = button("&Apply");
+		var selections = new int[1];
+		button.addListener(SWT.Selection, event -> selections[0]++);
+
+		pressDialogButton(getShell(), "Apply");
+
+		assertEquals(1, selections[0]);
+		assertFalse(getShell().isDisposed());
+	}
+
+	@Test
+	public void rejectsUnavailableDialogButtons() {
+		button("Hidden").setVisible(false);
+		button("Disabled").setEnabled(false);
+		button("Duplicate");
+		button("&Duplicate");
+
+		for (var label : new String[] { "Missing", "Hidden", "Disabled", "Duplicate" }) {
+			assertThrows(label, AssertionError.class, () -> pressDialogButton(getShell(), label));
+		}
+	}
+
+	@Test
+	public void selectsExactComboItemAndNotifiesOnce() {
+		var combo = new Combo(getShell(), SWT.READ_ONLY);
+		combo.setItems("Choice", "", "Duplicate", "Duplicate");
+		combo.select(0);
+		var selections = new int[1];
+		combo.addListener(SWT.Selection, event -> selections[0]++);
+
+		selectComboItem(combo, "");
+		assertEquals(1, combo.getSelectionIndex());
+		assertThrows(AssertionError.class, () -> selectComboItem(combo, "Missing"));
+		assertThrows(AssertionError.class, () -> selectComboItem(combo, "Duplicate"));
+		assertEquals(1, selections[0]);
+	}
+
+	private Button button(String text) {
+		var button = new Button(getShell(), SWT.PUSH);
+		button.setText(text);
+		return button;
 	}
 
 	private static MessageDialog dialog(Shell owner, String title, String message, String... buttons) {

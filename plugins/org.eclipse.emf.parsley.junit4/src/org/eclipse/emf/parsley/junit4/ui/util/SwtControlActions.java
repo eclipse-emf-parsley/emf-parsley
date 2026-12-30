@@ -1,0 +1,70 @@
+/*******************************************************************************
+ * Copyright (c) 2026 Lorenzo Bettini and others.
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License 2.0
+ * which is available at https://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ *******************************************************************************/
+package org.eclipse.emf.parsley.junit4.ui.util;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+
+import java.util.Objects;
+import java.util.stream.IntStream;
+
+import org.eclipse.swt.SWT;
+import org.eclipse.swt.widgets.Button;
+import org.eclipse.swt.widgets.Combo;
+import org.eclipse.swt.widgets.Control;
+import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.Event;
+
+/**
+ * Selection actions for live SWT controls.
+ *
+ * @author Lorenzo Bettini
+ */
+public final class SwtControlActions {
+
+	private SwtControlActions() {
+	}
+
+	/**
+	 * Selects an exact item label and delivers one SWT selection event.
+	 *
+	 * @param combo the live, enabled combo on the caller's SWT thread
+	 * @param label the item label, which may be empty
+	 * @throws AssertionError if the control is unavailable or the label is not unique
+	 * @throws NullPointerException if the label is null
+	 */
+	public static void selectComboItem(Combo combo, String label) {
+		Objects.requireNonNull(label);
+		requireEnabledControl(combo);
+		var items = combo.getItems();
+		var matches = IntStream.range(0, items.length).filter(index -> label.equals(items[index])).toArray();
+		assertEquals("Expected one combo item labeled '" + label + "'", 1, matches.length);
+		combo.select(matches[0]);
+		combo.notifyListeners(SWT.Selection, new Event());
+	}
+
+	/**
+	 * Delivers one SWT selection event to a push button.
+	 *
+	 * @param button the live, enabled push button on the caller's SWT thread
+	 * @throws AssertionError if the button is unavailable or is not a push button
+	 */
+	public static void pressButton(Button button) {
+		requireEnabledControl(button);
+		assertTrue("Expected a push button", (button.getStyle() & SWT.PUSH) != 0);
+		button.notifyListeners(SWT.Selection, new Event());
+	}
+
+	private static void requireEnabledControl(Control control) {
+		assertTrue("Expected a live control", control != null && !control.isDisposed());
+		assertSame("Expected the control's SWT thread", control.getDisplay(), Display.getCurrent());
+		assertTrue("Expected an enabled control: " + control, control.isEnabled());
+	}
+}

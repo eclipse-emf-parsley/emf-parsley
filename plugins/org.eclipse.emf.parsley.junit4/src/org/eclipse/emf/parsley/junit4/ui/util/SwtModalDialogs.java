@@ -163,12 +163,25 @@ public final class SwtModalDialogs {
 		requireUniqueDescendant(shell, Label.class,
 				label -> label.isVisible() && label.getText().contains(dialog.messageFragment()),
 				"message containing '" + dialog.messageFragment() + "' in '" + title + "'");
+		pressDialogButton(shell, dialog.buttonText());
+	}
+
+	/**
+	 * Presses the unique visible dialog button with the given mnemonic-stripped text.
+	 * The button's listener determines whether the dialog closes.
+	 *
+	 * @param shell the live dialog shell on the caller's SWT thread
+	 * @param text the exact button label without mnemonic markers
+	 * @throws AssertionError if the shell or button is unavailable or the match is ambiguous
+	 * @throws NullPointerException if the label is null
+	 */
+	public static void pressDialogButton(Shell shell, String text) {
+		requireNonNull(text);
 		var button = requireUniqueDescendant(shell, Button.class,
 				candidate -> candidate.isVisible()
-						&& LegacyActionTools.removeMnemonics(candidate.getText()).equals(dialog.buttonText()),
-				"button '" + dialog.buttonText() + "' in '" + title + "'");
-		assertTrue("Disabled button '" + dialog.buttonText() + "' in '" + title + "'", button.isEnabled());
-		button.notifyListeners(SWT.Selection, new Event());
+						&& LegacyActionTools.removeMnemonics(candidate.getText()).equals(text),
+				"dialog button '" + text + "'");
+		SwtControlActions.pressButton(button);
 	}
 
 	private static final class Observation {

@@ -224,14 +224,6 @@ public abstract class EmfParsleySWTBotAbstractTests {
 
 	protected static final String LIBRARY_EMF_VIEW_CUSTOM_LABEL = "TestOnSelectionLibraryTreeViewWithResourceURI Custom Label";
 
-	protected static final String EMF_DETAIL_VIEW = "Emf Form View";
-
-	protected static final String EMF_DETAIL_READONLY_VIEW = "Emf Read Only Form View";
-
-	protected static final String EMF_TREE_FORM_DETAIL_VIEW = "Emf Tree Form View";
-
-	protected static final String LIBRARY_CUSTOM_DETAIL_VIEW = "Library Emf Detail View";
-
 	protected static final String LIBRARY_BOOKS_TABLE_VIEW = "Library Books Table View";
 
 	protected static final String LIBRARY_BOOKS_TABLE_FORM_VIEW = "Library Books Table Form View";
