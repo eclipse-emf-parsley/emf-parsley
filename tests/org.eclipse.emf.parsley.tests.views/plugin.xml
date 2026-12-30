@@ -50,6 +50,27 @@
       </view>
       <view
             category="org.eclipse.emf.parsley"
+            class="org.eclipse.emf.parsley.tests.views.library.LibrarySaveableViewExecutableExtensionFactory:org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryBooksTableView"
+            id="org.eclipse.emf.parsley.tests.views.librarybookstableview"
+            name="Library Books Table View"
+            restorable="true">
+      </view>
+      <view
+            category="org.eclipse.emf.parsley"
+            class="org.eclipse.emf.parsley.tests.views.library.LibrarySaveableViewExecutableExtensionFactory:org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryBooksTableFormView"
+            id="org.eclipse.emf.parsley.tests.views.librarybookstableformview"
+            name="Library Books Table Form View"
+            restorable="true">
+      </view>
+      <view
+            category="org.eclipse.emf.parsley"
+            class="org.eclipse.emf.parsley.tests.views.library.LibraryBooksTableViewExecutableExtensionFactory:org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryBooksTableFormView"
+            id="org.eclipse.emf.parsley.tests.views.librarybookstableformviewcustomcontentprovider"
+            name="Library Books Table Form View With Custom Content Provider"
+            restorable="true">
+      </view>
+      <view
+            category="org.eclipse.emf.parsley"
             class="org.eclipse.emf.parsley.tests.views.library.LibrarySaveableViewExecutableExtensionFactory:org.eclipse.emf.parsley.tests.views.library.TestSaveableTreeView"
             id="org.eclipse.emf.parsley.tests.views.testsaveabletreeview"
             name="Library Test Saveable Tree View"

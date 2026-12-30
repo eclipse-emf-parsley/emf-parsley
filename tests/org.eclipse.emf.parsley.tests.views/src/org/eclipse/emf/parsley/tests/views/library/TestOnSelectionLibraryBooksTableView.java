@@ -21,4 +21,6 @@ import org.eclipse.emf.parsley.views.OnSelectionTableView;
  */
 public class TestOnSelectionLibraryBooksTableView extends OnSelectionTableView {
 
+	public static final String DEFAULT_VIEW_ID = "org.eclipse.emf.parsley.tests.views.librarybookstableview";
+
 }

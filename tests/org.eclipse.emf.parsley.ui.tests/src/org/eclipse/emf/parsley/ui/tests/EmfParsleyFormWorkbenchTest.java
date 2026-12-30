@@ -17,13 +17,9 @@ import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.requireB
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.selectComboItem;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
-
-import java.util.ArrayList;
-import java.util.List;
 
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EStructuralFeature;
@@ -39,9 +35,7 @@ import org.eclipse.jface.viewers.StructuredSelection;
 import org.eclipse.jface.viewers.TreeViewer;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Text;
-import org.eclipse.ui.IEditorPart;
 import org.eclipse.ui.IPageLayout;
-import org.eclipse.ui.IPropertyListener;
 import org.eclipse.ui.views.contentoutline.ContentOutline;
 import org.junit.After;
 import org.junit.Before;
@@ -154,7 +148,7 @@ public class EmfParsleyFormWorkbenchTest extends AbstractLibraryWorkbenchTest {
 		view = openView(FORM_VIEW_ID, OnSelectionFormView.class);
 		activatePart(editor);
 		var name = boundText(selectAndFindForm(library), library, LIBRARY__NAME);
-		assertEditorNotifiedBy(() -> name.setText("Renamed model"));
+		assertEditorNotifiedBy(editor, () -> name.setText("Renamed model"));
 	}
 
 	@Test
@@ -163,7 +157,7 @@ public class EmfParsleyFormWorkbenchTest extends AbstractLibraryWorkbenchTest {
 		activatePart(editor);
 		var book = (Book) library.getStock().getFirst();
 		var author = requireBoundControl(selectAndFindForm(book), Combo.class, book, BOOK__AUTHOR);
-		assertEditorNotifiedBy(() -> selectComboItem(author, ""));
+		assertEditorNotifiedBy(editor, () -> selectComboItem(author, ""));
 	}
 
 	private void assertReceivesOutlineSelection(OnSelectionFormView detailView) throws Exception {
@@ -179,24 +173,6 @@ public class EmfParsleyFormWorkbenchTest extends AbstractLibraryWorkbenchTest {
 		var address = requireBoundControl(detailForm(detailView, FormDetailComposite.class),
 				Text.class, library, ADDRESSABLE__ADDRESS);
 		assertEquals("Library's address", address.getText());
-	}
-
-	private void assertEditorNotifiedBy(Runnable edit) {
-		assertFalse(editor.isDirty());
-		var notifications = new ArrayList<Boolean>();
-		IPropertyListener listener = (source, property) -> {
-			if (source == editor && property == IEditorPart.PROP_DIRTY) {
-				notifications.add(editor.isDirty());
-			}
-		};
-		editor.addPropertyListener(listener);
-		try {
-			edit.run();
-			waitUntil("source editor dirty notification", 5000, () -> !notifications.isEmpty());
-			assertEquals(List.of(true), notifications);
-		} finally {
-			editor.removePropertyListener(listener);
-		}
 	}
 
 	private FormDetailComposite selectAndFindForm(EObject element) {

@@ -11,6 +11,7 @@ package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSameElementsIgnoringOrder;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTableRowDataIgnoringOrder;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findColumnIndex;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
 import static org.junit.Assert.assertEquals;
@@ -26,6 +27,7 @@ import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.parsley.editors.EmfTreeEditor;
 import org.eclipse.emf.parsley.examples.library.Book;
 import org.eclipse.emf.parsley.examples.library.Library;
+import org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryBooksTableFormView;
 import org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryBooksTableView;
 import org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryTreeViewWithResourceURI;
 import org.eclipse.jface.viewers.TableViewer;
@@ -130,6 +132,58 @@ public class EmfParsleyOnSelectionWorkbenchTest extends AbstractLibraryWorkbench
 		var reopenedTable = viewTableViewer(reopenedView);
 		activatePart(editor);
 		selectAndAssertBooksDisplayed(editor, editorTree, reopenedTable, writer, books);
+	}
+
+	@Test
+	public void routesEditorSelectionToDefaultTable() throws Exception {
+		var view = openView(TestOnSelectionLibraryBooksTableView.DEFAULT_VIEW_ID,
+				TestOnSelectionLibraryBooksTableView.class);
+		assertDefaultTableTracksEditorSelection(viewTableViewer(view));
+	}
+
+	@Test
+	public void routesEditorSelectionToDefaultTableFormMaster() throws Exception {
+		var view = openView(TestOnSelectionLibraryBooksTableFormView.DEFAULT_VIEW_ID,
+				TestOnSelectionLibraryBooksTableFormView.class);
+		assertDefaultTableTracksEditorSelection(viewTableViewer(view));
+	}
+
+	@Test
+	public void usesCustomContentProviderForExternalSelection() throws Exception {
+		var view = openView(TestOnSelectionLibraryBooksTableFormView.CUSTOM_PROVIDER_VIEW_ID,
+				TestOnSelectionLibraryBooksTableFormView.class);
+		var table = viewTableViewer(view);
+		var file = importLibraryModel();
+		var editor = openLibraryTreeEditor(file);
+		var tree = editorTreeViewer(editor);
+		var library = (Library) loadedLibraryResource(tree, file).getContents().getFirst();
+		var writer = library.getWriters().getFirst();
+		assertEquals(2, writer.getBooks().size());
+
+		activatePart(editor);
+		assertRowsForEditorSelection(editor, tree, table, writer, writer.getBooks().toArray());
+	}
+
+	private void assertDefaultTableTracksEditorSelection(TableViewer table) throws Exception {
+		var file = importLibraryModel();
+		var editor = openLibraryTreeEditor(file);
+		var tree = editorTreeViewer(editor);
+		var resource = loadedLibraryResource(tree, file);
+		var library = (Library) resource.getContents().getFirst();
+		var books = libraryBooks(library).toArray();
+		activatePart(editor);
+
+		assertRowsForEditorSelection(editor, tree, table, library, books);
+		assertRowsForEditorSelection(editor, tree, table, resource, books);
+		assertRowsForEditorSelection(editor, tree, table, library.getWriters().getFirst());
+	}
+
+	private void assertRowsForEditorSelection(EmfTreeEditor editor, TreeViewer tree,
+			TableViewer table, Object input, Object... expectedRows) {
+		select(tree, input);
+		assertPartSelection(editor, tree, input);
+		assertSame(input, table.getInput());
+		assertTableRowDataIgnoringOrder(table, expectedRows);
 	}
 
 	private static List<Book> libraryBooks(Library library) {

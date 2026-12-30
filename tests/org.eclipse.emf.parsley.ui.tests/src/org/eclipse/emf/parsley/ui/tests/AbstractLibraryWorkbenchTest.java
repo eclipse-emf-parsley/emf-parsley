@@ -11,8 +11,12 @@ package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.e4.core.contexts.IEclipseContext;
@@ -25,11 +29,13 @@ import org.eclipse.emf.parsley.tests.views.library.LibraryFixtures;
 import org.eclipse.emf.parsley.ui.junit4.parsley.AbstractEmfParsleyWorkbenchTest;
 import org.eclipse.jface.viewers.TreeViewer;
 import org.eclipse.swt.widgets.Composite;
+import org.eclipse.ui.IEditorPart;
+import org.eclipse.ui.IPropertyListener;
 import org.eclipse.ui.IViewPart;
 import org.eclipse.ui.PartInitException;
 
 /**
- * Mechanical Library fixture setup using the workbench harness's ownership.
+ * Shared Library fixture setup and observations for workbench tests.
  *
  * @author Lorenzo Bettini
  */
@@ -70,6 +76,24 @@ abstract class AbstractLibraryWorkbenchTest extends AbstractEmfParsleyWorkbenchT
 		// The compatibility workbench stores the part parent in its local context.
 		var root = context.getLocal(Composite.class);
 		return requireUniqueDescendant(root, type, form -> true, id + " detail form");
+	}
+
+	final void assertEditorNotifiedBy(EmfTreeEditor editor, Runnable edit) {
+		assertFalse(editor.isDirty());
+		var notifications = new ArrayList<Boolean>();
+		IPropertyListener listener = (source, property) -> {
+			if (source == editor && property == IEditorPart.PROP_DIRTY) {
+				notifications.add(editor.isDirty());
+			}
+		};
+		editor.addPropertyListener(listener);
+		try {
+			edit.run();
+			waitUntil("source editor dirty notification", 5000, () -> !notifications.isEmpty());
+			assertEquals(List.of(true), notifications);
+		} finally {
+			editor.removePropertyListener(listener);
+		}
 	}
 
 	final void awaitQueuedSaveableViewCallbacks(String description, int timeoutMillis) {

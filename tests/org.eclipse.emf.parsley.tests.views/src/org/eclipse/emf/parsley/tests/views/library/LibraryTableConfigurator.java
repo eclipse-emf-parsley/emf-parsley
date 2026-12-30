@@ -24,4 +24,14 @@ public class LibraryTableConfigurator extends Configurator {
 		return EXTLibraryPackage.Literals.BOOK;
 	}
 
+	/**
+	 * Supplies the column type for the Library Books table-form contribution.
+	 *
+	 * @param requestor the view requesting its column type
+	 * @return the column EClass
+	 */
+	public EClass eClass(TestOnSelectionLibraryBooksTableFormView requestor) {
+		return EXTLibraryPackage.Literals.BOOK;
+	}
+
 }

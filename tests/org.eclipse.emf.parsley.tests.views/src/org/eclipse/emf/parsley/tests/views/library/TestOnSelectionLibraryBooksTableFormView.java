@@ -10,15 +10,21 @@
  * Contributors:
  * Lorenzo Bettini - Initial contribution and API
  *******************************************************************************/
-package org.eclipse.emf.parsley.tests.swtbot.views;
+package org.eclipse.emf.parsley.tests.views.library;
 
 import org.eclipse.emf.parsley.views.OnSelectionTableFormView;
 
-
 /**
+ * Library Books contribution for the selection-driven table form.
+ *
  * @author Lorenzo Bettini
  *
  */
 public class TestOnSelectionLibraryBooksTableFormView extends OnSelectionTableFormView {
+
+	public static final String DEFAULT_VIEW_ID = "org.eclipse.emf.parsley.tests.views.librarybookstableformview";
+
+	public static final String CUSTOM_PROVIDER_VIEW_ID =
+			DEFAULT_VIEW_ID + "customcontentprovider";
 
 }
