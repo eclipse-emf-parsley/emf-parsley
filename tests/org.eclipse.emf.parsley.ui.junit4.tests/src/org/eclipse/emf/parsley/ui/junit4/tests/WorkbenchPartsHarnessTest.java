@@ -177,6 +177,34 @@ public class WorkbenchPartsHarnessTest extends AbstractWorkbenchTest {
 	}
 
 	@Test
+	public void savesPartDirectlyWithoutActivatingIt() throws Exception {
+		var view = openView(HarnessSaveableView.ID, HarnessSaveableView.class);
+		var active = openView(HarnessTestView.ID, HarnessTestView.class);
+		activatePart(active);
+		view.edit();
+
+		savePartDirectly(view);
+
+		assertFalse(view.isDirty());
+		assertSame(active, getActivePage().getActivePart());
+	}
+
+	@Test
+	public void reportsDirectSaveRefusedThroughItsMonitor() throws Exception {
+		var view = openView(HarnessSaveableView.ID, HarnessSaveableView.class);
+		view.edit();
+		view.refuseSave = true;
+		try {
+			var failure = assertThrows(AssertionError.class, () -> savePartDirectly(view));
+			assertTrue(failure.getMessage(), failure.getMessage().contains("was cancelled"));
+			assertTrue(view.isDirty());
+		} finally {
+			view.refuseSave = false;
+			view.doSave(new NullProgressMonitor());
+		}
+	}
+
+	@Test
 	public void reportsTheCommandIdAndCauseWhenExecutionFails() {
 		var commandId = "org.eclipse.emf.parsley.ui.junit4.tests.undefinedCommand";
 		var failure = assertThrows(AssertionError.class, () -> executeWorkbenchCommand(commandId));

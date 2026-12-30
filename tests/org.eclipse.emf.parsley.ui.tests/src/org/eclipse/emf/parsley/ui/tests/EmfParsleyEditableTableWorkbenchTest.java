@@ -28,7 +28,6 @@ import static org.junit.Assert.assertTrue;
 import java.util.List;
 
 import org.eclipse.core.resources.IFile;
-import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.emf.common.command.CommandStack;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.edit.command.SetCommand;
@@ -54,7 +53,6 @@ public class EmfParsleyEditableTableWorkbenchTest extends AbstractEmfParsleyWork
 	private static final String VIEW_ID = "org.eclipse.emf.parsley.tests.editabletable";
 	private static final String STRING_COLUMN = "stringFeature";
 	private static final String EDITED_VALUE = "revised text";
-	private static final int TIMEOUT_MILLIS = 5000;
 
 	private IFile file;
 	private SaveableTableView view;
@@ -116,8 +114,7 @@ public class EmfParsleyEditableTableWorkbenchTest extends AbstractEmfParsleyWork
 		assertFalse(view.isDirty());
 		withDirtyNotifications(view, notifications -> {
 			applyTextEdit(STRING_COLUMN, EDITED_VALUE);
-			waitUntil("editable view to report the edit", TIMEOUT_MILLIS, () -> !notifications.isEmpty());
-			assertEquals(List.of(true), notifications);
+			awaitDirtyNotifications(view, notifications, List.of(true));
 
 			saveView();
 
@@ -188,10 +185,7 @@ public class EmfParsleyEditableTableWorkbenchTest extends AbstractEmfParsleyWork
 
 	private void saveView() {
 		processPendingEvents();
-		var monitor = new NullProgressMonitor();
-		view.doSave(monitor);
-		assertFalse("Saving the owned table was cancelled", monitor.isCanceled());
-		assertFalse("The owned editable table should be clean after saving", view.isDirty());
+		savePartDirectly(view);
 	}
 
 	private TableItem row() {

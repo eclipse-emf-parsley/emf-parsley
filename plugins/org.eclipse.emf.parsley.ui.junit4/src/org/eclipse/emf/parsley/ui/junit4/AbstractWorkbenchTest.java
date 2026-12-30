@@ -12,6 +12,7 @@ package org.eclipse.emf.parsley.ui.junit4;
 import static org.eclipse.emf.parsley.junit4.ui.util.ContextMenuTestUtils.runContextMenuAction;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSingleSelection;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
@@ -33,6 +34,7 @@ import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.runtime.Adapters;
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.emf.parsley.junit4.ui.util.SwtEventWait;
 import org.eclipse.jface.action.IAction;
 import org.eclipse.jface.action.IContributionManager;
@@ -321,6 +323,25 @@ public abstract class AbstractWorkbenchTest {
 	}
 
 	/**
+	 * Saves the part once by calling {@link ISaveablePart#doSave} directly with
+	 * a new progress monitor, without activation, Save enablement or command
+	 * routing. Use {@link #saveActivePart()} to exercise Workbench Save. Call on
+	 * the workbench UI thread while the part is open.
+	 *
+	 * @param <P> the saveable workbench part type
+	 * @param part the live part to save
+	 * @throws AssertionError if called off the workbench UI thread, the part
+	 *         cancels the monitor to refuse the save, or it is still dirty
+	 */
+	protected final <P extends IWorkbenchPart & ISaveablePart> void savePartDirectly(P part) {
+		getDisplay();
+		var monitor = new NullProgressMonitor();
+		part.doSave(monitor);
+		assertFalse("Saving " + part.getTitle() + " was cancelled", monitor.isCanceled());
+		assertFalse(part.getTitle() + " is still dirty after saving", part.isDirty());
+	}
+
+	/**
 	 * Observes the supplied part's dirty property notifications in delivery order
 	 * while the callback runs on the workbench UI thread. It records the value
 	 * of {@code isDirty()} at each notification, not the initial state.
@@ -347,6 +368,29 @@ public abstract class AbstractWorkbenchTest {
 		} finally {
 			part.removePropertyListener(listener);
 		}
+	}
+
+	/**
+	 * Waits up to five seconds until the list observed by
+	 * {@link #withDirtyNotifications(IWorkbenchPart, Consumer)} holds as many
+	 * notifications as expected, then checks their exact order and that the
+	 * part's current dirty state equals the last expected value. Call on the
+	 * workbench UI thread from within the observation callback.
+	 *
+	 * @param <P> the saveable workbench part type
+	 * @param part the observed live part
+	 * @param notifications the live list supplied to the observation callback
+	 * @param expected the complete non-empty sequence of expected dirty values
+	 * @throws AssertionError if the notifications do not arrive before the
+	 *         deadline, differ from the expected sequence, or the part's
+	 *         current dirty state differs from the last expected value
+	 */
+	protected final <P extends IWorkbenchPart & ISaveablePart> void awaitDirtyNotifications(P part,
+			List<Boolean> notifications, List<Boolean> expected) {
+		waitUntil("dirty notifications " + expected + " from " + part.getTitle(), COMMAND_TIMEOUT_MILLIS,
+				() -> notifications.size() >= expected.size());
+		assertEquals("Dirty notifications from " + part.getTitle(), expected, notifications);
+		assertEquals("Current dirty state of " + part.getTitle(), expected.getLast(), part.isDirty());
 	}
 
 	private void executeWhenEnabled(String commandId) {

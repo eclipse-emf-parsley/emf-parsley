@@ -110,7 +110,10 @@ outcome.
 Use `withDirtyNotifications(part, notifications -> { ... })` to check
 ordered dirty notifications around an edit, Undo, or Save. The callback
 receives a read-only live list for that part; it can check synchronous
-notifications immediately or wait for a specific queued notification.
+notifications immediately or use `awaitDirtyNotifications(part,
+notifications, expected)` to wait for queued ones. `savePartDirectly(part)`
+calls the part's own save and checks that it completed; `saveActivePart()`
+instead routes Workbench Save to the active part.
 Use `reloadPersistedModel(file)` to verify a single-root model independently
 of the one open in the workbench.
 

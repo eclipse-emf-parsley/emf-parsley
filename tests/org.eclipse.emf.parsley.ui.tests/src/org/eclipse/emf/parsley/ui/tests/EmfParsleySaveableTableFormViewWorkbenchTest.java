@@ -92,7 +92,7 @@ public class EmfParsleySaveableTableFormViewWorkbenchTest
 		select(viewer, book);
 		titleControl(book).setText(EDITED_TITLE);
 
-		saveOwnedView(view);
+		savePartDirectly(view);
 
 		var persisted = (Library) reloadPersistedModel(file).getContents().getFirst();
 		assertEquals(List.of(EDITED_TITLE, "Another Book"), persisted.getBooks().stream().map(Book::getTitle).toList());

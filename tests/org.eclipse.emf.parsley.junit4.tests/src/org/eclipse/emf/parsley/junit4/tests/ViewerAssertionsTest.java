@@ -25,6 +25,7 @@ import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUnique
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitCellText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementDisplayed;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementNotDisplayed;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitItemAbsent;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitItemPresent;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitSingleSelection;
@@ -192,6 +193,29 @@ public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 			awaitCellText(viewer, element, "title", "new");
 
 			assertCellText(findUniqueItemByData(table.getItems(), element), "title", "new");
+		});
+	}
+
+	@Test
+	public void waitsForQueuedTextOfRecreatedNestedTreeItem() {
+		syncExecVoid(() -> {
+			var viewer = new TreeViewer(getShell());
+			var root = new TreeItem(viewer.getTree(), SWT.NONE);
+			root.setData(new Object());
+			var element = new Object();
+			var child = new TreeItem(root, SWT.NONE);
+			child.setData(element);
+			child.setText("old");
+			getDisplay().asyncExec(() -> {
+				child.dispose();
+				var replacement = new TreeItem(root, SWT.NONE);
+				replacement.setData(element);
+				replacement.setText("new");
+			});
+
+			awaitElementText(viewer, element, "new");
+
+			assertEquals("new", findUniqueItemByData(root.getItems(), element).getText());
 		});
 	}
 

@@ -82,7 +82,7 @@ public class EmfParsleySaveableViewPersistenceWorkbenchTest extends AbstractSave
 					EDITED_NAME));
 			awaitDirtyNotifications(view, notifications, List.of(true));
 
-			saveOwnedView(view);
+			savePartDirectly(view);
 
 			assertEquals(List.of(true, false), notifications);
 			assertFalse(fixture.stack().isSaveNeeded());
@@ -95,7 +95,7 @@ public class EmfParsleySaveableViewPersistenceWorkbenchTest extends AbstractSave
 		var writer = fixture.model().getWriters().getFirst();
 		execute(fixture, DeleteCommand.create(fixture.view().getEditingDomain(), writer));
 
-		saveOwnedView(fixture.view());
+		savePartDirectly(fixture.view());
 
 		var resource = reloadPersistedModel(fixture.file());
 		assertTrue("Reload warnings: " + resource.getWarnings(), resource.getWarnings().isEmpty());
@@ -148,7 +148,7 @@ public class EmfParsleySaveableViewPersistenceWorkbenchTest extends AbstractSave
 		execute(fixture, SetCommand.create(view.getEditingDomain(), invalid, CLASS_FOR_VALIDATION__NOT_EMPTY,
 				CORRECTED_VALUE));
 
-		saveOwnedView(view);
+		savePartDirectly(view);
 
 		var persisted = (TestContainer) reloadPersistedModel(fixture.file()).getContents().getFirst();
 		assertEquals(List.of(CORRECTED_VALUE),

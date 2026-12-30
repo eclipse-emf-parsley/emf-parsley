@@ -154,6 +154,27 @@ public final class ViewerWait {
 				() -> expected.equals(cellText(findItem(rootItems(viewer), element), column)));
 	}
 
+	/**
+	 * Waits up to five seconds for a materialized table row or tree item, at
+	 * any depth, to render the expected text through {@link Item#getText()},
+	 * that is, the first column of a table or the main label of a tree. The
+	 * item is looked up by identity at each observation, so it can be
+	 * recreated by a refresh. Call on the live viewer's display thread.
+	 *
+	 * @param viewer the live table or tree viewer
+	 * @param element the item's widget data, compared by identity
+	 * @param expected the expected item text
+	 * @throws IllegalArgumentException if the viewer is neither a table nor a tree viewer
+	 * @throws AssertionError if the text is not observed before the deadline
+	 */
+	public static void awaitElementText(StructuredViewer viewer, Object element, String expected) {
+		SwtEventWait.waitUntil(viewer.getControl().getDisplay(), "item of " + element + " to render " + expected,
+				TIMEOUT_MILLIS, () -> {
+					var item = findItem(rootItems(viewer), element);
+					return item != null && expected.equals(item.getText());
+				});
+	}
+
 	private static String cellText(Item item, int column) {
 		return switch (item) {
 		case TableItem row -> row.getText(column);

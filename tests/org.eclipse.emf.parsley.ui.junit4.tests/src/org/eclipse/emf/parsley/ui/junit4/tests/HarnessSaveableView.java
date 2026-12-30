@@ -23,6 +23,8 @@ public class HarnessSaveableView extends HarnessTestView implements ISaveablePar
 
 	private boolean dirty;
 
+	boolean refuseSave;
+
 	void edit() {
 		setDirty(true);
 	}
@@ -33,6 +35,10 @@ public class HarnessSaveableView extends HarnessTestView implements ISaveablePar
 
 	@Override
 	public void doSave(IProgressMonitor monitor) {
+		if (refuseSave) {
+			monitor.setCanceled(true);
+			return;
+		}
 		setDirty(false);
 	}
 

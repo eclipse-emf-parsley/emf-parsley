@@ -14,6 +14,7 @@ import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literal
 import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.requireBoundControl;
 import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementText;
 import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
@@ -79,7 +80,7 @@ public class EmfParsleySaveableTreeFormViewWorkbenchTest extends AbstractSaveabl
 
 		nameControl().setText(EDITED_NAME);
 
-		awaitRootLabel("Library " + EDITED_NAME);
+		awaitElementText(viewer, library, "Library " + EDITED_NAME);
 	}
 
 	@Test
@@ -88,14 +89,14 @@ public class EmfParsleySaveableTreeFormViewWorkbenchTest extends AbstractSaveabl
 		var name = nameControl();
 		name.setText(EDITED_NAME);
 		var edit = requireUndoCommand(stack, SetCommand.class);
-		awaitRootLabel("Library " + EDITED_NAME);
+		awaitElementText(viewer, library, "Library " + EDITED_NAME);
 
 		undo();
 
 		assertSame(edit, stack.getRedoCommand());
 		assertEquals(ORIGINAL_NAME, library.getName());
 		assertEquals(ORIGINAL_NAME, name.getText());
-		awaitRootLabel("Library " + ORIGINAL_NAME);
+		awaitElementText(viewer, library, "Library " + ORIGINAL_NAME);
 	}
 
 	@Test
@@ -112,10 +113,5 @@ public class EmfParsleySaveableTreeFormViewWorkbenchTest extends AbstractSaveabl
 
 	private Text nameControl() {
 		return requireBoundControl(detailForm(view, FormDetailComposite.class), Text.class, library, LIBRARY__NAME);
-	}
-
-	private void awaitRootLabel(String expected) {
-		waitUntil("master label " + expected, TIMEOUT_MILLIS,
-				() -> expected.equals(findUniqueItemByData(viewer.getTree().getItems(), library).getText()));
 	}
 }

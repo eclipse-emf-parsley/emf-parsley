@@ -16,7 +16,6 @@ import static org.eclipse.emf.parsley.junit4.ui.util.ContextMenuTestUtils.runCon
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.selectComboItem;
 import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireSingleCommandResult;
 import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
@@ -98,8 +97,7 @@ public class EmfParsleySelectionEditingWorkbenchTest extends AbstractLibraryWork
 		assertFalse(editor.isDirty());
 		withDirtyNotifications(editor, notifications -> {
 			edit.run();
-			waitUntil("source editor dirty notification", 5000, () -> !notifications.isEmpty());
-			assertEquals(List.of(true), notifications);
+			awaitDirtyNotifications(editor, notifications, List.of(true));
 		});
 	}
 }

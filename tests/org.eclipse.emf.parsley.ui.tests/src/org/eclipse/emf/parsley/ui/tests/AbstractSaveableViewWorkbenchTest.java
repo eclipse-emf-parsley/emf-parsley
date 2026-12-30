@@ -18,11 +18,9 @@ import java.util.List;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.runtime.CoreException;
-import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.emf.common.command.BasicCommandStack;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.parsley.examples.library.Library;
-import org.eclipse.emf.parsley.views.AbstractSaveableView;
 import org.eclipse.emf.parsley.views.AbstractSaveableViewerView;
 import org.eclipse.jface.viewers.StructuredViewer;
 import org.eclipse.ui.PartInitException;
@@ -75,28 +73,6 @@ abstract class AbstractSaveableViewWorkbenchTest extends AbstractLibraryWorkbenc
 		var opened = new SaveableViewFixture<>(file, view, viewer, model, (BasicCommandStack) domain.getCommandStack());
 		fixtures.add(opened);
 		return opened;
-	}
-
-	/**
-	 * Waits for the view's queued dirty notifications, then checks their exact
-	 * order and the view's current dirty state.
-	 */
-	final void awaitDirtyNotifications(AbstractSaveableView view, List<Boolean> notifications,
-			List<Boolean> expected) {
-		waitUntil("dirty notifications " + expected + " from " + view.getPartName(), TIMEOUT_MILLIS,
-				() -> notifications.size() >= expected.size());
-		assertEquals(expected, notifications);
-		assertEquals(expected.getLast(), view.isDirty());
-	}
-
-	/**
-	 * Saves the view directly and checks that the save completed and left it clean.
-	 */
-	final void saveOwnedView(AbstractSaveableView view) {
-		var monitor = new NullProgressMonitor();
-		view.doSave(monitor);
-		assertFalse("Saving " + view.getPartName() + " was cancelled", monitor.isCanceled());
-		assertFalse(view.isDirty());
 	}
 
 	@After

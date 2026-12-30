@@ -73,6 +73,23 @@ public class WorkbenchObservationTest extends AbstractWorkbenchTest {
 	}
 
 	@Test
+	public void awaitsQueuedDirtyNotificationsInOrder() throws Exception {
+		var view = openView(HarnessSaveableView.ID, HarnessSaveableView.class);
+
+		withDirtyNotifications(view, notifications -> {
+			getDisplay().asyncExec(view::edit);
+			assertTrue(notifications.isEmpty());
+
+			awaitDirtyNotifications(view, notifications, List.of(true));
+
+			view.doSave(null);
+			assertThrows(AssertionError.class,
+					() -> awaitDirtyNotifications(view, notifications, List.of(true, true)));
+			awaitDirtyNotifications(view, notifications, List.of(true, false));
+		});
+	}
+
+	@Test
 	public void opensSeparatePropertiesAndRevealsItsTree() throws Exception {
 		var primary = openProperties("observation.primary");
 		var secondary = openProperties("observation.secondary");

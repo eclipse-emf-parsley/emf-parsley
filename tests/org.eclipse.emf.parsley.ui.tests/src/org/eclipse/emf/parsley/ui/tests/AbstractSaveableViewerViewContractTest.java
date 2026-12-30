@@ -11,16 +11,20 @@ package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.ContextMenuTestUtils.contextMenuActionLabels;
 import static org.eclipse.emf.parsley.junit4.ui.util.ContextMenuTestUtils.runContextMenuAction;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findColumnIndex;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementDisplayed;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementNotDisplayed;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitSingleSelection;
 import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireSingleCommandResult;
 import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.runtime.CoreException;
@@ -31,6 +35,10 @@ import org.eclipse.emf.parsley.examples.library.Book;
 import org.eclipse.emf.parsley.examples.library.Library;
 import org.eclipse.emf.parsley.views.AbstractSaveableViewerView;
 import org.eclipse.jface.viewers.StructuredViewer;
+import org.eclipse.jface.viewers.TreeViewer;
+import org.eclipse.swt.widgets.Table;
+import org.eclipse.swt.widgets.Tree;
+import org.eclipse.swt.widgets.TreeItem;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -114,13 +122,52 @@ public abstract class AbstractSaveableViewerViewContractTest<V extends Structure
 	@Test
 	public void deletesSelectionThroughPopup() {
 		var deleted = library.getBooks().getLast();
+		var remaining = library.getBooks().getFirst();
 		select(viewer, deleted);
 		awaitElementDisplayed(viewer, deleted);
+		var expected = displayedTexts();
+		assertEquals(renderedBook("Another Book"), expected.get(deleted));
+		assertEquals(renderedBook("Lorenzo's Book"), expected.get(remaining));
+		expected.remove(deleted);
 
 		runContextMenuAction(viewer, "Delete");
 
 		requireUndoCommand(stack, DeleteCommand.class);
 		assertFalse(library.getBooks().contains(deleted));
 		awaitElementNotDisplayed(viewer, deleted);
+		assertEquals(List.copyOf(expected.entrySet()), List.copyOf(displayedTexts().entrySet()));
+	}
+
+	/**
+	 * Returns the elements of the displayed items in display order, with the
+	 * main label of each tree item or the title cell of each table row.
+	 */
+	private Map<Object, String> displayedTexts() {
+		var texts = new LinkedHashMap<Object, String>();
+		switch (viewer.getControl()) {
+		case Tree tree -> collectExpandedTreeTexts(tree.getItems(), texts);
+		case Table table -> {
+			int title = findColumnIndex(table, "title");
+			for (var row : table.getItems()) {
+				texts.put(row.getData(), row.getText(title));
+			}
+		}
+		default -> throw new IllegalStateException("Unexpected viewer control " + viewer.getControl());
+		}
+		return texts;
+	}
+
+	private static void collectExpandedTreeTexts(TreeItem[] items, Map<Object, String> texts) {
+		for (var item : items) {
+			texts.put(item.getData(), item.getText());
+			if (item.getExpanded()) {
+				collectExpandedTreeTexts(item.getItems(), texts);
+			}
+		}
+	}
+
+	private String renderedBook(String title) {
+		// trees render the contributed label, tables only the title feature
+		return viewer instanceof TreeViewer ? "Book: " + title : title;
 	}
 }
