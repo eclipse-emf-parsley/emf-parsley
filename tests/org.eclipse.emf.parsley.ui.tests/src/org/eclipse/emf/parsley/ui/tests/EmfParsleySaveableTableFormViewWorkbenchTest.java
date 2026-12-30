@@ -9,71 +9,96 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.ui.tests;
 
-import static org.eclipse.emf.parsley.junit4.ui.util.ContextMenuTestUtils.runContextMenuAction;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTableRowDataIgnoringOrder;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitItemAbsent;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitItemPresent;
-import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireSingleCommandResult;
+import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.BOOK__TITLE;
+import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.requireBoundControl;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitCellText;
 import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
-import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertInitialBookTitles;
+import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertBookTable;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
 
-import org.eclipse.emf.edit.command.CreateChildCommand;
+import java.util.List;
+
+import org.eclipse.emf.edit.command.SetCommand;
+import org.eclipse.emf.parsley.composite.FormDetailComposite;
 import org.eclipse.emf.parsley.examples.library.Book;
 import org.eclipse.emf.parsley.examples.library.Library;
 import org.eclipse.emf.parsley.tests.views.library.TestSaveableResourceTableFormView;
 import org.eclipse.jface.viewers.TableViewer;
-import org.junit.Before;
+import org.eclipse.swt.widgets.Text;
 import org.junit.Test;
 
 /**
- * Exercises rendering and popup-driven row changes in the contributed
- * saveable table-form master.
+ * Specifies the saveable table-form view: the objects of the configured
+ * EClass are the master rows, and the detail form edits the selected row
+ * through the view's editing domain, refreshing the master and saving with
+ * the view.
  *
  * @author Lorenzo Bettini
  */
-public class EmfParsleySaveableTableFormViewWorkbenchTest extends AbstractSaveableViewWorkbenchTest {
+public class EmfParsleySaveableTableFormViewWorkbenchTest
+		extends AbstractSaveableViewerViewContractTest<TableViewer> {
 
-	private static final String TABLE_FORM_ID = VIEW_PREFIX + ".testsaveableresourcetableformview";
+	private static final String EDITED_TITLE = "Edited title";
 
-	private SaveableViewFixture<TableViewer, Library> fixture;
-
-	@Before
-	public void openTableForm() throws Exception {
-		fixture = openLibraryView(TABLE_FORM_ID, TestSaveableResourceTableFormView.class, TableViewer.class);
+	public EmfParsleySaveableTableFormViewWorkbenchTest() {
+		super(VIEW_PREFIX + ".testsaveableresourcetableformview", TestSaveableResourceTableFormView.class,
+				TableViewer.class);
 	}
 
 	@Test
-	public void rendersInitialTitles() {
-		assertInitialBookTitles(fixture.viewer(), fixture.model());
+	public void displaysConfiguredEClassAsColumnsAndRows() {
+		assertBookTable(viewer, library);
 	}
 
 	@Test
-	public void addsRowThroughPopup() {
-		var table = fixture.viewer();
-		var books = fixture.model().getBooks();
-		var first = books.getFirst();
-		var second = books.getLast();
-		assertTableRowDataIgnoringOrder(table, first, second);
+	public void bindsDetailFormToSelectedRow() {
+		var book = library.getBooks().getFirst();
 
-		select(table, first);
-		runContextMenuAction(table, "New Sibling", "Book");
+		select(viewer, book);
 
-		var added = requireSingleCommandResult(requireUndoCommand(fixture.stack(), CreateChildCommand.class), Book.class);
-		awaitItemPresent(table, added);
-		assertTableRowDataIgnoringOrder(table, first, second, added);
+		assertEquals("Lorenzo's Book", titleControl(book).getText());
 	}
 
 	@Test
-	public void removesRowThroughPopup() {
-		var table = fixture.viewer();
-		var books = fixture.model().getBooks();
-		var deleted = books.getFirst();
-		var remaining = books.getLast();
-		assertTableRowDataIgnoringOrder(table, deleted, remaining);
+	public void executesDetailEditAsCommandOfTheView() {
+		var book = library.getBooks().getFirst();
+		select(viewer, book);
+		var title = titleControl(book);
 
-		selectAndRunContextMenuAction(table, deleted, "Delete");
+		withDirtyNotifications(view, notifications -> {
+			title.setText(EDITED_TITLE);
 
-		awaitItemAbsent(table, deleted);
-		assertTableRowDataIgnoringOrder(table, remaining);
+			var edit = requireUndoCommand(stack, SetCommand.class);
+			assertSame(book, edit.getOwner());
+			assertEquals(EDITED_TITLE, book.getTitle());
+			awaitDirtyNotifications(view, notifications, List.of(true));
+		});
+	}
+
+	@Test
+	public void refreshesMasterRowAfterDetailEdit() {
+		var book = library.getBooks().getFirst();
+		select(viewer, book);
+
+		titleControl(book).setText(EDITED_TITLE);
+
+		awaitCellText(viewer, book, "title", EDITED_TITLE);
+	}
+
+	@Test
+	public void persistsDetailEditWhenViewIsSaved() {
+		var book = library.getBooks().getFirst();
+		select(viewer, book);
+		titleControl(book).setText(EDITED_TITLE);
+
+		saveOwnedView(view);
+
+		var persisted = (Library) reloadPersistedModel(file).getContents().getFirst();
+		assertEquals(List.of(EDITED_TITLE, "Another Book"), persisted.getBooks().stream().map(Book::getTitle).toList());
+	}
+
+	private Text titleControl(Book book) {
+		return requireBoundControl(detailForm(view, FormDetailComposite.class), Text.class, book, BOOK__TITLE);
 	}
 }

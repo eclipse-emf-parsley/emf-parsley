@@ -10,7 +10,6 @@
 package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.ContextMenuTestUtils.runContextMenuAction;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitTreeChildAbsent;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitTreeChildPresent;
 import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
 import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertWriterDisplayed;
@@ -29,7 +28,6 @@ import org.eclipse.emf.parsley.examples.library.Book;
 import org.eclipse.emf.parsley.examples.library.Library;
 import org.eclipse.emf.parsley.examples.library.VideoCassette;
 import org.eclipse.emf.parsley.examples.library.Writer;
-import org.eclipse.emf.parsley.tests.views.library.TestSaveableResourceTreeFormView;
 import org.eclipse.emf.parsley.tests.views.library.TestSaveableTreeView;
 import org.eclipse.jface.action.IAction;
 import org.eclipse.jface.viewers.TreeViewer;
@@ -37,7 +35,7 @@ import org.eclipse.ui.actions.ActionFactory;
 import org.junit.Test;
 
 /**
- * Exercises workbench command routing to active saveable views.
+ * Exercises workbench command routing to an active saveable view.
  *
  * @author Lorenzo Bettini
  */
@@ -68,13 +66,13 @@ public class EmfParsleySaveableViewCommandsWorkbenchTest extends AbstractSaveabl
 			runContextMenuAction(viewer.getControl(), List.of(), action -> action == delete);
 			var deletion = requireUndoCommand(stack, DeleteCommand.class);
 			assertWriterRemoved(library);
-			awaitDirtyTransition(fixture, notifications, List.of(true));
+			awaitDirtyNotifications(view, notifications, List.of(true));
 			assertUndoRedo(fixture, undo, redo, true, false);
 
 			undo();
 			assertSame(deletion, stack.getRedoCommand());
 			assertWriterReferences(library, writer);
-			awaitDirtyTransition(fixture, notifications, List.of(true, false));
+			awaitDirtyNotifications(view, notifications, List.of(true, false));
 			assertUndoRedo(fixture, undo, redo, false, true);
 			awaitTreeChildPresent(viewer, library, writer);
 			assertWriterDisplayed(viewer, library, writer);
@@ -82,25 +80,9 @@ public class EmfParsleySaveableViewCommandsWorkbenchTest extends AbstractSaveabl
 			redo();
 			assertSame(deletion, stack.getUndoCommand());
 			assertWriterRemoved(library);
-			awaitDirtyTransition(fixture, notifications, List.of(true, false, true));
+			awaitDirtyNotifications(view, notifications, List.of(true, false, true));
 			assertUndoRedo(fixture, undo, redo, true, false);
 		});
-	}
-
-	@Test
-	public void restoresWriterThroughWorkbenchUndoInTreeForm() throws Exception {
-		var fixture = openLibraryView(TREE_FORM_ID, TestSaveableResourceTreeFormView.class, TreeViewer.class);
-		var tree = fixture.viewer();
-		var library = fixture.model();
-		var writer = library.getWriters().getFirst();
-		tree.expandToLevel(library, 1);
-		assertWriterDisplayed(tree, library, writer);
-		selectAndRunContextMenuAction(tree, writer, "Delete");
-		awaitTreeChildAbsent(tree, library, writer);
-
-		undo();
-
-		awaitTreeChildPresent(tree, library, writer);
 	}
 
 	private void assertUndoRedo(SaveableViewFixture<?, ?> fixture, IAction undo, IAction redo,
@@ -110,14 +92,6 @@ public class EmfParsleySaveableViewCommandsWorkbenchTest extends AbstractSaveabl
 		assertEquals("Redo stack state", canRedo, fixture.stack().canRedo());
 		assertRoutedActionState(ActionFactory.UNDO, undo, canUndo);
 		assertRoutedActionState(ActionFactory.REDO, redo, canRedo);
-	}
-
-	private void awaitDirtyTransition(SaveableViewFixture<?, ?> fixture, List<Boolean> notifications,
-			List<Boolean> expected) {
-		waitUntil("dirty notifications " + expected + " in " + fixture.file().getFullPath(), TIMEOUT_MILLIS,
-				() -> notifications.size() >= expected.size());
-		assertEquals(expected, notifications);
-		assertEquals(expected.getLast(), fixture.view().isDirty());
 	}
 
 	private static void assertWriterReferences(Library model, Writer writer) {

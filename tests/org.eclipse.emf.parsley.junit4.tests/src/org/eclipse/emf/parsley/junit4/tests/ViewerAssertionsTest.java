@@ -22,8 +22,12 @@ import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTree
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.columnHeaders;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findColumnIndex;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitCellText;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementDisplayed;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementNotDisplayed;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitItemAbsent;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitItemPresent;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitSingleSelection;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitTreeChildAbsent;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitTreeChildPresent;
 import static org.junit.Assert.assertEquals;
@@ -35,6 +39,7 @@ import static org.junit.Assert.assertTrue;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.eclipse.emf.parsley.junit4.AbstractEmfParsleyShellBasedTest;
+import org.eclipse.jface.viewers.ArrayContentProvider;
 import org.eclipse.jface.viewers.ISelection;
 import org.eclipse.jface.viewers.StructuredSelection;
 import org.eclipse.jface.viewers.TableViewer;
@@ -127,6 +132,66 @@ public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 			awaitTreeChildAbsent(viewer, parent, child);
 
 			assertTrue(tree.getItem(0).getExpanded());
+		});
+	}
+
+	@Test
+	public void waitsForQueuedNestedTreeItemsByIdentity() {
+		syncExecVoid(() -> {
+			var viewer = new TreeViewer(getShell());
+			var root = new TreeItem(viewer.getTree(), SWT.NONE);
+			root.setData(new Object());
+			var expected = new String("child");
+			new TreeItem(root, SWT.NONE).setData(new String("child"));
+			getDisplay().asyncExec(() -> new TreeItem(root, SWT.NONE).setData(expected));
+
+			awaitElementDisplayed(viewer, expected);
+			var added = findUniqueItemByData(root.getItems(), expected);
+			getDisplay().asyncExec(added::dispose);
+			awaitElementNotDisplayed(viewer, expected);
+
+			assertEquals(1, root.getItemCount());
+		});
+	}
+
+	@Test
+	public void waitsForQueuedSingleSelection() {
+		syncExecVoid(() -> {
+			var viewer = new TableViewer(getShell());
+			viewer.setContentProvider(ArrayContentProvider.getInstance());
+			var first = new Object();
+			var second = new Object();
+			viewer.setInput(List.of(first, second));
+			viewer.setSelection(new StructuredSelection(first));
+			getDisplay().asyncExec(() -> viewer.setSelection(new StructuredSelection(second)));
+
+			awaitSingleSelection(viewer, second);
+
+			assertSame(second, viewer.getStructuredSelection().getFirstElement());
+		});
+	}
+
+	@Test
+	public void waitsForQueuedCellTextOfRecreatedRow() {
+		syncExecVoid(() -> {
+			var viewer = new TableViewer(getShell());
+			var table = viewer.getTable();
+			new TableColumn(table, SWT.NONE).setText("name");
+			new TableColumn(table, SWT.NONE).setText("title");
+			var element = new Object();
+			var row = new TableItem(table, SWT.NONE);
+			row.setData(element);
+			row.setText(new String[] { "name", "old" });
+			getDisplay().asyncExec(() -> {
+				row.dispose();
+				var replacement = new TableItem(table, SWT.NONE);
+				replacement.setData(element);
+				replacement.setText(new String[] { "name", "new" });
+			});
+
+			awaitCellText(viewer, element, "title", "new");
+
+			assertCellText(findUniqueItemByData(table.getItems(), element), "title", "new");
 		});
 	}
 

@@ -9,10 +9,14 @@
 package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTableRowDataIgnoringOrder;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.columnHeaders;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+
+import java.util.List;
 
 import org.eclipse.emf.parsley.examples.library.Book;
 import org.eclipse.emf.parsley.examples.library.Library;
@@ -39,6 +43,17 @@ final class LibraryViewAssertions {
 		var books = library.getBooks();
 		assertBookTitle(table, books.getFirst(), "Lorenzo's Book");
 		assertBookTitle(table, books.getLast(), "Another Book");
+	}
+
+	/**
+	 * Checks the columns of the configured Book type and that the rows are
+	 * exactly the Library's Books, with their titles already rendered.
+	 */
+	static void assertBookTable(TableViewer table, Library library) {
+		assertEquals(List.of("publicationDate", "copies", "borrowers", "title", "pages", "category", "author"),
+				columnHeaders(table.getTable()));
+		assertTableRowDataIgnoringOrder(table, library.getBooks().toArray());
+		assertInitialBookTitles(table, library);
 	}
 
 	static void assertWriterDisplayed(TreeViewer tree, Library library, Writer writer) {

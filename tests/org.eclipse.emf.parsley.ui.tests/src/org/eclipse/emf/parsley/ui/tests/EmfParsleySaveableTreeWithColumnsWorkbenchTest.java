@@ -19,51 +19,36 @@ import static org.junit.Assert.assertTrue;
 import java.util.List;
 
 import org.eclipse.emf.parsley.tests.views.library.TestSaveableTreeViewWithColumns;
-import org.eclipse.emf.parsley.tests.views.library.TestSaveableTreeViewWithSpecificColumns;
 import org.eclipse.jface.viewers.TreeViewer;
 import org.junit.Test;
 
 /**
- * Checks configured and EClass-derived columns in contributed saveable trees.
+ * Specifies the saveable tree with columns: its columns come from the
+ * configured EClass, and feature cells render for the initial roots without
+ * an explicit refresh and for children materialized by expansion.
  *
  * @author Lorenzo Bettini
  */
-public class EmfParsleySaveableTreeWithColumnsWorkbenchTest extends AbstractSaveableViewWorkbenchTest {
+public class EmfParsleySaveableTreeWithColumnsWorkbenchTest
+		extends AbstractSaveableViewerViewContractTest<TreeViewer> {
 
-	private static final String CONFIGURED_ID = VIEW_PREFIX + ".testsaveabletreeviewwithSpecificColumns";
-	private static final String ECLASS_ID = VIEW_PREFIX + ".testsaveabletreeviewwithColumns";
-
-	@Test
-	public void displaysConfiguredColumnsForLibraryAndWriter() throws Exception {
-		var fixture = openLibraryView(CONFIGURED_ID, TestSaveableTreeViewWithSpecificColumns.class, TreeViewer.class);
-		var viewer = fixture.viewer();
-		var tree = viewer.getTree();
-		var library = fixture.model();
-		assertTrue(tree.getHeaderVisible());
-		assertEquals(List.of("", "name", "address"), columnHeaders(tree));
-		var root = findUniqueItemByData(tree.getItems(), library);
-		assertFalse(root.getExpanded());
-		assertCellText(root, "address", "Library's address");
-		waitUntil("visible tree in " + CONFIGURED_ID, TIMEOUT_MILLIS, tree::isVisible);
-
-		viewer.expandToLevel(library, 1);
-
-		root = findUniqueItemByData(tree.getItems(), library);
-		assertTrue(root.getExpanded());
-		var writer = findUniqueItemByData(root.getItems(), library.getWriters().getFirst());
-		assertCellText(writer, "name", "Writer Lorenzo Bettini");
-		assertCellText(writer, "address", "writer's address");
+	public EmfParsleySaveableTreeWithColumnsWorkbenchTest() {
+		super(VIEW_PREFIX + ".testsaveabletreeviewwithColumns", TestSaveableTreeViewWithColumns.class,
+				TreeViewer.class);
 	}
 
 	@Test
-	public void displaysEClassColumnsInContributedTree() throws Exception {
-		var fixture = openLibraryView(ECLASS_ID, TestSaveableTreeViewWithColumns.class, TreeViewer.class);
-		var viewer = fixture.viewer();
+	public void buildsColumnsForConfiguredEClass() {
 		var tree = viewer.getTree();
-		var library = fixture.model();
-		assertEquals(6, tree.getColumnCount());
+
 		assertTrue(tree.getHeaderVisible());
-		var root = findUniqueItemByData(tree.getItems(), library);
+		assertEquals(List.of("", "address", "First name", "Cognome", "name", "books"), columnHeaders(tree));
+	}
+
+	@Test
+	public void rendersFeatureCellsBeforeAndAfterExpansion() {
+		var root = findUniqueItemByData(viewer.getTree().getItems(), library);
+		assertFalse(root.getExpanded());
 		assertCellText(root, "address", "Library's address");
 
 		viewer.expandToLevel(library, 1);

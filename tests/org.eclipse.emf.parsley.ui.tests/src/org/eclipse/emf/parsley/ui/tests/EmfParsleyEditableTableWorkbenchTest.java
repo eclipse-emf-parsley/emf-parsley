@@ -15,6 +15,7 @@ import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCell
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.columnHeaders;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findColumnIndex;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitCellText;
 import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireRedoCommand;
 import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
 import static org.eclipse.emf.parsley.tests.views.ObservingTableViewerCellEditorFactory.captureCellEditor;
@@ -93,7 +94,7 @@ public class EmfParsleyEditableTableWorkbenchTest extends AbstractEmfParsleyWork
 
 		applyTextEdit(STRING_COLUMN, EDITED_VALUE);
 
-		awaitCellText(STRING_COLUMN, EDITED_VALUE);
+		awaitCellText(viewer, model, STRING_COLUMN, EDITED_VALUE);
 	}
 
 	@Test
@@ -146,14 +147,14 @@ public class EmfParsleyEditableTableWorkbenchTest extends AbstractEmfParsleyWork
 
 		assertSame(command, requireRedoCommand(stack, SetCommand.class));
 		assertTrue(view.isDirty());
-		awaitCellText(STRING_COLUMN, "");
+		awaitCellText(viewer, model, STRING_COLUMN, "");
 		saveView();
 
 		redo();
 
 		assertSame(command, requireUndoCommand(stack, SetCommand.class));
 		assertTrue(view.isDirty());
-		awaitCellText(STRING_COLUMN, EDITED_VALUE);
+		awaitCellText(viewer, model, STRING_COLUMN, EDITED_VALUE);
 	}
 
 	@After
@@ -191,11 +192,6 @@ public class EmfParsleyEditableTableWorkbenchTest extends AbstractEmfParsleyWork
 		view.doSave(monitor);
 		assertFalse("Saving the owned table was cancelled", monitor.isCanceled());
 		assertFalse("The owned editable table should be clean after saving", view.isDirty());
-	}
-
-	private void awaitCellText(String header, String value) {
-		int column = findColumnIndex(viewer.getTable(), header);
-		waitUntil(header + " to render as " + value, TIMEOUT_MILLIS, () -> value.equals(row().getText(column)));
 	}
 
 	private TableItem row() {

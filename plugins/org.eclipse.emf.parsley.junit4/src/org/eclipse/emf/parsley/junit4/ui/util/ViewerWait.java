@@ -15,9 +15,12 @@ import org.eclipse.jface.viewers.StructuredViewer;
 import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.jface.viewers.TreeViewer;
 import org.eclipse.swt.widgets.Item;
+import org.eclipse.swt.widgets.TableItem;
+import org.eclipse.swt.widgets.TreeItem;
 
 /**
- * Waits for materialized viewer items on the owning SWT display thread.
+ * Waits for materialized viewer items, cells and selections on the owning
+ * SWT display thread.
  *
  * @author Lorenzo Bettini
  */
@@ -79,6 +82,105 @@ public final class ViewerWait {
 	 */
 	public static void awaitTreeChildAbsent(TreeViewer viewer, Object parent, Object child) {
 		awaitTreeChild(viewer, parent, child, false);
+	}
+
+	/**
+	 * Waits up to five seconds for a materialized table row or tree item, at
+	 * any depth, with the given data. Call on the live viewer's display thread.
+	 *
+	 * @param viewer the live table or tree viewer
+	 * @param element the expected widget data, compared by identity
+	 * @throws IllegalArgumentException if the viewer is neither a table nor a tree viewer
+	 * @throws AssertionError if the item is not observed before the deadline
+	 */
+	public static void awaitElementDisplayed(StructuredViewer viewer, Object element) {
+		awaitElement(viewer, element, true);
+	}
+
+	/**
+	 * Waits up to five seconds until no materialized table row or tree item,
+	 * at any depth, has the given data. A collapsed tree does not materialize
+	 * its children, so first observe the element with
+	 * {@link #awaitElementDisplayed(StructuredViewer, Object)} or an immediate
+	 * check. Call on the live viewer's display thread.
+	 *
+	 * @param viewer the live table or tree viewer
+	 * @param element the widget data of the prior item, compared by identity
+	 * @throws IllegalArgumentException if the viewer is neither a table nor a tree viewer
+	 * @throws AssertionError if an item is still present when the deadline expires
+	 */
+	public static void awaitElementNotDisplayed(StructuredViewer viewer, Object element) {
+		awaitElement(viewer, element, false);
+	}
+
+	/**
+	 * Waits up to five seconds until the viewer's selection consists of exactly
+	 * the given element. Call on the live viewer's display thread.
+	 *
+	 * @param viewer the live viewer
+	 * @param element the expected selected element, compared by identity
+	 * @throws AssertionError if the selection is not observed before the deadline
+	 */
+	public static void awaitSingleSelection(StructuredViewer viewer, Object element) {
+		SwtEventWait.waitUntil(viewer.getControl().getDisplay(), "single selection of " + element, TIMEOUT_MILLIS,
+				() -> {
+					var selection = viewer.getStructuredSelection();
+					return selection.size() == 1 && selection.getFirstElement() == element;
+				});
+	}
+
+	/**
+	 * Waits up to five seconds for the cell of a materialized row or tree item
+	 * to render the expected text. The item is looked up by identity at each
+	 * observation, so it can be recreated by a refresh. Call on the live
+	 * viewer's display thread.
+	 *
+	 * @param viewer the live table or tree viewer
+	 * @param element the item's widget data, compared by identity
+	 * @param header the unique header of the column
+	 * @param expected the expected cell text
+	 * @throws IllegalArgumentException if the viewer is neither a table nor a tree viewer
+	 * @throws AssertionError if the header is not unique or the text is not
+	 *         observed before the deadline
+	 */
+	public static void awaitCellText(StructuredViewer viewer, Object element, String header, String expected) {
+		int column = switch (viewer) {
+		case TableViewer table -> ViewerAssertions.findColumnIndex(table.getTable(), header);
+		case TreeViewer tree -> ViewerAssertions.findColumnIndex(tree.getTree(), header);
+		default -> throw new IllegalArgumentException("Expected a table or tree viewer: " + viewer);
+		};
+		SwtEventWait.waitUntil(viewer.getControl().getDisplay(),
+				header + " cell of " + element + " to render " + expected, TIMEOUT_MILLIS,
+				() -> expected.equals(cellText(findItem(rootItems(viewer), element), column)));
+	}
+
+	private static String cellText(Item item, int column) {
+		return switch (item) {
+		case TableItem row -> row.getText(column);
+		case TreeItem treeItem -> treeItem.getText(column);
+		case null, default -> null;
+		};
+	}
+
+	private static void awaitElement(StructuredViewer viewer, Object element, boolean present) {
+		var description = "viewer item for " + element + (present ? " to be displayed" : " to be removed");
+		SwtEventWait.waitUntil(viewer.getControl().getDisplay(), description, TIMEOUT_MILLIS,
+				() -> (findItem(rootItems(viewer), element) != null) == present);
+	}
+
+	private static Item findItem(Item[] items, Object element) {
+		for (var item : items) {
+			if (item.getData() == element) {
+				return item;
+			}
+			if (item instanceof TreeItem treeItem) {
+				var child = findItem(treeItem.getItems(), element);
+				if (child != null) {
+					return child;
+				}
+			}
+		}
+		return null;
 	}
 
 	private static void awaitItem(StructuredViewer viewer, Object data, boolean present) {
