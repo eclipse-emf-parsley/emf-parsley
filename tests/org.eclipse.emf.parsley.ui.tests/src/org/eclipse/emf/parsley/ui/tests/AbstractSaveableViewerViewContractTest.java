@@ -22,9 +22,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.runtime.CoreException;
@@ -126,30 +125,42 @@ public abstract class AbstractSaveableViewerViewContractTest<V extends Structure
 		select(viewer, deleted);
 		awaitElementDisplayed(viewer, deleted);
 		var expected = displayedTexts();
-		assertEquals(renderedBook("Another Book"), expected.get(deleted));
-		assertEquals(renderedBook("Lorenzo's Book"), expected.get(remaining));
-		expected.remove(deleted);
+		assertEquals(List.of(renderedBook("Another Book")), textsForElement(expected, deleted));
+		assertEquals(List.of(renderedBook("Lorenzo's Book")), textsForElement(expected, remaining));
+		expected.removeIf(item -> item.element() == deleted);
 
 		runContextMenuAction(viewer, "Delete");
 
 		requireUndoCommand(stack, DeleteCommand.class);
 		assertFalse(library.getBooks().contains(deleted));
 		awaitElementNotDisplayed(viewer, deleted);
-		assertEquals(List.copyOf(expected.entrySet()), List.copyOf(displayedTexts().entrySet()));
+		var actual = displayedTexts();
+		assertEquals("Displayed item count after deletion", expected.size(), actual.size());
+		for (int i = 0; i < expected.size(); i++) {
+			assertSame("Element at displayed item " + i, expected.get(i).element(), actual.get(i).element());
+			assertEquals("Text at displayed item " + i, expected.get(i).text(), actual.get(i).text());
+		}
+	}
+
+	private record DisplayedText(Object element, String text) {
+	}
+
+	private static List<String> textsForElement(List<DisplayedText> items, Object element) {
+		return items.stream().filter(item -> item.element() == element).map(DisplayedText::text).toList();
 	}
 
 	/**
 	 * Returns the elements of the displayed items in display order, with the
 	 * main label of each tree item or the title cell of each table row.
 	 */
-	private Map<Object, String> displayedTexts() {
-		var texts = new LinkedHashMap<Object, String>();
+	private List<DisplayedText> displayedTexts() {
+		var texts = new ArrayList<DisplayedText>();
 		switch (viewer.getControl()) {
 		case Tree tree -> collectExpandedTreeTexts(tree.getItems(), texts);
 		case Table table -> {
 			int title = findColumnIndex(table, "title");
 			for (var row : table.getItems()) {
-				texts.put(row.getData(), row.getText(title));
+				texts.add(new DisplayedText(row.getData(), row.getText(title)));
 			}
 		}
 		default -> throw new IllegalStateException("Unexpected viewer control " + viewer.getControl());
@@ -157,9 +168,9 @@ public abstract class AbstractSaveableViewerViewContractTest<V extends Structure
 		return texts;
 	}
 
-	private static void collectExpandedTreeTexts(TreeItem[] items, Map<Object, String> texts) {
+	private static void collectExpandedTreeTexts(TreeItem[] items, List<DisplayedText> texts) {
 		for (var item : items) {
-			texts.put(item.getData(), item.getText());
+			texts.add(new DisplayedText(item.getData(), item.getText()));
 			if (item.getExpanded()) {
 				collectExpandedTreeTexts(item.getItems(), texts);
 			}
