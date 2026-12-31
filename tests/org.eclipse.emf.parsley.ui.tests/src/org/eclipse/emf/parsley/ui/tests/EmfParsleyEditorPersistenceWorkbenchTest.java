@@ -20,6 +20,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
@@ -42,6 +43,9 @@ import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.RuleChain;
+import org.junit.runners.model.MultipleFailureException;
+import org.junit.runners.model.Statement;
 
 /**
  * Exercises how the contributed tree editor loads, reports and saves its
@@ -51,8 +55,28 @@ import org.junit.Test;
  */
 public class EmfParsleyEditorPersistenceWorkbenchTest extends AbstractLibraryWorkbenchTest {
 
+	private final LogAppenderTestRule parsleyLog = new LogAppenderTestRule(EmfParsleyActivator.class);
+
+	// captured messages no longer reach the console, so report them with any other failure
 	@Rule
-	public final LogAppenderTestRule parsleyLog = new LogAppenderTestRule(EmfParsleyActivator.class);
+	public final RuleChain failOnParsleyLogMessages = RuleChain.outerRule(parsleyLog)
+			.around((base, description) -> new Statement() {
+				@Override
+				public void evaluate() throws Throwable {
+					List<Throwable> failures = new ArrayList<>();
+					try {
+						base.evaluate();
+					} catch (Throwable failure) {
+						failures.add(failure);
+					}
+					try {
+						parsleyLog.assertEmpty();
+					} catch (AssertionError unexpectedMessages) {
+						failures.add(unexpectedMessages);
+					}
+					MultipleFailureException.assertEmpty(failures);
+				}
+			});
 
 	private static final int TIMEOUT_MILLIS = 5000;
 	private static final String EDITED_NAME = "Edited name";

@@ -291,10 +291,13 @@ public class EmfParsleyEditorPropertiesWorkbenchTest extends AbstractLibraryWork
 	}
 
 	/**
-	 * Shows the Library in the primary Properties view and closes it, which
-	 * disposes the page the editor created for that view.
+	 * Opens the primary Properties view, which must not exist yet, shows the
+	 * Library in it and closes it, which disposes the page the editor created
+	 * for that view.
 	 */
 	private ExtendedPropertySheetPage closePropertiesShowingLibrary(LibraryEditorFixture source) throws Exception {
+		assertNull("Unexpected existing primary Properties",
+				getActivePage().findViewReference(IPageLayout.ID_PROP_SHEET));
 		var properties = openView(IPageLayout.ID_PROP_SHEET, PropertySheet.class);
 		publishSelection(source.editor(), source.tree(), source.library());
 		showPropertiesIfHidden(properties);

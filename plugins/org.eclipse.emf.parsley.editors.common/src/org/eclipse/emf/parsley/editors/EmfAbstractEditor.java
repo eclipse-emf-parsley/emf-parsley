@@ -40,7 +40,6 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.emf.common.command.BasicCommandStack;
 import org.eclipse.emf.common.command.Command;
 import org.eclipse.emf.common.notify.AdapterFactory;
-import org.eclipse.emf.common.notify.Notification;
 import org.eclipse.emf.common.ui.MarkerHelper;
 import org.eclipse.emf.common.ui.URIEditorInput;
 import org.eclipse.emf.common.ui.dialogs.ResourceDialog;
@@ -54,7 +53,6 @@ import org.eclipse.emf.ecore.EValidator;
 import org.eclipse.emf.ecore.presentation.EcoreEditorPlugin;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.ecore.util.EContentAdapter;
-import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.eclipse.emf.edit.domain.AdapterFactoryEditingDomain;
 import org.eclipse.emf.edit.domain.IEditingDomainProvider;
 import org.eclipse.emf.edit.provider.AdapterFactoryItemDelegator;
@@ -68,6 +66,7 @@ import org.eclipse.emf.parsley.editors.listeners.ResourceDeltaVisitor;
 import org.eclipse.emf.parsley.handlers.OutlineSelectionHandler;
 import org.eclipse.emf.parsley.internal.editors.listeners.PartListenerAdapter;
 import org.eclipse.emf.parsley.internal.editors.util.ProblemIndicationEContentAdapter;
+import org.eclipse.emf.parsley.internal.editors.util.ResourceDiagnostics;
 import org.eclipse.emf.parsley.listeners.AsyncCommandStackListenerClient;
 import org.eclipse.emf.parsley.listeners.AsyncCommandStackListenerHelper;
 import org.eclipse.emf.parsley.listeners.IEditorMouseListener;
@@ -119,8 +118,6 @@ import com.google.inject.Provider;
 public abstract class EmfAbstractEditor extends MultiPageEditorPart implements
 		IEditingDomainProvider, ISelectionProvider, IMenuListener,
 		IViewerProvider, IGotoMarker, AsyncCommandStackListenerClient {
-
-	private static final String ORG_ECLIPSE_EMF_ECORE_EDITOR = "org.eclipse.emf.ecore.editor";
 
 	protected static final int CONTAINER_Y_SIZE_DELTA = 6;
 
@@ -245,29 +242,14 @@ public abstract class EmfAbstractEditor extends MultiPageEditorPart implements
 
 	/**
 	 * Adapter used to update the problem indication when resources are demanded
-	 * loaded. <!-- begin-user-doc --> <!-- end-user-doc -->
+	 * loaded. It passes each resource whose loaded state, errors or warnings
+	 * change to {@link #handleResourceDiagnostic(Resource)}. <!-- begin-user-doc
+	 * --> <!-- end-user-doc -->
 	 *
 	 * @generated NOT
 	 */
-	protected EContentAdapter problemIndicationAdapter = new ProblemIndicationEContentAdapter() {
-		@Override
-		public void notifyChanged(Notification notification) {
-			if (notification.getNotifier() instanceof Resource) {
-				switch (notification.getFeatureID(Resource.class)) {
-				case Resource.RESOURCE__IS_LOADED:
-				case Resource.RESOURCE__ERRORS:
-				case Resource.RESOURCE__WARNINGS:
-					Resource resource = (Resource) notification.getNotifier();
-					handleResourceDiagnostic(resource);
-					break;
-				default:
-					break;
-				}
-			} else {
-				super.notifyChanged(notification);
-			}
-		}
-	};
+	protected EContentAdapter problemIndicationAdapter = new ProblemIndicationEContentAdapter(
+			this::handleResourceDiagnostic);
 
 	/**
 	 * This listens for workspace changes. <!-- begin-user-doc --> <!--
@@ -435,15 +417,7 @@ public abstract class EmfAbstractEditor extends MultiPageEditorPart implements
 	}
 
 	protected BasicDiagnostic createDiagnostic() {
-		BasicDiagnostic diagnostic = new BasicDiagnostic(Diagnostic.OK,
-				ORG_ECLIPSE_EMF_ECORE_EDITOR, 0, null,
-				new Object[] { editingDomain.getResourceSet() });
-		for (Diagnostic childDiagnostic : resourceToDiagnosticMap.values()) {
-			if (childDiagnostic.getSeverity() != Diagnostic.OK) {
-				diagnostic.add(childDiagnostic);
-			}
-		}
-		return diagnostic;
+		return ResourceDiagnostics.createDiagnostic(resourceToDiagnosticMap, editingDomain.getResourceSet());
 	}
 
 	protected void updateMarkers(BasicDiagnostic diagnostic) {
@@ -587,25 +561,7 @@ public abstract class EmfAbstractEditor extends MultiPageEditorPart implements
 	 */
 	public Diagnostic analyzeResourceProblems(Resource resource,
 			Exception exception) {
-		if (!resource.getErrors().isEmpty()
-				|| !resource.getWarnings().isEmpty()) {
-			BasicDiagnostic basicDiagnostic = new BasicDiagnostic(
-					Diagnostic.ERROR,
-					ORG_ECLIPSE_EMF_ECORE_EDITOR,
-					0,
-					getString("_UI_CreateModelError_message", resource.getURI()),
-					new Object[] { exception == null ? (Object) resource
-							: exception });
-			basicDiagnostic.merge(EcoreUtil.computeDiagnostic(resource, true));
-			return basicDiagnostic;
-		} else if (exception != null) {
-			return new BasicDiagnostic(Diagnostic.ERROR,
-					ORG_ECLIPSE_EMF_ECORE_EDITOR, 0, getString(
-							"_UI_CreateModelError_message", resource.getURI()),
-					new Object[] { exception });
-		} else {
-			return Diagnostic.OK_INSTANCE;
-		}
+		return ResourceDiagnostics.analyze(resource, exception);
 	}
 
 	/**
@@ -1099,12 +1055,7 @@ public abstract class EmfAbstractEditor extends MultiPageEditorPart implements
 	}
 
 	protected void handleResourceDiagnostic(Resource resource) {
-		Diagnostic diagnostic = analyzeResourceProblems(resource, null);
-		if (diagnostic.getSeverity() != Diagnostic.OK) {
-			resourceToDiagnosticMap.put(resource, diagnostic);
-		} else {
-			resourceToDiagnosticMap.remove(resource);
-		}
+		ResourceDiagnostics.update(resourceToDiagnosticMap, resource, analyzeResourceProblems(resource, null));
 
 		if (updateProblemIndication) {
 			getSite().getShell().getDisplay().asyncExec(this::updateProblemIndication);
