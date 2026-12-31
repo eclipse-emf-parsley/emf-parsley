@@ -20,6 +20,7 @@ import static org.junit.Assert.assertTrue;
 import java.util.List;
 
 import org.eclipse.core.resources.IFile;
+import org.eclipse.emf.common.ui.editor.ProblemEditorPart;
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.ecore.resource.ResourceSet;
@@ -39,6 +40,7 @@ import org.eclipse.swt.events.MouseListener;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.TreeItem;
 import org.eclipse.ui.part.IContributedContentsView;
+import org.eclipse.ui.part.MultiPageEditorPart;
 import org.eclipse.ui.views.contentoutline.ContentOutline;
 import org.eclipse.ui.views.contentoutline.IContentOutlinePage;
 import org.eclipse.ui.views.properties.PropertySheet;
@@ -277,6 +279,24 @@ public abstract class AbstractEmfParsleyWorkbenchTest extends AbstractWorkbenchT
 		var reachedMarker = new boolean[1];
 		display.asyncExec(() -> display.asyncExec(() -> reachedMarker[0] = true));
 		waitUntil(description, timeoutMillis, () -> reachedMarker[0]);
+	}
+
+	/**
+	 * Waits until a multi-page EMF editor, such as a Parsley editor, selects
+	 * EMF's Problems page. These editors add and select the page when their
+	 * resources report problems, possibly in work queued on the display. Call
+	 * on the workbench UI thread while the editor is open.
+	 *
+	 * @param editor the open multi-page editor
+	 * @param timeoutMillis the positive wait limit in milliseconds
+	 * @return the selected Problems page
+	 * @throws AssertionError if the caller is off the workbench UI thread or
+	 *         the editor does not select a Problems page before the deadline
+	 */
+	protected final ProblemEditorPart awaitProblemsPage(MultiPageEditorPart editor, int timeoutMillis) {
+		waitUntil("Problems page of " + editor.getTitle(), timeoutMillis,
+				() -> editor.getSelectedPage() instanceof ProblemEditorPart);
+		return (ProblemEditorPart) editor.getSelectedPage();
 	}
 
 	/**

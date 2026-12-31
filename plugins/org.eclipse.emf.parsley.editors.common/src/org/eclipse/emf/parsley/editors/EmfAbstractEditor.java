@@ -20,7 +20,6 @@
 package org.eclipse.emf.parsley.editors;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -38,7 +37,6 @@ import org.eclipse.core.resources.IResourceDelta;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
-import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.emf.common.command.BasicCommandStack;
 import org.eclipse.emf.common.command.Command;
 import org.eclipse.emf.common.notify.AdapterFactory;
@@ -64,7 +62,6 @@ import org.eclipse.emf.edit.provider.ComposedAdapterFactory;
 import org.eclipse.emf.edit.ui.provider.AdapterFactoryContentProvider;
 import org.eclipse.emf.edit.ui.util.EditUIMarkerHelper;
 import org.eclipse.emf.edit.ui.view.ExtendedPropertySheetPage;
-import org.eclipse.emf.parsley.EmfParsleyActivator;
 import org.eclipse.emf.parsley.edit.actionbar.WorkbenchActionBarContributor;
 import org.eclipse.emf.parsley.edit.ui.dnd.ViewerDragAndDropHelper;
 import org.eclipse.emf.parsley.editors.listeners.ResourceDeltaVisitor;
@@ -94,6 +91,7 @@ import org.eclipse.jface.viewers.Viewer;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.custom.CTabFolder;
 import org.eclipse.swt.graphics.Point;
+import org.eclipse.swt.widgets.Control;
 import org.eclipse.ui.IActionBars;
 import org.eclipse.ui.IEditorInput;
 import org.eclipse.ui.IEditorPart;
@@ -509,7 +507,9 @@ public abstract class EmfAbstractEditor extends MultiPageEditorPart implements
 		}
 		for (Iterator<PropertySheetPage> i = propertySheetPages.iterator(); i.hasNext();) {
 			PropertySheetPage propertySheetPage = i.next();
-			if (propertySheetPage.getControl().isDisposed()) {
+			// a page disposed with its Properties view has no control
+			Control control = propertySheetPage.getControl();
+			if (control == null || control.isDisposed()) {
 				i.remove();
 			} else {
 				propertySheetPage.refresh();
@@ -700,10 +700,15 @@ public abstract class EmfAbstractEditor extends MultiPageEditorPart implements
 	}
 
 	/**
-	 * This accesses a cached version of the property sheet. <!-- begin-user-doc
-	 * --> <!-- end-user-doc -->
+	 * Creates and returns a new property sheet page on each call; nothing is
+	 * cached. Each Properties view requests its own page through
+	 * {@link #getAdapter(Class)} when it first shows this editor, so the result
+	 * of a new call is not the page an existing view displays: obtain that page
+	 * from the view. The editor records every page it creates. After each
+	 * command it refreshes the pages that still have a live control and forgets
+	 * the others, and it disposes the recorded pages when it is disposed.
 	 *
-	 * @generated
+	 * @return a new page, whose control the caller creates
 	 */
 	public IPropertySheetPage getPropertySheetPage() {
 		PropertySheetPage propertySheetPage = new ExtendedPropertySheetPage(editingDomain) {
@@ -777,23 +782,15 @@ public abstract class EmfAbstractEditor extends MultiPageEditorPart implements
 
 	/**
 	 * This returns whether something has been persisted to the URI of the
-	 * specified resource. The implementation uses the URI converter from the
-	 * editor's resource set to try to open an input stream. <!-- begin-user-doc
-	 * --> <!-- end-user-doc -->
+	 * specified resource. The implementation asks the URI converter from the
+	 * editor's resource set whether the URI exists; a missing resource is not
+	 * an error. <!-- begin-user-doc --> <!-- end-user-doc -->
 	 *
-	 * @generated
+	 * @generated NOT
 	 */
 	protected boolean isPersisted(Resource resource) {
-		boolean result = false;
-		try {
-			InputStream stream = editingDomain.getResourceSet()
-					.getURIConverter().createInputStream(resource.getURI());
-			result = true;
-			stream.close();
-		} catch (IOException e) {
-			EmfParsleyActivator.logError("EmfAbstractEditor.isPersisted", e);
-		}
-		return result;
+		return editingDomain.getResourceSet().getURIConverter()
+				.exists(resource.getURI(), null);
 	}
 
 	/**
@@ -841,17 +838,13 @@ public abstract class EmfAbstractEditor extends MultiPageEditorPart implements
 	/**
 	 * <!-- begin-user-doc --> <!-- end-user-doc -->
 	 *
-	 * @generated
+	 * @generated NOT
 	 */
 	protected void doSaveAs(URI uri, IEditorInput editorInput) {
 		(editingDomain.getResourceSet().getResources().get(0)).setURI(uri);
 		setInputWithNotify(editorInput);
 		setPartName(editorInput.getName());
-		IProgressMonitor progressMonitor = getActionBars()
-				.getStatusLineManager() != null ? getActionBars()
-				.getStatusLineManager().getProgressMonitor()
-				: new NullProgressMonitor();
-		doSave(progressMonitor);
+		doSave(getActionBars().getStatusLineManager().getProgressMonitor());
 	}
 
 	/**

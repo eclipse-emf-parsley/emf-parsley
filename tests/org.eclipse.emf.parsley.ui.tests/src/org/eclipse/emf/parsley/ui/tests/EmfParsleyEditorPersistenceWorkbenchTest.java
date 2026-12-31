@@ -8,6 +8,8 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.ui.tests;
 
+import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.BOOK__AUTHOR;
+import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.LIBRARY__NAME;
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.PERSON__FIRST_NAME;
 import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.pressDialogButton;
@@ -15,6 +17,7 @@ import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpe
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialogAllowingProgress;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
@@ -23,16 +26,21 @@ import java.util.function.Consumer;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.emf.common.command.CompoundCommand;
 import org.eclipse.emf.common.ui.URIEditorInput;
-import org.eclipse.emf.common.ui.editor.ProblemEditorPart;
 import org.eclipse.emf.common.util.Diagnostic;
+import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl;
+import org.eclipse.emf.edit.command.RemoveCommand;
 import org.eclipse.emf.edit.command.SetCommand;
+import org.eclipse.emf.parsley.EmfParsleyActivator;
 import org.eclipse.emf.parsley.examples.library.Book;
 import org.eclipse.emf.parsley.examples.library.Library;
+import org.eclipse.emf.parsley.junit4.util.LogAppenderTestRule;
 import org.eclipse.swt.custom.CTabFolder;
 import org.eclipse.swt.custom.CTabItem;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
+import org.junit.Rule;
 import org.junit.Test;
 
 /**
@@ -42,6 +50,9 @@ import org.junit.Test;
  * @author Lorenzo Bettini
  */
 public class EmfParsleyEditorPersistenceWorkbenchTest extends AbstractLibraryWorkbenchTest {
+
+	@Rule
+	public final LogAppenderTestRule parsleyLog = new LogAppenderTestRule(EmfParsleyActivator.class);
 
 	private static final int TIMEOUT_MILLIS = 5000;
 	private static final String EDITED_NAME = "Edited name";
@@ -109,12 +120,51 @@ public class EmfParsleyEditorPersistenceWorkbenchTest extends AbstractLibraryWor
 	}
 
 	@Test
+	public void skipsEmptyResourceOfMissingFileWithoutLoggingErrors() throws CoreException {
+		var project = importLibraryModel().getProject();
+		var editor = openLibraryTreeEditor(createFile(project, "Referencing.extlibrary", REFERENCING_LIBRARY));
+		var domain = editor.getEditingDomain();
+		var root = (Library) domain.getResourceSet().getResources().getFirst().getContents().getFirst();
+		// resolving the reference to the missing file leaves an empty resource in the resource set
+		assertTrue(((Book) root.getStock().getFirst()).getAuthor().eIsProxy());
+		var missing = domain.getResourceSet().getResources().get(1);
+		assertTrue(missing.getContents().isEmpty());
+		domain.getCommandStack().execute(SetCommand.create(domain, root, LIBRARY__NAME, EDITED_NAME));
+
+		savePartDirectly(editor);
+
+		assertFalse(project.getFile("Writers.extlibrary").exists());
+		parsleyLog.assertEmpty();
+	}
+
+	@Test
+	public void savesReferencedResourceWhoseContentsWereDeleted() throws CoreException {
+		var project = importLibraryModel().getProject();
+		var writers = createFile(project, "Writers.extlibrary", WRITERS_LIBRARY);
+		var editor = openLibraryTreeEditor(createFile(project, "Referencing.extlibrary", REFERENCING_LIBRARY));
+		var domain = editor.getEditingDomain();
+		var root = (Library) domain.getResourceSet().getResources().getFirst().getContents().getFirst();
+		var book = (Book) root.getStock().getFirst();
+		var writersRoot = book.getAuthor().eContainer();
+		var writersResource = writersRoot.eResource();
+		var removal = new CompoundCommand(List.of(SetCommand.create(domain, book, BOOK__AUTHOR, null),
+				new RemoveCommand(domain, writersResource.getContents(), writersRoot)));
+		assertTrue(removal.canExecute());
+		domain.getCommandStack().execute(removal);
+		assertTrue(writersResource.getContents().isEmpty());
+
+		savePartDirectly(editor);
+
+		assertTrue(new ResourceSetImpl().getResource(platformResourceURI(writers), true).getContents().isEmpty());
+	}
+
+	@Test
 	public void showsProblemsPageForFileWithLoadErrors() throws CoreException {
 		var file = createFile(importLibraryModel().getProject(), "Unknown.extlibrary", LIBRARY_WITH_UNKNOWN_FEATURE);
 
 		var editor = openLibraryTreeEditor(file);
 
-		var diagnostic = ((ProblemEditorPart) editor.getSelectedPage()).getDiagnostic();
+		var diagnostic = awaitProblemsPage(editor, TIMEOUT_MILLIS).getDiagnostic();
 		assertEquals(Diagnostic.ERROR, diagnostic.getSeverity());
 		assertEquals("Problems encountered in file \"" + platformResourceURI(file) + "\"",
 				diagnostic.getChildren().getFirst().getMessage());
@@ -144,13 +194,17 @@ public class EmfParsleyEditorPersistenceWorkbenchTest extends AbstractLibraryWor
 	public void keepsResourceAndChangesWhenSaveAsIsCancelled() throws CoreException {
 		var source = openLibraryEditorFixture();
 		editLibraryName(source, EDITED_NAME);
+		var input = source.editor().getEditorInput();
 		var copy = source.file().getProject().getFile("Copy.extlibrary");
 
 		runWithExpectedDialog(getWorkbenchWindow().getShell(), TIMEOUT_MILLIS, source.editor()::doSaveAs,
 				SAVE_AS_TITLE, chooseResource(copy, "Cancel"));
 
 		assertEquals(platformResourceURI(source.file()), source.resource().getURI());
+		assertSame(input, source.editor().getEditorInput());
 		assertEquals(source.file().getName(), source.editor().getPartName());
+		assertSame(source.library(), source.resource().getContents().getFirst());
+		assertEquals(EDITED_NAME, source.library().getName());
 		assertTrue(source.editor().isDirty());
 		assertFalse(copy.exists());
 		assertEquals(FIXTURE_NAME, persistedLibrary(source.file()).getName());

@@ -125,7 +125,9 @@ of the one open in the workbench.
 `replaceFileContents(file, contents)` overwrites a file of a test-owned
 project as an edit outside the workbench parts would. The workspace notifies
 its listeners before the method returns; observe the outcome of the work
-they queue with `waitUntil()`. `runViewToolBarAction(view, label)` runs a
+they queue with `waitUntil()`. `awaitProblemsPage(editor, timeoutMillis)`
+waits until an EMF or Parsley multi-page editor selects its Problems page
+and returns it. `runViewToolBarAction(view, label)` runs a
 visible tool bar action of an open view, including one contributed by its
 current page, such as an EMF Properties page.
 

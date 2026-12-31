@@ -21,7 +21,6 @@ import static org.junit.Assert.assertTrue;
 import org.eclipse.core.resources.IMarker;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.CoreException;
-import org.eclipse.emf.common.ui.editor.ProblemEditorPart;
 import org.eclipse.emf.common.util.Diagnostic;
 import org.eclipse.emf.parsley.examples.library.Library;
 import org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.Expectation;
@@ -40,6 +39,7 @@ public class EmfParsleyEditorWorkspaceChangesWorkbenchTest extends AbstractLibra
 
 	private static final int TIMEOUT_MILLIS = 5000;
 	private static final String UNSAVED_NAME = "Unsaved name";
+	private static final String SAVED_NAME = "Saved name";
 	private static final String CHANGED_NAME = "Externally changed library";
 	private static final String NAMESPACES = "xmi:version=\"2.0\" xmlns:xmi=\"http://www.omg.org/XMI\""
 			+ " xmlns:extlib=\"http:///org/eclipse/emf/parsley/examples/library/extlibrary.ecore/0.1.0\"";
@@ -93,14 +93,19 @@ public class EmfParsleyEditorWorkspaceChangesWorkbenchTest extends AbstractLibra
 		var loaded = source.resource().getTimeStamp();
 		waitUntil("a time stamp later than the loaded one", 2 * TIMEOUT_MILLIS,
 				() -> System.currentTimeMillis() >= loaded + 1000);
-		editLibraryName(source, UNSAVED_NAME);
+		editLibraryName(source, SAVED_NAME);
 		savePartDirectly(source.editor());
 		assertTrue("The save changed the resource time stamp", source.resource().getTimeStamp() > loaded);
 		awaitQueuedWorkspaceHandling();
+		assertSame("The editor's own save keeps the loaded model", source.library(),
+				source.resource().getContents().getFirst());
+		assertFalse(source.editor().isDirty());
+		assertEquals(SAVED_NAME, ((Library) reloadPersistedModel(source.file()).getContents().getFirst()).getName());
 
 		replaceFileContents(source.file(), CHANGED_LIBRARY);
 
 		assertEquals(CHANGED_NAME, awaitReloadedLibrary(source).getName());
+		assertFalse(source.editor().isDirty());
 	}
 
 	@Test
@@ -137,14 +142,14 @@ public class EmfParsleyEditorWorkspaceChangesWorkbenchTest extends AbstractLibra
 
 		replaceFileContents(source.file(), UNREADABLE_LIBRARY);
 
-		assertEquals(Diagnostic.ERROR, awaitProblemsPage(source).getDiagnostic().getSeverity());
+		assertEquals(Diagnostic.ERROR, awaitProblemsPage(source.editor(), TIMEOUT_MILLIS).getDiagnostic().getSeverity());
 	}
 
 	@Test
 	public void updatesProblemsPageAfterSuccessfulReload() throws CoreException {
 		var source = openLibraryEditorFixture();
 		replaceFileContents(source.file(), UNREADABLE_LIBRARY);
-		var problems = awaitProblemsPage(source);
+		var problems = awaitProblemsPage(source.editor(), TIMEOUT_MILLIS);
 
 		replaceFileContents(source.file(), CHANGED_LIBRARY);
 
@@ -157,7 +162,7 @@ public class EmfParsleyEditorWorkspaceChangesWorkbenchTest extends AbstractLibra
 	public void removesProblemMarkersWhenReloadResolvesLoadProblems() throws CoreException {
 		var source = openLibraryEditorFixture();
 		replaceFileContents(source.file(), UNREADABLE_LIBRARY);
-		awaitProblemsPage(source);
+		awaitProblemsPage(source.editor(), TIMEOUT_MILLIS);
 		var tabs = (Composite) source.tree().getTree().getParent();
 		pressButton(requireUniqueDescendant(tabs, Button.class,
 				button -> button.isVisible() && "Create Markers".equals(button.getText()), "Create Markers button"));
@@ -236,12 +241,6 @@ public class EmfParsleyEditorWorkspaceChangesWorkbenchTest extends AbstractLibra
 		waitUntil("reload of " + source.file().getFullPath(), TIMEOUT_MILLIS,
 				() -> !resource.getContents().isEmpty() && resource.getContents().getFirst() != source.library());
 		return (Library) resource.getContents().getFirst();
-	}
-
-	private ProblemEditorPart awaitProblemsPage(LibraryEditorFixture source) {
-		waitUntil("Problems page of " + source.file().getFullPath(), TIMEOUT_MILLIS,
-				() -> source.editor().getSelectedPage() instanceof ProblemEditorPart);
-		return (ProblemEditorPart) source.editor().getSelectedPage();
 	}
 
 	/**

@@ -94,8 +94,7 @@ public class EmfTreeEditor extends EmfAbstractEditor {
 		Exception exception = response.getException();
 		Diagnostic diagnostic = analyzeResourceProblems(resource, exception);
 		if (diagnostic.getSeverity() != Diagnostic.OK) {
-			resourceToDiagnosticMap.put(resource,
-					analyzeResourceProblems(resource, exception));
+			resourceToDiagnosticMap.put(resource, diagnostic);
 		}
 		editingDomain.getResourceSet().eAdapters()
 				.add(problemIndicationAdapter);

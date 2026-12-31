@@ -25,7 +25,10 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
+import org.eclipse.core.runtime.IStatus;
+import org.eclipse.emf.edit.ui.view.ExtendedPropertySheetPage;
 import org.eclipse.emf.parsley.examples.library.Book;
 import org.eclipse.jface.viewers.StructuredSelection;
 import org.eclipse.swt.widgets.Tree;
@@ -50,6 +53,7 @@ public class EmfParsleyEditorPropertiesWorkbenchTest extends AbstractLibraryWork
 
 	private static final String PROPERTIES_SECONDARY_ID = "editor-selection-test";
 	private static final String EDITED_NAME = "Edited name";
+	private static final String FIXTURE_NAME = "My Library";
 
 	private IViewReference seededPrimary;
 	private IViewReference seededSecondary;
@@ -164,6 +168,45 @@ public class EmfParsleyEditorPropertiesWorkbenchTest extends AbstractLibraryWork
 		assertPropertiesInput(page, source.library());
 		// with Properties active, reselecting the edited object in the editor cannot refresh it
 		activatePart(properties);
+		assertProperty((Tree) page.getControl(), "Name", FIXTURE_NAME);
+
+		editLibraryName(source, EDITED_NAME);
+
+		awaitProperty((Tree) page.getControl(), "Name", EDITED_NAME);
+	}
+
+	@Test
+	public void keepsHandlingEditorCommandsAfterPropertiesIsClosed() throws Exception {
+		var source = openLibraryEditorFixture();
+		closePropertiesShowingLibrary(source);
+		var errors = new ConcurrentLinkedQueue<IStatus>();
+
+		withLogListener((status, plugin) -> {
+			if (status.matches(IStatus.ERROR)) {
+				errors.add(status);
+			}
+		}, () -> withDirtyNotifications(source.editor(), notifications -> {
+			editLibraryName(source, EDITED_NAME);
+
+			// the editor refreshes its Properties pages in the same queued callback, after this notification
+			awaitDirtyNotifications(source.editor(), notifications, List.of(true));
+		}));
+
+		assertTrue("Errors handling the command: " + errors, errors.isEmpty());
+	}
+
+	@Test
+	public void refreshesReopenedPropertiesAfterEditorCommand() throws Exception {
+		var source = openLibraryEditorFixture();
+		var closedPage = closePropertiesShowingLibrary(source);
+		var properties = openView(IPageLayout.ID_PROP_SHEET, PropertySheet.class);
+		publishSelection(source.editor(), source.tree(), source.library());
+		showPropertiesIfHidden(properties);
+		var page = displayedPropertiesPage(properties);
+		assertNotSame("Reopened Properties shows a new page", closedPage, page);
+		assertPropertiesInput(page, source.library());
+		activatePart(properties);
+		assertProperty((Tree) page.getControl(), "Name", FIXTURE_NAME);
 
 		editLibraryName(source, EDITED_NAME);
 
@@ -245,6 +288,21 @@ public class EmfParsleyEditorPropertiesWorkbenchTest extends AbstractLibraryWork
 				seededSecondary = page.findViewReference(IPageLayout.ID_PROP_SHEET, PROPERTIES_SECONDARY_ID);
 			}
 		}
+	}
+
+	/**
+	 * Shows the Library in the primary Properties view and closes it, which
+	 * disposes the page the editor created for that view.
+	 */
+	private ExtendedPropertySheetPage closePropertiesShowingLibrary(LibraryEditorFixture source) throws Exception {
+		var properties = openView(IPageLayout.ID_PROP_SHEET, PropertySheet.class);
+		publishSelection(source.editor(), source.tree(), source.library());
+		showPropertiesIfHidden(properties);
+		var page = displayedPropertiesPage(properties);
+		assertPropertiesInput(page, source.library());
+		closeView(IPageLayout.ID_PROP_SHEET);
+		assertNull("Closing Properties disposes the editor's page", page.getControl());
+		return page;
 	}
 
 	private PropertySheet openProperties() throws Exception {
