@@ -10,14 +10,12 @@
 package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSameElementsIgnoringOrder;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.displayedElements;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
 import static org.junit.Assert.assertEquals;
 
-import java.util.Arrays;
-
 import org.eclipse.emf.parsley.views.OnSelectionTreeView;
 import org.eclipse.jface.viewers.TreeViewer;
-import org.eclipse.swt.widgets.TreeItem;
 import org.junit.Test;
 
 /**
@@ -37,7 +35,7 @@ public class EmfParsleySelectionTreeViewWorkbenchTest extends AbstractOnSelectio
 		publishSelection(source.editor(), source.tree(), library);
 
 		var items = viewer.getTree().getItems();
-		assertSameElementsIgnoringOrder(library.eContents(), Arrays.stream(items).map(TreeItem::getData).toList());
+		assertSameElementsIgnoringOrder(library.eContents(), displayedElements(viewer));
 		assertEquals("Writer Lorenzo Bettini", findUniqueItemByData(items, library.getWriters().getFirst()).getText());
 		assertEquals("Book Lorenzo's Book", findUniqueItemByData(items, library.getBooks().getFirst()).getText());
 	}

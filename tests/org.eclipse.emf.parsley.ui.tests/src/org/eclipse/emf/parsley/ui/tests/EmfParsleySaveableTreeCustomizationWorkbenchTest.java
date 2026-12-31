@@ -11,7 +11,9 @@ package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.ContextMenuTestUtils.runContextMenuAction;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSameElementsInOrder;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.columnHeaders;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.displayedElements;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitItemAbsent;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitItemPresent;
@@ -33,8 +35,6 @@ import org.eclipse.emf.parsley.tests.views.library.LibraryFixtures;
 import org.eclipse.emf.parsley.tests.views.library.TestSaveableTreeView2;
 import org.eclipse.emf.parsley.tests.views.library.TestSaveableTreeViewWithSpecificColumns;
 import org.eclipse.jface.viewers.TreeViewer;
-import org.eclipse.swt.widgets.Item;
-import org.eclipse.swt.widgets.Tree;
 import org.eclipse.swt.widgets.TreeItem;
 import org.junit.Test;
 
@@ -57,7 +57,7 @@ public class EmfParsleySaveableTreeCustomizationWorkbenchTest extends AbstractSa
 
 		assertEquals(List.of("Book: First Book", "Book: Second Book", "Book: Third Book"),
 				Arrays.stream(roots.viewer().getTree().getItems()).map(TreeItem::getText).toList());
-		assertEquals(roots.model().getStock(), rootData(roots.viewer().getTree()));
+		assertSameElementsInOrder(roots.model().getStock(), displayedElements(roots.viewer()));
 	}
 
 	@Test
@@ -71,7 +71,8 @@ public class EmfParsleySaveableTreeCustomizationWorkbenchTest extends AbstractSa
 
 		var added = requireSingleCommandResult(requireUndoCommand(roots.stack(), CreateChildCommand.class), Book.class);
 		awaitItemPresent(roots.viewer(), added);
-		assertEquals(List.of(original.get(0), added, original.get(1), original.get(2)), rootData(tree));
+		assertSameElementsInOrder(List.of(original.get(0), added, original.get(1), original.get(2)),
+				displayedElements(roots.viewer()));
 		assertEquals("Book: null", tree.getItem(1).getText());
 	}
 
@@ -85,7 +86,7 @@ public class EmfParsleySaveableTreeCustomizationWorkbenchTest extends AbstractSa
 		selectAndRunContextMenuAction(roots.viewer(), deleted, "Delete");
 
 		awaitItemAbsent(roots.viewer(), deleted);
-		assertEquals(original.subList(1, 3), rootData(roots.viewer().getTree()));
+		assertSameElementsInOrder(original.subList(1, 3), displayedElements(roots.viewer()));
 	}
 
 	@Test
@@ -126,9 +127,5 @@ public class EmfParsleySaveableTreeCustomizationWorkbenchTest extends AbstractSa
 
 	private SaveableViewFixture<TreeViewer, Library> openSpecificColumnsView() throws CoreException {
 		return openLibraryView(SPECIFIC_COLUMNS_ID, TestSaveableTreeViewWithSpecificColumns.class, TreeViewer.class);
-	}
-
-	private static List<Object> rootData(Tree tree) {
-		return Arrays.stream(tree.getItems()).map(Item::getData).toList();
 	}
 }

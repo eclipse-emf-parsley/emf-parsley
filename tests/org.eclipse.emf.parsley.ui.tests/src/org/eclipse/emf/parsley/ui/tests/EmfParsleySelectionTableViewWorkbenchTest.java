@@ -9,6 +9,7 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.ui.tests;
 
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTableRowDataIgnoringOrder;
 import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertBookRows;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotSame;
@@ -16,12 +17,9 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
-import org.eclipse.core.runtime.ILogListener;
 import org.eclipse.core.runtime.IStatus;
-import org.eclipse.core.runtime.Platform;
 import org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryBooksTableView;
 import org.eclipse.jface.viewers.TableViewer;
 import org.junit.Test;
@@ -47,6 +45,13 @@ public class EmfParsleySelectionTableViewWorkbenchTest extends AbstractOnSelecti
 		publishSelection(source.editor(), source.tree(), library);
 
 		assertBookRows(viewer, library);
+
+		publishSelection(source.editor(), source.tree(), library.getWriters().getFirst());
+		assertTableRowDataIgnoringOrder(viewer);
+
+		publishSelection(source.editor(), source.tree(), source.resource());
+		assertSame(source.resource(), viewer.getInput());
+		assertBookRows(viewer, library);
 	}
 
 	@Test
@@ -67,32 +72,20 @@ public class EmfParsleySelectionTableViewWorkbenchTest extends AbstractOnSelecti
 		closeView(VIEW_ID);
 		assertTrue("The closed view's table is not disposed", viewer.getControl().isDisposed());
 
-		var errors = loggedErrorsDuring(() -> publishSelection(source.editor(), source.tree(), source.resource()));
-		assertEquals("Errors while publishing with the view closed", List.of(), errors);
-
-		var reopened = viewTableViewer(openView(VIEW_ID, TestOnSelectionLibraryBooksTableView.class));
-		assertNotSame(viewer, reopened);
-		publishSelection(source.editor(), source.tree(), writer);
-		assertSame(writer, reopened.getInput());
-	}
-
-	/**
-	 * A selection listener left registered by the closed view would fail on its
-	 * disposed table; the selection service logs such listener failures.
-	 */
-	private static List<IStatus> loggedErrorsDuring(Runnable action) {
-		var errors = new ArrayList<IStatus>();
-		ILogListener listener = (status, plugin) -> {
+		// The selection service logs failures from listeners of disposed views.
+		var errors = new ConcurrentLinkedQueue<IStatus>();
+		withLogListener((status, plugin) -> {
 			if (status.matches(IStatus.ERROR)) {
 				errors.add(status);
 			}
-		};
-		Platform.addLogListener(listener);
-		try {
-			action.run();
-		} finally {
-			Platform.removeLogListener(listener);
-		}
-		return errors;
+		}, () -> publishSelection(source.editor(), source.tree(), writer));
+		assertTrue("Errors while publishing with the view closed: " + errors, errors.isEmpty());
+
+		var reopened = viewTableViewer(openView(VIEW_ID, TestOnSelectionLibraryBooksTableView.class));
+		assertNotSame(viewer, reopened);
+		assertTableRowDataIgnoringOrder(reopened);
+		publishSelection(source.editor(), source.tree(), source.resource());
+		assertSame(source.resource(), reopened.getInput());
+		assertBookRows(reopened, library);
 	}
 }

@@ -151,7 +151,7 @@ public final class ViewerWait {
 		};
 		SwtEventWait.waitUntil(viewer.getControl().getDisplay(),
 				header + " cell of " + element + " to render " + expected, TIMEOUT_MILLIS,
-				() -> expected.equals(cellText(findItem(rootItems(viewer), element), column)));
+				() -> expected.equals(cellText(findItem(ViewerAssertions.topLevelItems(viewer), element), column)));
 	}
 
 	/**
@@ -170,7 +170,7 @@ public final class ViewerWait {
 	public static void awaitElementText(StructuredViewer viewer, Object element, String expected) {
 		SwtEventWait.waitUntil(viewer.getControl().getDisplay(), "item of " + element + " to render " + expected,
 				TIMEOUT_MILLIS, () -> {
-					var item = findItem(rootItems(viewer), element);
+					var item = findItem(ViewerAssertions.topLevelItems(viewer), element);
 					return item != null && expected.equals(item.getText());
 				});
 	}
@@ -186,7 +186,7 @@ public final class ViewerWait {
 	private static void awaitElement(StructuredViewer viewer, Object element, boolean present) {
 		var description = "viewer item for " + element + (present ? " to be displayed" : " to be removed");
 		SwtEventWait.waitUntil(viewer.getControl().getDisplay(), description, TIMEOUT_MILLIS,
-				() -> (findItem(rootItems(viewer), element) != null) == present);
+				() -> (findItem(ViewerAssertions.topLevelItems(viewer), element) != null) == present);
 	}
 
 	private static Item findItem(Item[] items, Object element) {
@@ -207,15 +207,7 @@ public final class ViewerWait {
 	private static void awaitItem(StructuredViewer viewer, Object data, boolean present) {
 		var description = "viewer item for " + data + (present ? " to appear" : " to disappear");
 		SwtEventWait.waitUntil(viewer.getControl().getDisplay(), description, TIMEOUT_MILLIS,
-				() -> hasItemWithData(rootItems(viewer), data) == present);
-	}
-
-	private static Item[] rootItems(StructuredViewer viewer) {
-		return switch (viewer) {
-		case TableViewer table -> table.getTable().getItems();
-		case TreeViewer tree -> tree.getTree().getItems();
-		default -> throw new IllegalArgumentException("Expected a table or tree viewer: " + viewer);
-		};
+				() -> hasItemWithData(ViewerAssertions.topLevelItems(viewer), data) == present);
 	}
 
 	private static void awaitTreeChild(TreeViewer viewer, Object parent, Object child, boolean present) {

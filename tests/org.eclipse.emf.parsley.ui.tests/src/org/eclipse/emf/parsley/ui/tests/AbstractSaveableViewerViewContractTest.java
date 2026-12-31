@@ -11,6 +11,7 @@ package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.ContextMenuTestUtils.contextMenuActionLabels;
 import static org.eclipse.emf.parsley.junit4.ui.util.ContextMenuTestUtils.runContextMenuAction;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSameElementsInOrder;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findColumnIndex;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementDisplayed;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementNotDisplayed;
@@ -135,11 +136,10 @@ public abstract class AbstractSaveableViewerViewContractTest<V extends Structure
 		assertFalse(library.getBooks().contains(deleted));
 		awaitElementNotDisplayed(viewer, deleted);
 		var actual = displayedTexts();
-		assertEquals("Displayed item count after deletion", expected.size(), actual.size());
-		for (int i = 0; i < expected.size(); i++) {
-			assertSame("Element at displayed item " + i, expected.get(i).element(), actual.get(i).element());
-			assertEquals("Text at displayed item " + i, expected.get(i).text(), actual.get(i).text());
-		}
+		assertSameElementsInOrder(expected.stream().map(DisplayedText::element).toList(),
+				actual.stream().map(DisplayedText::element).toList());
+		assertEquals("Displayed text after deletion", expected.stream().map(DisplayedText::text).toList(),
+				actual.stream().map(DisplayedText::text).toList());
 	}
 
 	private record DisplayedText(Object element, String text) {

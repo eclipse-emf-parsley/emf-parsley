@@ -94,6 +94,8 @@ public class EmfParsleySelectionViewContributionWorkbenchTest extends AbstractLi
 		assertTableRowDataIgnoringOrder(table, writer.getBooks().toArray());
 		assertBookTitle(table, writer.getBooks().getFirst(), "Lorenzo's Book");
 		assertBookTitle(table, writer.getBooks().getLast(), "Another Book");
+		var firstRow = findUniqueItemByData(table.getTable().getItems(), writer.getBooks().getFirst());
+		assertCellText(firstRow, "author", "Writer Lorenzo Bettini");
 	}
 
 	@Test

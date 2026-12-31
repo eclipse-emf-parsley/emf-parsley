@@ -20,7 +20,11 @@ import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
+import org.eclipse.core.runtime.IStatus;
+import org.eclipse.core.runtime.Platform;
+import org.eclipse.core.runtime.Status;
 import org.eclipse.emf.parsley.ui.junit4.AbstractWorkbenchTest;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Label;
@@ -35,6 +39,40 @@ import org.junit.Test;
  * @author Lorenzo Bettini
  */
 public class WorkbenchObservationTest extends AbstractWorkbenchTest {
+
+	@Test
+	public void observesPlatformLogDuringOperationOnly() {
+		var observed = new ConcurrentLinkedQueue<IStatus>();
+		var entry = Status.info("Scoped log observation fixture");
+		var log = Platform.getLog(getClass());
+
+		withLogListener((status, plugin) -> {
+			if (status == entry) {
+				observed.add(status);
+			}
+		}, () -> log.log(entry));
+		log.log(entry);
+
+		assertEquals(List.of(entry), List.copyOf(observed));
+	}
+
+	@Test
+	public void removesLogListenerWhenOperationFails() {
+		var observed = new ConcurrentLinkedQueue<IStatus>();
+		var entry = Status.info("Log observation failure cleanup fixture");
+		var failure = new AssertionError("fixture operation failed");
+
+		assertSame(failure, assertThrows(AssertionError.class, () -> withLogListener((status, plugin) -> {
+			if (status == entry) {
+				observed.add(status);
+			}
+		}, () -> {
+			throw failure;
+		})));
+		Platform.getLog(getClass()).log(entry);
+
+		assertTrue(observed.isEmpty());
+	}
 
 	@Test
 	public void capturesOnlyTheSuppliedPartsDirtyNotificationsInOrder() throws Exception {

@@ -11,6 +11,7 @@ package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.BOOK__TITLE;
 import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.requireBoundControl;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTableRowDataIgnoringOrder;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitCellText;
 import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
 import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertBookRows;
@@ -52,6 +53,13 @@ public class EmfParsleySelectionTableFormViewWorkbenchTest
 	public void displaysConfiguredEClassObjectsOfSelection() {
 		publishSelection(source.editor(), source.tree(), library);
 
+		assertBookRows(viewer, library);
+
+		publishSelection(source.editor(), source.tree(), library.getWriters().getFirst());
+		assertTableRowDataIgnoringOrder(viewer);
+
+		publishSelection(source.editor(), source.tree(), source.resource());
+		assertSame(source.resource(), viewer.getInput());
 		assertBookRows(viewer, library);
 	}
 

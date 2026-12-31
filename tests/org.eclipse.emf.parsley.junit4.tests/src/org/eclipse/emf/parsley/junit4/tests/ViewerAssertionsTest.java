@@ -14,12 +14,14 @@ import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCell
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertLabelSnapshot;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertProperty;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSameElementsIgnoringOrder;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSameElementsInOrder;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSingleSelectedItem;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSingleSelection;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTableLabels;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTableRowDataIgnoringOrder;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTreeLabels;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.columnHeaders;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.displayedElements;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findColumnIndex;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitCellText;
@@ -37,6 +39,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.eclipse.emf.parsley.junit4.AbstractEmfParsleyShellBasedTest;
@@ -260,7 +263,41 @@ public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 
 			assertTableRowDataIgnoringOrder(viewer, second, first, first);
 			assertThrows(AssertionError.class, () -> assertTableRowDataIgnoringOrder(viewer, second, second, first));
+			var snapshot = displayedElements(viewer);
+			table.removeAll();
+			assertSameElementsInOrder(List.of(first, second, first), snapshot);
+			assertTrue(displayedElements(viewer).isEmpty());
 		});
+	}
+
+	@Test
+	public void snapshotsOnlyTopLevelTreeItemDataInOrder() {
+		syncExecVoid(() -> {
+			var viewer = new TreeViewer(getShell());
+			var tree = viewer.getTree();
+			var first = new String("root");
+			var second = new String("root");
+			var root = new TreeItem(tree, SWT.NONE);
+			root.setData(first);
+			new TreeItem(root, SWT.NONE).setData("child");
+			root.setExpanded(true);
+			new TreeItem(tree, SWT.NONE).setData(second);
+			new TreeItem(tree, SWT.NONE).setData(first);
+			new TreeItem(tree, SWT.NONE);
+
+			var snapshot = displayedElements(viewer);
+			assertSameElementsInOrder(Arrays.asList(first, second, first, null), snapshot);
+			assertThrows(UnsupportedOperationException.class, () -> snapshot.add(first));
+		});
+	}
+
+	@Test
+	public void orderedIdentityComparisonRejectsReorderedOrMissingOccurrences() {
+		var first = new String("row");
+		var second = new String("row");
+		var expected = List.of(first, second, first);
+		assertThrows(AssertionError.class, () -> assertSameElementsInOrder(expected, List.of(second, first, first)));
+		assertThrows(AssertionError.class, () -> assertSameElementsInOrder(expected, List.of(first, second)));
 	}
 
 	@Test

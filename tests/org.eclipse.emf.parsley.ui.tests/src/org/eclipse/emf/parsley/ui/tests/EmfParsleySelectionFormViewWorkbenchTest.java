@@ -18,6 +18,7 @@ import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.selectCom
 import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -126,13 +127,18 @@ public class EmfParsleySelectionFormViewWorkbenchTest extends AbstractLibraryWor
 	public void executesReferenceClearInSourceEditorDomain() {
 		var book = library.getBooks().getFirst();
 		var writer = book.getAuthor();
+		assertNotNull("Expected an author to clear", writer);
 		publishSelection(source.editor(), source.tree(), book);
 		var author = requireBoundControl(currentForm(), Combo.class, book, BOOK__AUTHOR);
 		assertFalse(source.commandStack().canUndo());
 
-		selectComboItem(author, "");
+		var editor = source.editor();
+		withDirtyNotifications(editor, notifications -> {
+			selectComboItem(author, "");
 
-		assertNull(book.getAuthor());
+			assertNull(book.getAuthor());
+			awaitDirtyNotifications(editor, notifications, List.of(true));
+		});
 		source.commandStack().undo();
 		assertSame(writer, book.getAuthor());
 	}

@@ -10,16 +10,15 @@
 package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.ContextMenuTestUtils.runContextMenuAction;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSameElementsInOrder;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.displayedElements;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementDisplayed;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementNotDisplayed;
 import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireSingleCommandResult;
 import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import org.eclipse.core.runtime.CoreException;
@@ -29,9 +28,6 @@ import org.eclipse.emf.parsley.examples.library.Book;
 import org.eclipse.emf.parsley.examples.library.Library;
 import org.eclipse.emf.parsley.views.AbstractOnSelectionViewerView;
 import org.eclipse.jface.viewers.StructuredViewer;
-import org.eclipse.swt.widgets.Item;
-import org.eclipse.swt.widgets.Table;
-import org.eclipse.swt.widgets.Tree;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -127,25 +123,12 @@ public abstract class AbstractOnSelectionViewerViewContractTest<V extends Struct
 		var removed = library.getBooks().getLast();
 		publishSelection(source.editor(), source.tree(), library);
 		awaitElementDisplayed(viewer, removed);
-		var expected = displayedElements();
-		expected.remove(removed);
+		var expected = displayedElements(viewer).stream().filter(element -> element != removed).toList();
 		var domain = source.editor().getEditingDomain();
 
 		domain.getCommandStack().execute(RemoveCommand.create(domain, removed));
 
 		awaitElementNotDisplayed(viewer, removed);
-		assertEquals("Elements still displayed in order", expected, displayedElements());
-	}
-
-	/**
-	 * Returns the elements of the top-level items in display order.
-	 */
-	private List<Object> displayedElements() {
-		Item[] items = switch (viewer.getControl()) {
-		case Tree tree -> tree.getItems();
-		case Table table -> table.getItems();
-		default -> throw new IllegalStateException("Unexpected viewer control " + viewer.getControl());
-		};
-		return new ArrayList<>(Arrays.stream(items).map(Item::getData).toList());
+		assertSameElementsInOrder(expected, displayedElements(viewer));
 	}
 }

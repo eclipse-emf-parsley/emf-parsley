@@ -12,6 +12,7 @@ package org.eclipse.emf.parsley.ui.tests;
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.ADDRESSABLE__ADDRESS;
 import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.requireBoundControl;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 
 import org.eclipse.emf.parsley.composite.FormDetailReadOnlyComposite;
 import org.eclipse.emf.parsley.views.OnSelectionReadOnlyFormView;
@@ -35,6 +36,8 @@ public class EmfParsleySelectionReadOnlyFormViewWorkbenchTest extends AbstractLi
 		publishSelection(source.editor(), source.tree(), library);
 
 		var form = detailForm(view, FormDetailReadOnlyComposite.class);
-		assertEquals("Library's address", requireBoundControl(form, Text.class, library, ADDRESSABLE__ADDRESS).getText());
+		var address = requireBoundControl(form, Text.class, library, ADDRESSABLE__ADDRESS);
+		assertEquals("Library's address", address.getText());
+		assertFalse("Expected a read-only address", address.getEditable());
 	}
 }

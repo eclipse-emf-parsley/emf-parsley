@@ -34,7 +34,9 @@ import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.runtime.Adapters;
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.ILogListener;
 import org.eclipse.core.runtime.NullProgressMonitor;
+import org.eclipse.core.runtime.Platform;
 import org.eclipse.emf.parsley.junit4.ui.util.SwtEventWait;
 import org.eclipse.jface.action.IAction;
 import org.eclipse.jface.action.IContributionManager;
@@ -339,6 +341,27 @@ public abstract class AbstractWorkbenchTest {
 		part.doSave(monitor);
 		assertFalse("Saving " + part.getTitle() + " was cancelled", monitor.isCanceled());
 		assertFalse(part.getTitle() + " is still dirty after saving", part.isDirty());
+	}
+
+	/**
+	 * Registers a fresh platform log listener while the operation runs on the
+	 * workbench UI thread. The listener receives platform-wide notifications,
+	 * including unrelated entries and entries from other threads. To observe
+	 * queued work, wait for it within the operation. The listener is removed
+	 * when the operation returns or throws.
+	 *
+	 * @param listener the listener to register, which must handle concurrent delivery
+	 * @param operation the operation to run once; its failures propagate to the caller
+	 * @throws AssertionError if called off the workbench UI thread
+	 */
+	protected final void withLogListener(ILogListener listener, Runnable operation) {
+		getDisplay();
+		Platform.addLogListener(listener);
+		try {
+			operation.run();
+		} finally {
+			Platform.removeLogListener(listener);
+		}
 	}
 
 	/**

@@ -22,7 +22,9 @@ import java.util.Map;
 import java.util.function.Supplier;
 import org.eclipse.jface.viewers.ISelection;
 import org.eclipse.jface.viewers.IStructuredSelection;
+import org.eclipse.jface.viewers.StructuredViewer;
 import org.eclipse.jface.viewers.TableViewer;
+import org.eclipse.jface.viewers.TreeViewer;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Item;
 import org.eclipse.swt.widgets.Table;
@@ -289,8 +291,46 @@ public final class ViewerAssertions {
 	 * @throws AssertionError if the row data identities or occurrence counts differ
 	 */
 	public static void assertTableRowDataIgnoringOrder(TableViewer viewer, Object... expected) {
-		assertSameElementsIgnoringOrder(Arrays.asList(expected),
-				Arrays.stream(viewer.getTable().getItems()).map(Item::getData).toList());
+		assertSameElementsIgnoringOrder(Arrays.asList(expected), displayedElements(viewer));
+	}
+
+	/**
+	 * Takes a snapshot of the data of table rows or materialized top-level
+	 * tree items in display order. Includes repeated references and null data.
+	 * Read a populated, nonvirtual viewer on its owning SWT thread. Tree
+	 * children are outside the scope of this operation.
+	 *
+	 * @param viewer the live table or tree viewer
+	 * @return an immutable snapshot of the item data
+	 * @throws IllegalArgumentException if the viewer is neither a table nor a tree viewer
+	 */
+	public static List<Object> displayedElements(StructuredViewer viewer) {
+		return Arrays.stream(topLevelItems(viewer)).map(Item::getData).toList();
+	}
+
+	static Item[] topLevelItems(StructuredViewer viewer) {
+		return switch (viewer) {
+		case TableViewer table -> table.getTable().getItems();
+		case TreeViewer tree -> tree.getTree().getItems();
+		default -> throw new IllegalArgumentException("Expected a table or tree viewer: " + viewer);
+		};
+	}
+
+	/**
+	 * Checks that two lists contain identical references in the same order,
+	 * including repeated occurrences.
+	 *
+	 * @param expected the expected occurrences in order
+	 * @param actual the observed occurrences in order
+	 * @throws AssertionError if the sizes or identities at any position differ
+	 */
+	public static void assertSameElementsInOrder(List<?> expected, List<?> actual) {
+		assertEquals("Number of elements", expected.size(), actual.size());
+		var actualElements = actual.iterator();
+		int index = 0;
+		for (var element : expected) {
+			assertSame("Element at index " + index++, element, actualElements.next());
+		}
 	}
 
 	/**

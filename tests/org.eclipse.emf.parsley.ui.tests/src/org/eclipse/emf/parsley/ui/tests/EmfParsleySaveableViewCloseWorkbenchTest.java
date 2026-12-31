@@ -24,9 +24,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import org.eclipse.core.resources.IFile;
-import org.eclipse.core.runtime.ILogListener;
 import org.eclipse.core.runtime.IStatus;
-import org.eclipse.core.runtime.Platform;
 import org.eclipse.emf.common.command.BasicCommandStack;
 import org.eclipse.emf.common.command.Command;
 import org.eclipse.emf.common.util.URI;
@@ -348,19 +346,15 @@ public class EmfParsleySaveableViewCloseWorkbenchTest extends AbstractLibraryWor
 
 	private void checkQueuedCallbacks(Runnable operation) {
 		var problems = new ConcurrentLinkedQueue<IStatus>();
-		ILogListener listener = (status, plugin) -> {
+		withLogListener((status, plugin) -> {
 			if (isViewCallbackProblem(status)) {
 				problems.add(status);
 			}
-		};
-		Platform.addLogListener(listener);
-		try {
+		}, () -> {
 			operation.run();
 			awaitQueuedSaveableViewCallbacks("queued command and selection stages for " + LIBRARY_ID, TIMEOUT_MILLIS);
 			assertTrue("Unexpected view callback diagnostics: " + problems, problems.isEmpty());
-		} finally {
-			Platform.removeLogListener(listener);
-		}
+		});
 	}
 
 	private static boolean isViewCallbackProblem(IStatus status) {
