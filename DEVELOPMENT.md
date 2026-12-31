@@ -122,6 +122,19 @@ instead routes Workbench Save to the active part.
 Use `reloadPersistedModel(file)` to verify a single-root model independently
 of the one open in the workbench.
 
+`replaceFileContents(file, contents)` overwrites a file of a test-owned
+project as an edit outside the workbench parts would. The workspace notifies
+its listeners before the method returns; observe the outcome of the work
+they queue with `waitUntil()`. `runViewToolBarAction(view, label)` runs a
+visible tool bar action of an open view, including one contributed by its
+current page, such as an EMF Properties page.
+
+Modal dialogs are handled with `SwtModalDialogs`, which fails on any
+unexpected owned modal dialog. When the operation under test legitimately
+runs under a JFace progress dialog, for example a save confirmed in the
+expected dialog, use `runWithExpectedDialogAllowingProgress`; every other
+dialog is still checked.
+
 ### Run a single test class or method
 
 The standalone test projects use Maven Surefire. Use `-Dtest=ClassName` for one

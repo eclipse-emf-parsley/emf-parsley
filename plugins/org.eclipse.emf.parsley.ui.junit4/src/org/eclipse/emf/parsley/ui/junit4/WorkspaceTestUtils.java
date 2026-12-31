@@ -85,6 +85,23 @@ public final class WorkspaceTestUtils {
 	}
 
 	/**
+	 * Replaces the contents of an existing file with UTF-8 text, as an external
+	 * edit of the file would. Called outside a workspace operation, the
+	 * resulting resource change is delivered to listeners before this method
+	 * returns; their own deferred processing may still be pending.
+	 *
+	 * @param file the existing local file to overwrite, out of sync or not
+	 * @param contents the text to encode as UTF-8
+	 * @throws CoreException if the file does not exist, is not local or cannot be written
+	 */
+	public static void replaceFileContents(IFile file, String contents) throws CoreException {
+		if (!file.exists()) {
+			throw failure("Expected an existing file: " + file.getFullPath(), null);
+		}
+		file.setContents(new ByteArrayInputStream(contents.getBytes(StandardCharsets.UTF_8)), IResource.FORCE, null);
+	}
+
+	/**
 	 * Copies a bundle entry byte for byte to a fresh workspace file.
 	 *
 	 * @param project the open local project in which to create the file

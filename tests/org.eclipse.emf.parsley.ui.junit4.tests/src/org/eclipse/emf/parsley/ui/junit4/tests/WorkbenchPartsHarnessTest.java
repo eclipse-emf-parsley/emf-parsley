@@ -20,12 +20,16 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.eclipse.core.commands.common.NotDefinedException;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.emf.parsley.ui.junit4.AbstractWorkbenchTest;
+import org.eclipse.jface.action.Action;
+import org.eclipse.jface.action.SubToolBarManager;
 import org.eclipse.jface.viewers.StructuredSelection;
 import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.swt.widgets.Shell;
@@ -57,6 +61,41 @@ public class WorkbenchPartsHarnessTest extends AbstractWorkbenchTest {
 		assertTrue(viewer.getSelection().isEmpty());
 		assertTrue(view.getSite().getSelectionProvider().getSelection().isEmpty());
 		assertTrue(getWorkbenchWindow().getSelectionService().getSelection().isEmpty());
+	}
+
+	@Test
+	public void runsVisibleViewToolBarActionsByLabel() throws Exception {
+		var view = openView(HarnessTestView.ID, "toolbar", HarnessTestView.class);
+		var toolBar = view.getViewSite().getActionBars().getToolBarManager();
+		var runs = new ArrayList<String>();
+		toolBar.add(action("&Direct", runs));
+		var disabled = action("Disabled", runs);
+		disabled.setEnabled(false);
+		toolBar.add(disabled);
+		var visiblePage = new SubToolBarManager(toolBar);
+		visiblePage.add(action("From &Page", runs));
+		visiblePage.setVisible(true);
+		var hiddenPage = new SubToolBarManager(toolBar);
+		hiddenPage.add(action("Hidden", runs));
+		hiddenPage.setVisible(false);
+
+		runViewToolBarAction(view, "Direct");
+		runViewToolBarAction(view, "From Page");
+
+		assertEquals(List.of("&Direct", "From &Page"), runs);
+		for (var label : List.of("Disabled", "Hidden", "Missing")) {
+			assertThrows(label, AssertionError.class, () -> runViewToolBarAction(view, label));
+		}
+		assertEquals(2, runs.size());
+	}
+
+	private static Action action(String text, List<String> runs) {
+		return new Action(text) {
+			@Override
+			public void run() {
+				runs.add(getText());
+			}
+		};
 	}
 
 	@Test

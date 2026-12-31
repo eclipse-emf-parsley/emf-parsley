@@ -38,9 +38,13 @@ import org.eclipse.core.runtime.ILogListener;
 import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.emf.parsley.junit4.ui.util.SwtEventWait;
+import org.eclipse.jface.action.ActionContributionItem;
 import org.eclipse.jface.action.IAction;
+import org.eclipse.jface.action.IContributionItem;
 import org.eclipse.jface.action.IContributionManager;
+import org.eclipse.jface.action.LegacyActionTools;
 import org.eclipse.jface.action.StatusLineManager;
+import org.eclipse.jface.action.SubContributionItem;
 import org.eclipse.jface.action.SubStatusLineManager;
 import org.eclipse.jface.databinding.swt.DisplayRealm;
 import org.eclipse.jface.viewers.ISelectionProvider;
@@ -292,6 +296,32 @@ public abstract class AbstractWorkbenchTest {
 		} catch (CommandException e) {
 			throw new AssertionError("Could not execute workbench command " + commandId, e);
 		}
+	}
+
+	/**
+	 * Runs once the enabled action with the given label in the visible tool
+	 * bar of an open view, including actions contributed by its current page.
+	 * Call on the workbench UI thread after establishing the state the action
+	 * depends on; the action runs directly, without tool bar widget events.
+	 *
+	 * @param view the open view whose tool bar contains the action
+	 * @param label the action text without mnemonic markers
+	 * @throws AssertionError if called off the workbench UI thread, no unique
+	 *         visible action has the label, or the action is disabled
+	 */
+	protected final void runViewToolBarAction(IViewPart view, String label) {
+		getDisplay();
+		var actions = Arrays.stream(view.getViewSite().getActionBars().getToolBarManager().getItems())
+				.filter(IContributionItem::isVisible)
+				.map(item -> item instanceof SubContributionItem sub ? sub.getInnerItem() : item)
+				.filter(ActionContributionItem.class::isInstance)
+				.map(item -> ((ActionContributionItem) item).getAction())
+				.filter(action -> label.equals(LegacyActionTools.removeMnemonics(action.getText())))
+				.toList();
+		assertEquals("Expected one tool bar action '" + label + "' in " + view.getTitle(), 1, actions.size());
+		var action = actions.getFirst();
+		assertTrue("Expected enabled tool bar action " + label, action.isEnabled());
+		action.run();
 	}
 
 	/**
@@ -971,6 +1001,25 @@ public abstract class AbstractWorkbenchTest {
 			throws CoreException {
 		requireOwnedProject(project);
 		return WorkspaceTestUtils.createFileFromBundle(project, relativePath, bundle, bundlePath);
+	}
+
+	/**
+	 * Replaces the contents of an existing file in a project owned by this
+	 * test, as an edit outside the workbench parts would. Call on the workbench
+	 * UI thread: the workspace delivers the resource change to its listeners
+	 * before this method returns, but work they queue on the display is still
+	 * pending; observe its outcome with a bounded wait.
+	 *
+	 * @param file the existing file of a test-owned project
+	 * @param contents the text to encode as UTF-8
+	 * @throws CoreException if the file does not exist or cannot be written
+	 * @throws AssertionError if called off the workbench UI thread or the
+	 *         project is not owned by this test
+	 * @see WorkspaceTestUtils#replaceFileContents(IFile, String)
+	 */
+	protected final void replaceFileContents(IFile file, String contents) throws CoreException {
+		requireOwnedProject(file.getProject());
+		WorkspaceTestUtils.replaceFileContents(file, contents);
 	}
 
 	/**

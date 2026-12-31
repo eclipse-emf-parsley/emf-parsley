@@ -15,6 +15,9 @@ import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSing
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
 import static org.junit.Assert.assertEquals;
 
+import java.util.List;
+
+import org.eclipse.jface.viewers.IStructuredSelection;
 import org.eclipse.jface.viewers.StructuredSelection;
 import org.eclipse.swt.widgets.Tree;
 import org.eclipse.ui.IPageLayout;
@@ -68,6 +71,23 @@ public class EmfParsleyEditorOutlineWorkbenchTest extends AbstractLibraryWorkben
 		assertPartSelection(outline, page, writer);
 		assertSingleSelectedItem("Outline", outlineTree, outlineWriter);
 		assertEditorSelection(source.editor(), writer, editorWriter);
+	}
+
+	@Test
+	public void synchronizesMultipleOutlineSelection() throws Exception {
+		var source = openLibraryEditorFixture();
+		var library = source.library();
+		var writer = library.getWriters().getFirst();
+		var outline = openView(IPageLayout.ID_OUTLINE, ContentOutline.class);
+		var page = displayedOutlinePage(outline, source.editor());
+		expandTreeItem(outlineLibraryItem(page, source));
+		source.tree().expandToLevel(source.resource(), 2);
+
+		activatePart(outline);
+		page.setSelection(new StructuredSelection(List.of(library, writer)));
+
+		assertEquals(List.of(library, writer), source.tree().getStructuredSelection().toList());
+		assertEquals(List.of(library, writer), ((IStructuredSelection) source.editor().getSelection()).toList());
 	}
 
 	@Test

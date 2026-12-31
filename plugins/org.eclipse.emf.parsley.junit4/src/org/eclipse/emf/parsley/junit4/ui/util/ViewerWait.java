@@ -10,12 +10,14 @@
 package org.eclipse.emf.parsley.junit4.ui.util;
 
 import java.util.Arrays;
+import java.util.List;
 
 import org.eclipse.jface.viewers.StructuredViewer;
 import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.jface.viewers.TreeViewer;
 import org.eclipse.swt.widgets.Item;
 import org.eclipse.swt.widgets.TableItem;
+import org.eclipse.swt.widgets.Tree;
 import org.eclipse.swt.widgets.TreeItem;
 
 /**
@@ -173,6 +175,24 @@ public final class ViewerWait {
 					var item = findItem(ViewerAssertions.topLevelItems(viewer), element);
 					return item != null && expected.equals(item.getText());
 				});
+	}
+
+	/**
+	 * Waits up to five seconds until exactly one top-level row of a property
+	 * tree has the given label and displays the expected value, as checked
+	 * immediately by {@link ViewerAssertions#assertProperty(Tree, String, String)}.
+	 * Rows are looked up at each observation, so they can be recreated by a
+	 * refresh. Call on the tree's display thread.
+	 *
+	 * @param tree the live two-column property tree
+	 * @param name the property label
+	 * @param value the expected value text
+	 * @throws AssertionError if the value is not observed before the deadline
+	 */
+	public static void awaitProperty(Tree tree, String name, String value) {
+		SwtEventWait.waitUntil(tree.getDisplay(), "property " + name + " to display " + value, TIMEOUT_MILLIS,
+				() -> Arrays.stream(tree.getItems()).filter(item -> name.equals(item.getText(0)))
+						.map(item -> item.getText(1)).toList().equals(List.of(value)));
 	}
 
 	private static String cellText(Item item, int column) {

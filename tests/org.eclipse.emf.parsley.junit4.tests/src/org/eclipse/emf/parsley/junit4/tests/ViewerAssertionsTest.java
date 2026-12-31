@@ -10,6 +10,7 @@
 package org.eclipse.emf.parsley.junit4.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.expandTreeItem;
+import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.selectTreeItem;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertLabelSnapshot;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertProperty;
@@ -23,22 +24,26 @@ import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTree
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.columnHeaders;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.displayedElements;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findColumnIndex;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findPropertyItem;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitCellText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementDisplayed;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementNotDisplayed;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitItemAbsent;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitProperty;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitItemPresent;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitSingleSelection;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitTreeChildAbsent;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitTreeChildPresent;
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -55,6 +60,7 @@ import org.eclipse.swt.widgets.TableItem;
 import org.eclipse.swt.widgets.Tree;
 import org.eclipse.swt.widgets.TreeColumn;
 import org.eclipse.swt.widgets.TreeItem;
+import org.eclipse.swt.widgets.Widget;
 import org.junit.ComparisonFailure;
 import org.junit.Test;
 
@@ -90,6 +96,41 @@ public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 			new TreeItem(tree, SWT.NONE).setText("Name");
 			assertThrows(AssertionError.class, () ->
 				assertProperty(tree, "Name", "Value"));
+		});
+	}
+
+	@Test
+	public void waitsForQueuedPropertyValue() {
+		syncExecVoid(() -> {
+			var tree = new Tree(getShell(), SWT.NONE);
+			new TreeColumn(tree, SWT.NONE);
+			new TreeColumn(tree, SWT.NONE);
+			var row = new TreeItem(tree, SWT.NONE);
+			row.setText(new String[] { "Name", "Old" });
+			getDisplay().asyncExec(() -> row.setText(1, "New"));
+
+			awaitProperty(tree, "Name", "New");
+
+			assertSame(row, findPropertyItem(tree, "Name"));
+		});
+	}
+
+	@Test
+	public void selectsTreeItemWithOneSelectionEvent() {
+		syncExecVoid(() -> {
+			var tree = new Tree(getShell(), SWT.MULTI);
+			var first = new TreeItem(tree, SWT.NONE);
+			var second = new TreeItem(tree, SWT.NONE);
+			tree.setSelection(first);
+			var events = new ArrayList<Widget>();
+			tree.addListener(SWT.Selection, event -> events.add(event.item));
+
+			selectTreeItem(second);
+
+			assertArrayEquals(new TreeItem[] { second }, tree.getSelection());
+			assertEquals(List.of(second), events);
+			first.dispose();
+			assertThrows(AssertionError.class, () -> selectTreeItem(first));
 		});
 	}
 

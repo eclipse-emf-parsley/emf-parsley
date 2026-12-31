@@ -10,12 +10,22 @@ package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitSingleSelection;
 import static org.junit.Assert.assertEquals;
 
+import java.util.List;
+import java.util.Map;
+
+import org.eclipse.emf.ecore.EValidator;
+import org.eclipse.emf.ecore.util.EcoreUtil;
+import org.eclipse.jface.viewers.IStructuredSelection;
+import org.eclipse.jface.viewers.StructuredSelection;
+import org.eclipse.ui.ide.IDE;
 import org.junit.Test;
 
 /**
- * Exercises rendering and selection status in the contributed tree editor.
+ * Exercises rendering, selection status and marker navigation in the
+ * contributed tree editor.
  *
  * @author Lorenzo Bettini
  */
@@ -52,5 +62,29 @@ public class EmfParsleyEditorWorkbenchTest extends AbstractLibraryWorkbenchTest 
 		assertPartSelection(source.editor(), source.tree(), writer);
 		assertEquals("Editor status after selecting the writer",
 				"Selected Object: Writer Lorenzo Bettini", readStatusLineMessage(source.editor()));
+	}
+
+	@Test
+	public void updatesStatusLineForMultipleSelection() throws Exception {
+		var source = openLibraryEditorFixture();
+		var writer = source.library().getWriters().getFirst();
+
+		source.tree().setSelection(new StructuredSelection(List.of(source.library(), writer)), true);
+
+		assertEquals(List.of(source.library(), writer), ((IStructuredSelection) source.editor().getSelection()).toList());
+		assertEquals("Selected 2 Objects", readStatusLineMessage(source.editor()));
+	}
+
+	@Test
+	public void revealsObjectOfEmfProblemMarker() throws Exception {
+		var source = openLibraryEditorFixture();
+		var writer = source.library().getWriters().getFirst();
+		var marker = source.file().createMarker(EValidator.MARKER,
+				Map.of(EValidator.URI_ATTRIBUTE, EcoreUtil.getURI(writer).toString()));
+
+		IDE.gotoMarker(source.editor(), marker);
+
+		awaitSingleSelection(source.tree(), writer);
+		assertPartProviderSelection(source.editor(), writer);
 	}
 }

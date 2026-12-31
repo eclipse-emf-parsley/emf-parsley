@@ -9,12 +9,15 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.ui.junit4.parsley;
 
+import static org.eclipse.emf.parsley.junit4.ui.util.ContextMenuTestUtils.contextMenuActionLabels;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSingleSelectedItem;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSingleSelection;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+
+import java.util.List;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.emf.common.util.URI;
@@ -33,6 +36,7 @@ import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.jface.viewers.TreeViewer;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.MouseListener;
+import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.TreeItem;
 import org.eclipse.ui.part.IContributedContentsView;
 import org.eclipse.ui.views.contentoutline.ContentOutline;
@@ -119,6 +123,25 @@ public abstract class AbstractEmfParsleyWorkbenchTest extends AbstractWorkbenchT
 		assertTrue("No dialog mouse adapter registered on " + viewer.getControl(),
 				viewer.getControl().getTypedListeners(SWT.MouseDoubleClick, MouseListener.class)
 						.anyMatch(OpenDialogMouseAdapter.class::isInstance));
+	}
+
+	/**
+	 * Checks that the popup of a live Parsley viewer offers the standard EMF
+	 * editing actions Undo, Redo, Validate, Copy, Cut, Paste and Delete. Undo
+	 * and Redo may name the command they apply to. The popup is populated for
+	 * the current selection; establish the selection first.
+	 *
+	 * @param control the live viewer control with a Parsley context menu
+	 * @throws AssertionError if the caller is off the workbench UI thread, the
+	 *         control has no JFace context menu, or an action is missing
+	 */
+	protected final void assertStandardEditingPopupActions(Control control) {
+		getDisplay();
+		var labels = contextMenuActionLabels(control);
+		for (var label : List.of("Undo", "Redo", "Validate", "Copy", "Cut", "Paste", "Delete")) {
+			assertTrue("Missing popup action " + label + " in " + labels,
+					labels.stream().anyMatch(text -> text.equals(label) || text.startsWith(label + " ")));
+		}
 	}
 
 	/**

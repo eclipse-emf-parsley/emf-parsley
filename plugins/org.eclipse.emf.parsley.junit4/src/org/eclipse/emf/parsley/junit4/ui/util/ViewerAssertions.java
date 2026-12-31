@@ -406,9 +406,20 @@ public final class ViewerAssertions {
 	 * @throws AssertionError if the row is missing, ambiguous or has another value
 	 */
 	public static void assertProperty(Tree tree, String name, String value) {
+		assertCellText(findPropertyItem(tree, name), 1, value);
+	}
+
+	/**
+	 * Returns the unique top-level property row with the given label on the SWT thread.
+	 * @param tree the live two-column property tree
+	 * @param name the property label
+	 * @return the row's live item
+	 * @throws AssertionError if the row is missing or ambiguous
+	 */
+	public static TreeItem findPropertyItem(Tree tree, String name) {
 		var matches = Arrays.stream(tree.getItems()).filter(item -> name.equals(item.getText(0))).toList();
 		assertEquals("Expected one property named " + name + " in "
 				+ Arrays.stream(tree.getItems()).map(TreeItem::getText).toList(), 1, matches.size());
-		assertCellText(matches.getFirst(), 1, value);
+		return matches.getFirst();
 	}
 }

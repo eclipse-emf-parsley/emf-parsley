@@ -10,6 +10,7 @@ package org.eclipse.emf.parsley.junit4.ui.util;
 
 import org.eclipse.swt.widgets.TreeItem;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -62,6 +63,25 @@ public final class SwtControlActions {
 		requireEnabledControl(button);
 		assertTrue("Expected a push button", (button.getStyle() & SWT.PUSH) != 0);
 		button.notifyListeners(SWT.Selection, new Event());
+	}
+
+	/**
+	 * Selects a live tree item as the only selection and delivers one SWT
+	 * selection event for it, as a click on the item would.
+	 *
+	 * @param item the live item of an enabled tree on the caller's SWT thread
+	 * @throws AssertionError if the item or its tree is unavailable, or the
+	 *         item is not the only selected item afterward
+	 */
+	public static void selectTreeItem(TreeItem item) {
+		assertTrue("Expected a live tree item", item != null && !item.isDisposed());
+		var tree = item.getParent();
+		requireEnabledControl(tree);
+		tree.setSelection(item);
+		var event = new Event();
+		event.item = item;
+		tree.notifyListeners(SWT.Selection, event);
+		assertArrayEquals("Selected tree items", new TreeItem[] { item }, tree.getSelection());
 	}
 
 	private static void requireEnabledControl(Control control) {

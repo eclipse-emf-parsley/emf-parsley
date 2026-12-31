@@ -9,7 +9,11 @@
 package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.expandTreeItem;
+import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.selectTreeItem;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertProperty;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findPropertyItem;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitProperty;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitSingleSelection;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -22,6 +26,7 @@ import static org.junit.Assert.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.eclipse.emf.parsley.examples.library.Book;
 import org.eclipse.jface.viewers.StructuredSelection;
 import org.eclipse.swt.widgets.Tree;
 import org.eclipse.ui.IPageLayout;
@@ -44,6 +49,7 @@ import org.junit.runners.model.Statement;
 public class EmfParsleyEditorPropertiesWorkbenchTest extends AbstractLibraryWorkbenchTest {
 
 	private static final String PROPERTIES_SECONDARY_ID = "editor-selection-test";
+	private static final String EDITED_NAME = "Edited name";
 
 	private IViewReference seededPrimary;
 	private IViewReference seededSecondary;
@@ -146,6 +152,39 @@ public class EmfParsleyEditorPropertiesWorkbenchTest extends AbstractLibraryWork
 	@Test
 	public void usesSecondaryPropertiesWithPinnedPrimary() throws Exception {
 		assertSecondaryReceivesSelections(true);
+	}
+
+	@Test
+	public void refreshesPropertiesAfterEditorCommand() throws Exception {
+		var source = openLibraryEditorFixture();
+		var properties = openProperties();
+		publishSelection(source.editor(), source.tree(), source.library());
+		showPropertiesIfHidden(properties);
+		var page = displayedPropertiesPage(properties);
+		assertPropertiesInput(page, source.library());
+		// with Properties active, reselecting the edited object in the editor cannot refresh it
+		activatePart(properties);
+
+		editLibraryName(source, EDITED_NAME);
+
+		awaitProperty((Tree) page.getControl(), "Name", EDITED_NAME);
+	}
+
+	@Test
+	public void locatesReferencedValueInEditor() throws Exception {
+		var source = openLibraryEditorFixture();
+		var book = (Book) source.library().getStock().getFirst();
+		var properties = openProperties();
+		publishSelection(source.editor(), source.tree(), book);
+		showPropertiesIfHidden(properties);
+		var page = displayedPropertiesPage(properties);
+		assertPropertiesInput(page, book);
+		activatePart(properties);
+		selectTreeItem(findPropertyItem((Tree) page.getControl(), "Author"));
+
+		runViewToolBarAction(properties, "Locate Value");
+
+		awaitSingleSelection(source.tree(), book.getAuthor());
 	}
 
 	@Test

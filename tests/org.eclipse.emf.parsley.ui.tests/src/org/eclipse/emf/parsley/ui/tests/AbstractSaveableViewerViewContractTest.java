@@ -9,7 +9,6 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.ui.tests;
 
-import static org.eclipse.emf.parsley.junit4.ui.util.ContextMenuTestUtils.contextMenuActionLabels;
 import static org.eclipse.emf.parsley.junit4.ui.util.ContextMenuTestUtils.runContextMenuAction;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSameElementsInOrder;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findColumnIndex;
@@ -21,7 +20,6 @@ import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoC
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -99,12 +97,7 @@ public abstract class AbstractSaveableViewerViewContractTest<V extends Structure
 	public void offersStandardEditingActionsInMasterPopup() {
 		select(viewer, library.getBooks().getFirst());
 
-		var labels = contextMenuActionLabels(viewer.getControl());
-
-		for (var label : List.of("Undo", "Redo", "Validate", "Copy", "Cut", "Paste", "Delete")) {
-			assertTrue("Missing popup action " + label + " in " + labels,
-					labels.stream().anyMatch(text -> text.equals(label) || text.startsWith(label + " ")));
-		}
+		assertStandardEditingPopupActions(viewer.getControl());
 	}
 
 	@Test

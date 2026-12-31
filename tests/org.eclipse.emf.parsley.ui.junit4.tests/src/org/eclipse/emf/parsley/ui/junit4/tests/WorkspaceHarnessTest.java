@@ -20,6 +20,8 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.jar.Attributes;
 import java.util.jar.JarEntry;
@@ -29,9 +31,13 @@ import java.util.jar.Manifest;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IProjectNature;
+import org.eclipse.core.resources.IResourceChangeEvent;
+import org.eclipse.core.resources.IResourceChangeListener;
+import org.eclipse.core.resources.IResourceDelta;
 import org.eclipse.core.resources.IncrementalProjectBuilder;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.emf.parsley.ui.junit4.AbstractWorkbenchTest;
@@ -87,6 +93,32 @@ public class WorkspaceHarnessTest extends AbstractWorkbenchTest {
 		} finally {
 			Files.delete(stale);
 		}
+	}
+
+	@Test
+	public void replacesFileContentsAndDeliversTheChangeBeforeReturning() throws Exception {
+		var project = createProject("harness-replaced");
+		var file = createFile(project, "message.txt", "before");
+		var contentChanges = new ArrayList<IPath>();
+		IResourceChangeListener listener = event -> {
+			var delta = event.getDelta().findMember(file.getFullPath());
+			if (delta != null && (delta.getFlags() & IResourceDelta.CONTENT) != 0) {
+				contentChanges.add(delta.getFullPath());
+			}
+		};
+		var workspace = ResourcesPlugin.getWorkspace();
+		workspace.addResourceChangeListener(listener, IResourceChangeEvent.POST_CHANGE);
+		try {
+			replaceFileContents(file, "after λ");
+			assertEquals(List.of(file.getFullPath()), contentChanges);
+		} finally {
+			workspace.removeResourceChangeListener(listener);
+		}
+		assertArrayEquals("after λ".getBytes(StandardCharsets.UTF_8), read(file));
+
+		assertThrows(CoreException.class, () -> replaceFileContents(project.getFile("missing.txt"), "other"));
+		var foreign = workspace.getRoot().getProject("harness-not-owned").getFile("message.txt");
+		assertThrows(AssertionError.class, () -> replaceFileContents(foreign, "other"));
 	}
 
 	@Test

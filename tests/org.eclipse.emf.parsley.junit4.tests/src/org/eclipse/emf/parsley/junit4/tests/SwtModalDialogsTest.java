@@ -11,6 +11,7 @@ package org.eclipse.emf.parsley.junit4.tests;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.selectComboItem;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.pressDialogButton;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialog;
+import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialogAllowingProgress;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialogs;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -18,9 +19,12 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import java.lang.reflect.InvocationTargetException;
+
 import org.eclipse.emf.parsley.junit4.AbstractEmfParsleyShellBasedTest;
 import org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.Expectation;
 import org.eclipse.jface.dialogs.MessageDialog;
+import org.eclipse.jface.dialogs.ProgressMonitorDialog;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Combo;
@@ -171,6 +175,43 @@ public class SwtModalDialogsTest extends AbstractEmfParsleyShellBasedTest {
 		var next = dialog(getShell(), "First", "Proceed?", "Continue");
 		runWithExpectedDialog(getShell(), TIMEOUT_MILLIS, () -> assertEquals(0, next.open()),
 				"First", shell -> pressDialogButton(shell, "Continue"));
+	}
+
+	@Test
+	public void allowsProgressDialogsOnlyWhenRequested() {
+		runWithExpectedDialogAllowingProgress(getShell(), TIMEOUT_MILLIS,
+				() -> assertEquals(1, confirmationWithProgress(() -> { }).open()),
+				"First", shell -> pressDialogButton(shell, "Continue"));
+		assertEquals(0, getShell().getShells().length);
+
+		assertThrows(AssertionError.class, () -> runWithExpectedDialog(getShell(), TIMEOUT_MILLIS,
+				() -> confirmationWithProgress(() -> { }).open(), "First", shell -> pressDialogButton(shell, "Continue")));
+		assertEquals(0, getShell().getShells().length);
+	}
+
+	@Test
+	public void rejectsOtherDialogsShownDuringAllowedProgress() {
+		var nested = dialog(getShell(), "Second", "Finished", "OK");
+		var failure = assertThrows(AssertionError.class, () -> runWithExpectedDialogAllowingProgress(getShell(),
+				TIMEOUT_MILLIS, () -> confirmationWithProgress(nested::open).open(), "First",
+				shell -> pressDialogButton(shell, "Continue")));
+		assertTrue(failure.getMessage(), failure.getMessage().contains("Unexpected modal dialog 'Second'"));
+		assertEquals(0, getShell().getShells().length);
+	}
+
+	private MessageDialog confirmationWithProgress(Runnable work) {
+		return new MessageDialog(getShell(), "First", null, "Proceed?", MessageDialog.QUESTION, 0,
+				"Cancel", "Continue") {
+			@Override
+			protected void buttonPressed(int buttonId) {
+				try {
+					new ProgressMonitorDialog(getShell()).run(false, false, monitor -> work.run());
+				} catch (InvocationTargetException | InterruptedException e) {
+					throw new AssertionError(e);
+				}
+				super.buttonPressed(buttonId);
+			}
+		};
 	}
 
 	@Test

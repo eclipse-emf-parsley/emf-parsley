@@ -9,6 +9,7 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.ui.tests;
 
+import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.LIBRARY__NAME;
 import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.expandTreeItem;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
@@ -22,6 +23,7 @@ import org.eclipse.core.runtime.CoreException;
 import org.eclipse.e4.core.contexts.IEclipseContext;
 import org.eclipse.emf.common.command.CommandStack;
 import org.eclipse.emf.ecore.resource.Resource;
+import org.eclipse.emf.edit.command.SetCommand;
 import org.eclipse.emf.parsley.composite.FormDetailComposite;
 import org.eclipse.emf.parsley.editors.EmfEditorContentOutlinePage;
 import org.eclipse.emf.parsley.editors.EmfTreeEditor;
@@ -42,6 +44,8 @@ import org.eclipse.ui.PartInitException;
  * @author Lorenzo Bettini
  */
 abstract class AbstractLibraryWorkbenchTest extends AbstractEmfParsleyWorkbenchTest {
+
+	static final String TREE_EDITOR_ID = "org.eclipse.emf.parsley.editors.treeEditor";
 
 	private static final String FORM_VIEW_ID = "org.eclipse.emf.parsley.formview";
 
@@ -69,6 +73,18 @@ abstract class AbstractLibraryWorkbenchTest extends AbstractEmfParsleyWorkbenchT
 		return new LibraryEditorFixture(file, editor, tree, resource, (Library) resource.getContents().getFirst());
 	}
 
+	/**
+	 * Renames the fixture's Library through a command on the editor's stack,
+	 * leaving the editor dirty.
+	 */
+	final void editLibraryName(LibraryEditorFixture source, String name) {
+		var command = SetCommand.create(source.editor().getEditingDomain(), source.library(), LIBRARY__NAME, name);
+		assertTrue(command.canExecute());
+		source.commandStack().execute(command);
+		assertEquals(name, source.library().getName());
+		assertTrue(source.editor().isDirty());
+	}
+
 	final TreeItem outlineLibraryItem(EmfEditorContentOutlinePage page, LibraryEditorFixture source) {
 		var resourceItem = findUniqueItemByData(((Tree) page.getControl()).getItems(), source.resource());
 		expandTreeItem(resourceItem);
@@ -89,7 +105,7 @@ abstract class AbstractLibraryWorkbenchTest extends AbstractEmfParsleyWorkbenchT
 	}
 
 	final EmfTreeEditor openLibraryTreeEditor(IFile file) throws PartInitException {
-		return openEditor(file, "org.eclipse.emf.parsley.editors.treeEditor", EmfTreeEditor.class);
+		return openEditor(file, TREE_EDITOR_ID, EmfTreeEditor.class);
 	}
 
 	final Resource loadedLibraryResource(TreeViewer viewer, IFile file) {

@@ -23,6 +23,7 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import org.eclipse.jface.action.LegacyActionTools;
+import org.eclipse.jface.dialogs.ProgressMonitorDialog;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Display;
@@ -95,7 +96,7 @@ public final class SwtModalDialogs {
 		var responses = Arrays.stream(expected)
 				.map(dialog -> new Response(dialog.title(), shell -> answerMessageDialog(shell, dialog)))
 				.toList();
-		run(owner, timeoutMillis, operation, responses);
+		run(owner, timeoutMillis, operation, responses, false);
 	}
 
 	/**
@@ -116,25 +117,56 @@ public final class SwtModalDialogs {
 	 */
 	public static void runWithExpectedDialog(Shell owner, int timeoutMillis, Runnable operation, String title,
 			Consumer<Shell> interact) {
+		runWithExpectedDialog(owner, timeoutMillis, operation, title, interact, false);
+	}
+
+	/**
+	 * Like {@link #runWithExpectedDialog(Shell, int, Runnable, String, Consumer)},
+	 * but also allows the operation to show JFace {@link ProgressMonitorDialog}s,
+	 * which report progress and close themselves when their work completes.
+	 * Use it only when the tested operation legitimately runs under such a
+	 * dialog, for example a save confirmed in the expected dialog. Every other
+	 * modal shell in scope, including one opened over a progress dialog,
+	 * remains subject to the same checks.
+	 *
+	 * @param owner the live owner shell on the current SWT thread
+	 * @param timeoutMillis positive deadline for the interaction
+	 * @param operation the operation to run once
+	 * @param title exact shell title of the expected dialog
+	 * @param interact interaction with the matched live shell, called once
+	 * @throws AssertionError if the caller is off the SWT thread, the dialog is
+	 *         missing, another dialog is unexpected, any observed dialog is
+	 *         still open, or the interaction fails
+	 * @throws IllegalArgumentException if the timeout is not positive
+	 * @throws NullPointerException if any object argument is null
+	 */
+	public static void runWithExpectedDialogAllowingProgress(Shell owner, int timeoutMillis, Runnable operation,
+			String title, Consumer<Shell> interact) {
+		runWithExpectedDialog(owner, timeoutMillis, operation, title, interact, true);
+	}
+
+	private static void runWithExpectedDialog(Shell owner, int timeoutMillis, Runnable operation, String title,
+			Consumer<Shell> interact, boolean allowProgress) {
 		requireNonNull(title);
 		requireNonNull(interact);
 		run(owner, timeoutMillis, operation, List.of(new Response(title, shell -> {
 			interact.accept(shell);
 			assertTrue("Interaction left modal dialog open: " + title, shell.isDisposed());
-		})));
+		})), allowProgress);
 	}
 
 	private record Response(String title, Consumer<Shell> interact) {
 	}
 
-	private static void run(Shell owner, int timeoutMillis, Runnable operation, List<Response> responses) {
+	private static void run(Shell owner, int timeoutMillis, Runnable operation, List<Response> responses,
+			boolean allowProgress) {
 		requireNonNull(operation);
 		assertTrue("Expected a live dialog owner", !requireNonNull(owner).isDisposed());
 		assertSame("Expected the owner's SWT thread", owner.getDisplay(), Display.getCurrent());
 		if (timeoutMillis <= 0) {
 			throw new IllegalArgumentException("Timeout must be positive");
 		}
-		var observation = new Observation(owner, responses);
+		var observation = new Observation(owner, responses, allowProgress);
 		Throwable operationFailure = null;
 		try {
 			observation.start(timeoutMillis);
@@ -188,6 +220,7 @@ public final class SwtModalDialogs {
 		private final Shell owner;
 		private final Display display;
 		private final List<Response> expected;
+		private final boolean allowProgress;
 		private final Set<Shell> existing;
 		private final Set<Shell> observed = new LinkedHashSet<>();
 		private final ArrayDeque<Shell> pending = new ArrayDeque<>();
@@ -197,10 +230,11 @@ public final class SwtModalDialogs {
 		private int next;
 		private AssertionError failure;
 
-		private Observation(Shell owner, List<Response> expected) {
+		private Observation(Shell owner, List<Response> expected, boolean allowProgress) {
 			this.owner = owner;
 			this.display = owner.getDisplay();
 			this.expected = expected;
+			this.allowProgress = allowProgress;
 			this.existing = Arrays.stream(display.getShells()).filter(Shell::isVisible).collect(Collectors.toSet());
 		}
 
@@ -211,7 +245,9 @@ public final class SwtModalDialogs {
 
 		private void onShow(Event event) {
 			if (event.widget instanceof Shell shell && (shell.getStyle() & MODAL_STYLES) != 0
-					&& !existing.contains(shell) && owns(shell) && observed.add(shell)) {
+					&& !existing.contains(shell) && owns(shell)
+					&& !(allowProgress && shell.getData() instanceof ProgressMonitorDialog)
+					&& observed.add(shell)) {
 				pending.addLast(shell);
 				display.timerExec(0, responder);
 			}
