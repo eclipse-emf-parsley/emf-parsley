@@ -50,8 +50,23 @@ final class LibraryViewAssertions {
 	 * exactly the Library's Books, with their titles already rendered.
 	 */
 	static void assertBookTable(TableViewer table, Library library) {
+		assertBookColumns(table);
+		assertBookRows(table, library);
+	}
+
+	/**
+	 * Checks that the columns are the features of the configured Book type.
+	 */
+	static void assertBookColumns(TableViewer table) {
 		assertEquals(List.of("publicationDate", "copies", "borrowers", "title", "pages", "category", "author"),
 				columnHeaders(table.getTable()));
+	}
+
+	/**
+	 * Checks that the rows are exactly the Library's Books, with their titles
+	 * already rendered.
+	 */
+	static void assertBookRows(TableViewer table, Library library) {
 		assertTableRowDataIgnoringOrder(table, library.getBooks().toArray());
 		assertInitialBookTitles(table, library);
 	}

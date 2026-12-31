@@ -9,41 +9,90 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.ui.tests;
 
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.columnHeaders;
+import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertBookRows;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 
-import org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryBooksTableFormView;
+import org.eclipse.core.runtime.ILogListener;
+import org.eclipse.core.runtime.IStatus;
+import org.eclipse.core.runtime.Platform;
 import org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryBooksTableView;
 import org.eclipse.jface.viewers.TableViewer;
 import org.junit.Test;
 
 /**
- * Exercises the initial column configuration of contributed selection tables.
+ * Specifies the selection-driven table view: its rows are the objects of the
+ * configured EClass contained in the selection of another part, and an empty
+ * selection clears them. It also exercises, once, the selection listener
+ * lifecycle inherited from {@code AbstractOnSelectionView}.
  *
  * @author Lorenzo Bettini
  */
-public class EmfParsleySelectionTableViewWorkbenchTest extends AbstractLibraryWorkbenchTest {
+public class EmfParsleySelectionTableViewWorkbenchTest extends AbstractOnSelectionViewerViewContractTest<TableViewer> {
 
-	@Test
-	public void displaysConfiguredColumnsBeforeSelection() throws Exception {
-		var view = openView(TestOnSelectionLibraryBooksTableView.DEFAULT_VIEW_ID,
-				TestOnSelectionLibraryBooksTableView.class);
+	private static final String VIEW_ID = TestOnSelectionLibraryBooksTableView.DEFAULT_VIEW_ID;
 
-		assertBookColumns(viewTableViewer(view));
+	public EmfParsleySelectionTableViewWorkbenchTest() {
+		super(VIEW_ID, TestOnSelectionLibraryBooksTableView.class, TableViewer.class);
 	}
 
 	@Test
-	public void displaysConfiguredMasterColumnsBeforeSelection() throws Exception {
-		var view = openView(TestOnSelectionLibraryBooksTableFormView.DEFAULT_VIEW_ID,
-				TestOnSelectionLibraryBooksTableFormView.class);
+	public void displaysConfiguredEClassObjectsOfSelection() {
+		publishSelection(source.editor(), source.tree(), library);
 
-		assertBookColumns(viewTableViewer(view));
+		assertBookRows(viewer, library);
 	}
 
-	private static void assertBookColumns(TableViewer table) {
-		assertEquals(List.of("publicationDate", "copies", "borrowers", "title", "pages", "category", "author"),
-				columnHeaders(table.getTable()));
+	@Test
+	public void clearsRowsWhenSelectionIsEmpty() {
+		publishSelection(source.editor(), source.tree(), library);
+
+		clearSelection(source.tree());
+
+		assertTrue(getWorkbenchWindow().getSelectionService().getSelection().isEmpty());
+		assertNull(viewer.getInput());
+		assertEquals(0, viewer.getTable().getItemCount());
+	}
+
+	@Test
+	public void stopsReceivingSelectionsWhenClosedAndResumesWhenReopened() throws Exception {
+		var writer = library.getWriters().getFirst();
+		publishSelection(source.editor(), source.tree(), library);
+		closeView(VIEW_ID);
+		assertTrue("The closed view's table is not disposed", viewer.getControl().isDisposed());
+
+		var errors = loggedErrorsDuring(() -> publishSelection(source.editor(), source.tree(), source.resource()));
+		assertEquals("Errors while publishing with the view closed", List.of(), errors);
+
+		var reopened = viewTableViewer(openView(VIEW_ID, TestOnSelectionLibraryBooksTableView.class));
+		assertNotSame(viewer, reopened);
+		publishSelection(source.editor(), source.tree(), writer);
+		assertSame(writer, reopened.getInput());
+	}
+
+	/**
+	 * A selection listener left registered by the closed view would fail on its
+	 * disposed table; the selection service logs such listener failures.
+	 */
+	private static List<IStatus> loggedErrorsDuring(Runnable action) {
+		var errors = new ArrayList<IStatus>();
+		ILogListener listener = (status, plugin) -> {
+			if (status.matches(IStatus.ERROR)) {
+				errors.add(status);
+			}
+		};
+		Platform.addLogListener(listener);
+		try {
+			action.run();
+		} finally {
+			Platform.removeLogListener(listener);
+		}
+		return errors;
 	}
 }

@@ -20,6 +20,7 @@ import static org.junit.Assert.assertTrue;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.e4.core.contexts.IEclipseContext;
+import org.eclipse.emf.common.command.CommandStack;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.parsley.composite.FormDetailComposite;
 import org.eclipse.emf.parsley.editors.EmfEditorContentOutlinePage;
@@ -51,6 +52,13 @@ abstract class AbstractLibraryWorkbenchTest extends AbstractEmfParsleyWorkbenchT
 	 * @author Lorenzo Bettini
 	 */
 	record LibraryEditorFixture(IFile file, EmfTreeEditor editor, TreeViewer tree, Resource resource, Library library) {
+
+		/**
+		 * @return the command stack of the editor's editing domain
+		 */
+		CommandStack commandStack() {
+			return editor.getEditingDomain().getCommandStack();
+		}
 	}
 
 	final LibraryEditorFixture openLibraryEditorFixture() throws CoreException {

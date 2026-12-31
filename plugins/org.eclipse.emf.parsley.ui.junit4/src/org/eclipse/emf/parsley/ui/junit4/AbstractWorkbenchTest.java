@@ -798,6 +798,29 @@ public abstract class AbstractWorkbenchTest {
 	}
 
 	/**
+	 * Publishes a single selection from an open part on the workbench UI
+	 * thread: activates the part, requests selection and reveal of the element
+	 * in the part's live viewer and checks with
+	 * {@link #assertPartSelection(IWorkbenchPart, ISelectionProvider, Object)}
+	 * that the viewer, the part's registered selection provider and the window
+	 * selection service report it. This operation does not check how other
+	 * parts react to the selection; observe receiving parts separately, with a
+	 * bounded wait where their processing is asynchronous.
+	 *
+	 * @param part the open part whose site provides the viewer's selection
+	 * @param viewer the part's live viewer registered as its selection provider
+	 * @param element the non-null element to select
+	 * @throws AssertionError if the caller is off the workbench UI thread, the
+	 *         part cannot be activated, the viewer or its control is
+	 *         unavailable, or any source reports a different selection
+	 */
+	protected final void publishSelection(IWorkbenchPart part, StructuredViewer viewer, Object element) {
+		activatePart(part);
+		select(viewer, element);
+		assertPartSelection(part, viewer, element);
+	}
+
+	/**
 	 * Reads the current page and checks its type and control immediately on the
 	 * workbench UI thread. The control may be hidden.
 	 *

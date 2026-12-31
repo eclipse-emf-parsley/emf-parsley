@@ -107,6 +107,11 @@ extension factories create them.
 events in the queue. Use `waitUntil()` to observe a specific asynchronous
 outcome.
 
+`publishSelection(part, viewer, element)` activates a part, selects the
+element in its viewer and checks that the part's registered selection
+provider and the window selection service report it. Check the receiving
+parts separately.
+
 Use `withDirtyNotifications(part, notifications -> { ... })` to check
 ordered dirty notifications around an edit, Undo, or Save. The callback
 receives a read-only live list for that part; it can check synchronous

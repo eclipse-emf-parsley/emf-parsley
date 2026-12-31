@@ -26,6 +26,7 @@ import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.emf.parsley.ui.junit4.AbstractWorkbenchTest;
+import org.eclipse.jface.viewers.StructuredSelection;
 import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Table;
@@ -56,6 +57,20 @@ public class WorkbenchPartsHarnessTest extends AbstractWorkbenchTest {
 		assertTrue(viewer.getSelection().isEmpty());
 		assertTrue(view.getSite().getSelectionProvider().getSelection().isEmpty());
 		assertTrue(getWorkbenchWindow().getSelectionService().getSelection().isEmpty());
+	}
+
+	@Test
+	public void publishesSelectionFromTheActivatedPart() throws Exception {
+		var source = openView(HarnessTestView.ID, HarnessTestView.class);
+		var active = openView(HarnessTestView.ID, "publication", HarnessTestView.class);
+		var element = new Object();
+		source.viewer().setInput(new Object[] { element });
+		activatePart(active);
+
+		publishSelection(source, source.viewer(), element);
+
+		assertSame(source, getActivePage().getActivePart());
+		assertEquals(new StructuredSelection(element), getWorkbenchWindow().getSelectionService().getSelection());
 	}
 
 	@Test
