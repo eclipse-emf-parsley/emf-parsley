@@ -296,6 +296,11 @@ public abstract class EmfAbstractEditor extends MultiPageEditorPart implements
 	private boolean disposed;
 
 	/**
+	 * Whether the current or last save left changes that are not persisted.
+	 */
+	private boolean saveFailed;
+
+	/**
 	 * Handles activation of the editor or it's associated views. <!--
 	 * begin-user-doc --> <!-- end-user-doc -->
 	 *
@@ -706,6 +711,15 @@ public abstract class EmfAbstractEditor extends MultiPageEditorPart implements
 				.isSaveNeeded();
 	}
 
+	/**
+	 * Saves the resources of the editing domain. If any of them cannot be
+	 * written, or the save does not complete, the editor stays dirty and the
+	 * supplied monitor is cancelled, so that the workbench can keep the editor
+	 * open. Resources already written by such a save stay written. Call on the
+	 * workbench UI thread.
+	 *
+	 * @param progressMonitor the workbench progress monitor, or {@code null}
+	 */
 	@Override
 	public void doSave(IProgressMonitor progressMonitor) {
 		// Save only resources that have actually changed.
@@ -713,23 +727,31 @@ public abstract class EmfAbstractEditor extends MultiPageEditorPart implements
 
 		updateProblemIndication = false;
 		saving = true;
+		saveFailed = false;
 		try {
 			// Do the work within an operation because this is a long running
 			// activity that modifies the workbench.
 			new ProgressMonitorDialog(getSite().getShell()).run(true, false,
 					monitor -> performSave(saveOptions));
-
-			// Refresh the necessary state.
-			((BasicCommandStack) editingDomain.getCommandStack()).saveIsDone();
-			firePropertyChange(IEditorPart.PROP_DIRTY);
 		} catch (InterruptedException exception) {
+			saveFailed = true;
 			// Something went wrong that shouldn't.
 			EcoreEditorPlugin.INSTANCE.log(exception);
 			// Restore interrupted state...
 			Thread.currentThread().interrupt();
 		} catch (InvocationTargetException e) {
+			saveFailed = true;
 			// Something went wrong that shouldn't.
 			EcoreEditorPlugin.INSTANCE.log(e);
+		}
+		if (!saveFailed) {
+			// Refresh the necessary state.
+			((BasicCommandStack) editingDomain.getCommandStack()).saveIsDone();
+			firePropertyChange(IEditorPart.PROP_DIRTY);
+		} else if (progressMonitor != null) {
+			// The workbench's monitor dispatches events here, so this must
+			// precede the end of saving: see handleChangedResources.
+			progressMonitor.setCanceled(true);
 		}
 		saving = false;
 		updateProblemIndication = true;
@@ -1115,6 +1137,7 @@ public abstract class EmfAbstractEditor extends MultiPageEditorPart implements
 						savedResources.add(resource);
 					}
 				} catch (Exception exception) {
+					saveFailed = true;
 					resourceToDiagnosticMap
 							.put(resource,
 									analyzeResourceProblems(resource,
