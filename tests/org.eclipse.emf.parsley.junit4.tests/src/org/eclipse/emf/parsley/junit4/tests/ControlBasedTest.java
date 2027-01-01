@@ -18,6 +18,8 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import java.util.concurrent.atomic.AtomicReference;
+
 import org.eclipse.core.databinding.observable.Realm;
 import org.eclipse.emf.parsley.junit4.AbstractEmfParsleyControlBasedTest;
 import org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions;
@@ -55,6 +57,26 @@ public class ControlBasedTest extends AbstractEmfParsleyControlBasedTest {
 				"The cause of the AssertionError should be a NullPointerException: "
 						+ throwable.getCause(),
 				throwable.getCause() instanceof NullPointerException);
+	}
+
+	@Test
+	public void testSyncExecInRealmVoidSuccess() {
+		var previous = Realm.getDefault();
+		var used = new AtomicReference<Realm>();
+		syncExecInRealmVoid(() -> used.setPlain(Realm.getDefault()));
+		assertSame(DisplayRealm.getRealm(getDisplay()), used.getPlain());
+		assertSame(previous, syncExec(Realm::getDefault));
+	}
+
+	@Test
+	public void testSyncExecInRealmVoidWithException() {
+		var failure = new IllegalStateException("intentional failure");
+
+		var throwable = assertThrows(AssertionError.class, () -> syncExecInRealmVoid(() -> {
+			throw failure;
+		}));
+
+		assertSame(failure, throwable.getCause());
 	}
 
 	@Test

@@ -30,13 +30,13 @@ final class FeatureEditorDialogTestSupport {
 	private FeatureEditorDialogTestSupport() {
 	}
 
-	static Table availableChoices(Shell shell, Object candidate) {
+	static Table assertAndGetAvailableChoices(Shell shell, Object candidate) {
 		return assertAndGetUniqueDescendant(shell, Table.class, table -> contains(table, candidate),
 				"table offering " + candidate);
 	}
 
 	static void addChoice(Shell shell, Object candidate) {
-		var available = availableChoices(shell, candidate);
+		var available = assertAndGetAvailableChoices(shell, candidate);
 		available.setSelection(assertAndGetUniqueItemByData(available.getItems(), candidate));
 		available.notifyListeners(SWT.Selection, new Event());
 		pressDialogButton(shell, "Add");

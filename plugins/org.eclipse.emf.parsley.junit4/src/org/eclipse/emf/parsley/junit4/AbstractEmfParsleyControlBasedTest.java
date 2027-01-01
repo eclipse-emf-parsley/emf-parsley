@@ -156,4 +156,23 @@ public abstract class AbstractEmfParsleyControlBasedTest extends
 			return result.getPlain();
 		});
 	}
+
+	/**
+	 * Executes the specified {@link Runnable} synchronously on the SWT display
+	 * thread with the display realm as the default.
+	 * Restores the previous default realm when the operation completes.
+	 * <p>
+	 * The runnable may contain JUnit assertions. An assertion failure causes the
+	 * calling test to fail. Runtime exceptions thrown by the runnable are
+	 * propagated as {@link AssertionError}s.
+	 *
+	 * @param toExecute the operation to execute
+	 * @see #syncExecInRealm(Supplier)
+	 */
+	protected void syncExecInRealmVoid(final Runnable toExecute) {
+		syncExecInRealm(() -> {
+			toExecute.run();
+			return null;
+		});
+	}
 }

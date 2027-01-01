@@ -17,10 +17,9 @@ import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.pressDialog
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialog;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetUniqueItemByData;
 import static org.eclipse.emf.parsley.tests.FeatureEditorDialogTestSupport.addChoice;
-import static org.eclipse.emf.parsley.tests.FeatureEditorDialogTestSupport.availableChoices;
+import static org.eclipse.emf.parsley.tests.FeatureEditorDialogTestSupport.assertAndGetAvailableChoices;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_FOR_CONTROLS__MULTI_REFERENCE_FEATURE;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertSame;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -70,22 +69,22 @@ public class MultipleFeatureControlTest extends AbstractEmfParsleyApplicationTes
 	}
 
 	@Before
-	public void createReferenceField() {
+	public void createFactoryAndCandidates() {
 		var resource = fixtures.createResourceInResouceSet();
 		owner = fixtures.getClassForControlsInstance();
 		resource.getContents().add(owner);
 		candidate = fixtures.createClassWithName(resource, "Resource candidate");
 		factory = new FormControlFactory();
 		initialize(factory, owner);
-		field = (MultipleFeatureControl) createControl(factory, CLASS_FOR_CONTROLS__MULTI_REFERENCE_FEATURE);
 		var proposals = (AdditionalReferenceProposals) getOrCreateInjector().getInstance(ProposalCreator.class);
 		customCandidate = proposals.customCandidate;
+		customCandidate.setName("Custom candidate");
 	}
 
 	@After
-	public void disposeReferenceFieldFactory() {
+	public void disposeFactoryAndToolkit() {
 		if (factory != null) {
-			syncExecInRealm(() -> {
+			syncExecInRealmVoid(() -> {
 				try {
 					factory.dispose();
 				} finally {
@@ -93,27 +92,29 @@ public class MultipleFeatureControlTest extends AbstractEmfParsleyApplicationTes
 						factory.getToolkit().dispose();
 					}
 				}
-				return null;
 			});
 		}
 	}
 
 	@Test
 	public void offersDefaultAndCustomReferenceChoices() {
-		syncExecInRealm(() -> {
+		syncExecInRealmVoid(() -> {
+			createReferenceField();
+
 			openDialog(shell -> {
-				var choices = availableChoices(shell, candidate);
+				var choices = assertAndGetAvailableChoices(shell, candidate);
 				assertEquals("Class With Name Custom candidate",
 						assertAndGetUniqueItemByData(choices.getItems(), customCandidate).getText());
 				pressDialogButton(shell, "Cancel");
 			});
-			return null;
 		});
 	}
 
 	@Test
 	public void publishesAcceptedDialogResultToBinding() {
-		syncExecInRealm(() -> {
+		syncExecInRealmVoid(() -> {
+			createReferenceField();
+
 			openDialog(shell -> {
 				addChoice(shell, candidate);
 				pressDialogButton(shell, "OK");
@@ -121,24 +122,46 @@ public class MultipleFeatureControlTest extends AbstractEmfParsleyApplicationTes
 
 			assertEquals(List.of(candidate), owner.getMultiReferenceFeature());
 			assertEquals("Class With Name Resource candidate", field.getLabel().getText());
-			return null;
 		});
 	}
 
 	@Test
-	public void leavesBindingUnchangedWhenDialogIsCancelled() {
-		syncExecInRealm(() -> {
+	public void preservesExistingReferencesWhenAddingChoice() {
+		syncExecInRealmVoid(() -> {
 			owner.getMultiReferenceFeature().add(customCandidate);
+			createReferenceField();
+			assertEquals("Class With Name Custom candidate", field.getLabel().getText());
+
+			openDialog(shell -> {
+				addChoice(shell, candidate);
+				pressDialogButton(shell, "OK");
+			});
+
+			assertEquals(List.of(customCandidate, candidate), owner.getMultiReferenceFeature());
+			assertEquals("Class With Name Custom candidate, Class With Name Resource candidate",
+					field.getLabel().getText());
+		});
+	}
+
+	@Test
+	public void leavesReferencesUnchangedWhenDialogIsCancelled() {
+		syncExecInRealmVoid(() -> {
+			owner.getMultiReferenceFeature().add(customCandidate);
+			createReferenceField();
+			assertEquals("Class With Name Custom candidate", field.getLabel().getText());
 
 			openDialog(shell -> {
 				addChoice(shell, candidate);
 				pressDialogButton(shell, "Cancel");
 			});
 
-			assertEquals(1, owner.getMultiReferenceFeature().size());
-			assertSame(customCandidate, owner.getMultiReferenceFeature().getFirst());
-			return null;
+			assertEquals(List.of(customCandidate), owner.getMultiReferenceFeature());
+			assertEquals("Class With Name Custom candidate", field.getLabel().getText());
 		});
+	}
+
+	private void createReferenceField() {
+		field = (MultipleFeatureControl) createControl(factory, CLASS_FOR_CONTROLS__MULTI_REFERENCE_FEATURE);
 	}
 
 	private void openDialog(Consumer<Shell> interact) {
@@ -158,7 +181,6 @@ public class MultipleFeatureControlTest extends AbstractEmfParsleyApplicationTes
 		public List<?> proposals_ClassForControls_multiReferenceFeature(ClassForControls owner,
 				EStructuralFeature feature) {
 			retrieveResource(owner);
-			customCandidate.setName("Custom candidate");
 			var values = defaultProposals(feature);
 			values.add(customCandidate);
 			return values;

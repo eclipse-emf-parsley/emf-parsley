@@ -54,10 +54,7 @@ public class DialogControlFactoryTest extends AbstractControlFactoryTest {
 
 	@After
 	public void disposeFactory() {
-		syncExecInRealm(() -> {
-			factory.dispose();
-			return null;
-		});
+		syncExecInRealmVoid(() -> factory.dispose());
 	}
 
 	@Test
@@ -361,7 +358,7 @@ public class DialogControlFactoryTest extends AbstractControlFactoryTest {
 	}
 
 	@Test
-	public void createsUnselectedComboAfterModelReferenceIsCleared() {
+	public void clearsComboSelectionWhenModelReferenceIsCleared() {
 		Resource res = fixtures.createResource();
 		res.getContents().add(classForControlsInstance);
 
