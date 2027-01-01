@@ -8,7 +8,7 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.ui.tests;
 
-import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
+import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.assertAndGetUniqueDescendant;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.pressButton;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialogs;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementText;
@@ -188,7 +188,7 @@ public class EmfParsleyEditorWorkspaceChangesWorkbenchTest extends AbstractLibra
 		replaceFileContents(source.file(), UNREADABLE_LIBRARY);
 		awaitProblemsPage(source.editor(), TIMEOUT_MILLIS);
 		var tabs = (Composite) source.tree().getTree().getParent();
-		pressButton(requireUniqueDescendant(tabs, Button.class,
+		pressButton(assertAndGetUniqueDescendant(tabs, Button.class,
 				button -> button.isVisible() && "Create Markers".equals(button.getText()), "Create Markers button"));
 		assertTrue("Problem markers created from the Problems page", problemMarkerCount(source) > 0);
 

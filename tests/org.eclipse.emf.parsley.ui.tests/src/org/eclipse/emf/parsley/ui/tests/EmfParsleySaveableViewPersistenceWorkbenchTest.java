@@ -11,7 +11,7 @@ package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.LIBRARY__NAME;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialogs;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetUniqueItemByData;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_FOR_VALIDATION__NOT_EMPTY;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.TEST_CONTAINER__OBJECTS_FOR_VALIDATION;
 import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertWriterRemoved;
@@ -114,7 +114,7 @@ public class EmfParsleySaveableViewPersistenceWorkbenchTest extends AbstractSave
 		var container = fixture.model();
 
 		assertEquals("Test Container",
-				findUniqueItemByData(fixture.viewer().getTree().getItems(), container).getText());
+				assertAndGetUniqueItemByData(fixture.viewer().getTree().getItems(), container).getText());
 		assertEquals(1, container.getClassesForControls().size());
 		assertEquals(List.of("First Class With Name", "Second Class With Name"),
 				container.getClassesWithName().stream().map(ClassWithName::getName).toList());

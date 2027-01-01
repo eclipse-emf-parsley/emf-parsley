@@ -10,10 +10,10 @@
 package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.BOOK__TITLE;
-import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.requireBoundControl;
+import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.assertAndGetBoundControl;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTableRowDataIgnoringOrder;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitCellText;
-import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.assertAndGetUndoCommand;
 import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertBookRows;
 import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertBookTitle;
 import static org.junit.Assert.assertEquals;
@@ -90,7 +90,7 @@ public class EmfParsleySelectionTableFormViewWorkbenchTest
 		withDirtyNotifications(editor, notifications -> {
 			title.setText(EDITED_TITLE);
 
-			assertSame(book, requireUndoCommand(source.commandStack(), SetCommand.class).getOwner());
+			assertSame(book, assertAndGetUndoCommand(source.commandStack(), SetCommand.class).getOwner());
 			assertEquals(EDITED_TITLE, book.getTitle());
 			awaitDirtyNotifications(editor, notifications, List.of(true));
 		});
@@ -115,6 +115,6 @@ public class EmfParsleySelectionTableFormViewWorkbenchTest
 	}
 
 	private Text titleControl(Book book) {
-		return requireBoundControl(detailForm(view, FormDetailComposite.class), Text.class, book, BOOK__TITLE);
+		return assertAndGetBoundControl(detailForm(view, FormDetailComposite.class), Text.class, book, BOOK__TITLE);
 	}
 }

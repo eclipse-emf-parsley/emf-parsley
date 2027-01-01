@@ -10,14 +10,14 @@
 package org.eclipse.emf.parsley.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.CellEditorAssertions.assertEditingCompleted;
-import static org.eclipse.emf.parsley.junit4.ui.util.CellEditorAssertions.requireActiveEditorControl;
-import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
+import static org.eclipse.emf.parsley.junit4.ui.util.CellEditorAssertions.assertAndGetActiveEditorControl;
+import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.assertAndGetUniqueDescendant;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtEventWait.waitUntil;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.pressButton;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.pressDialogButton;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialog;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetUniqueItemByData;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_FOR_CONTROLS;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_FOR_CONTROLS__BIG_DECIMAL_FEATURE;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_FOR_CONTROLS__BIG_INTEGER_FEATURE;
@@ -403,8 +403,8 @@ public class TableCellEditingTest extends AbstractEmfParsleyApplicationTest {
 
 	private void assertCheckboxEdit(EStructuralFeature feature, Boolean initial, boolean expected) {
 		var editor = activate(feature);
-		var control = requireActiveEditorControl(viewer, editor, Composite.class);
-		var checkbox = requireUniqueDescendant(control, Button.class, button -> (button.getStyle() & SWT.CHECK) != 0,
+		var control = assertAndGetActiveEditorControl(viewer, editor, Composite.class);
+		var checkbox = assertAndGetUniqueDescendant(control, Button.class, button -> (button.getStyle() & SWT.CHECK) != 0,
 				"checkbox for " + feature.getName());
 		assertCellText(row(), 0, initial == null ? "" : initial.toString());
 		assertEquals(initial, editor.getValue());
@@ -421,7 +421,7 @@ public class TableCellEditingTest extends AbstractEmfParsleyApplicationTest {
 
 	private void selectComboChoice(CellEditor editor, String initialLabel, String choiceLabel) {
 		assertTrue(editor instanceof ExtendedComboBoxCellEditor);
-		var combo = requireActiveEditorControl(viewer, editor, CCombo.class);
+		var combo = assertAndGetActiveEditorControl(viewer, editor, CCombo.class);
 		assertEquals(initialLabel, combo.getText());
 		var choices = combo.getItems();
 		var matches = IntStream.range(0, choices.length).filter(i -> choiceLabel.equals(choices[i])).toArray();
@@ -438,8 +438,8 @@ public class TableCellEditingTest extends AbstractEmfParsleyApplicationTest {
 	}
 
 	private void editReferenceSelection(CellEditor editor, Consumer<Shell> interact) {
-		var control = requireActiveEditorControl(viewer, editor, Composite.class);
-		var browse = requireUniqueDescendant(control, Button.class, button -> "...".equals(button.getText()),
+		var control = assertAndGetActiveEditorControl(viewer, editor, Composite.class);
+		var browse = assertAndGetUniqueDescendant(control, Button.class, button -> "...".equals(button.getText()),
 				"reference selection button");
 		runWithExpectedDialog(getShell(), 5000, () -> pressButton(browse),
 				REFERENCE_DIALOG, interact);
@@ -447,7 +447,7 @@ public class TableCellEditingTest extends AbstractEmfParsleyApplicationTest {
 
 	private Text activateText(EStructuralFeature feature, String initial) {
 		var editor = activate(feature);
-		var text = requireActiveEditorControl(viewer, editor, Text.class);
+		var text = assertAndGetActiveEditorControl(viewer, editor, Text.class);
 		assertCellText(row(), 0, initial);
 		assertEquals(initial, text.getText());
 		return text;
@@ -491,7 +491,7 @@ public class TableCellEditingTest extends AbstractEmfParsleyApplicationTest {
 	}
 
 	private TableItem row() {
-		return findUniqueItemByData(viewer.getTable().getItems(), model);
+		return assertAndGetUniqueItemByData(viewer.getTable().getItems(), model);
 	}
 
 	/**

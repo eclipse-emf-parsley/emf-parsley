@@ -12,8 +12,8 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.tests;
 
-import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.requireBoundControl;
-import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
+import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.assertAndGetBoundControl;
+import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.assertAndGetUniqueDescendant;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_FOR_CONTROLS__STRING_FEATURE;
 import static org.junit.Assert.assertNotNull;
 
@@ -41,9 +41,9 @@ public class FormControlFactoryTest extends DialogControlFactoryTest {
 		syncExecInRealm(() -> {
 			factory.createEditingField(CLASS_FOR_CONTROLS__STRING_FEATURE);
 
-			requireUniqueDescendant(getShell(), Label.class, label -> "String Feature".equals(label.getText()),
+			assertAndGetUniqueDescendant(getShell(), Label.class, label -> "String Feature".equals(label.getText()),
 					"string feature caption");
-			requireBoundControl(getShell(), Text.class, classForControlsInstance, CLASS_FOR_CONTROLS__STRING_FEATURE);
+			assertAndGetBoundControl(getShell(), Text.class, classForControlsInstance, CLASS_FOR_CONTROLS__STRING_FEATURE);
 			return null;
 		});
 	}

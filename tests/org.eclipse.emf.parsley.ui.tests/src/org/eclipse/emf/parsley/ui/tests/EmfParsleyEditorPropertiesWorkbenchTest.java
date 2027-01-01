@@ -11,7 +11,7 @@ package org.eclipse.emf.parsley.ui.tests;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.expandTreeItem;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.selectTreeItem;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertProperty;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findPropertyItem;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetPropertyItem;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitProperty;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitSingleSelection;
 
@@ -116,7 +116,7 @@ public class EmfParsleyEditorPropertiesWorkbenchTest extends AbstractLibraryWork
 		var library = source.library();
 		var writer = library.getWriters().getFirst();
 		var outline = openView(IPageLayout.ID_OUTLINE, ContentOutline.class);
-		var outlinePage = displayedOutlinePage(outline, source.editor());
+		var outlinePage = assertAndGetDisplayedOutlinePage(outline, source.editor());
 		expandTreeItem(outlineLibraryItem(outlinePage, source));
 		activatePart(source.editor());
 		select(source.tree(), source.resource());
@@ -126,14 +126,14 @@ public class EmfParsleyEditorPropertiesWorkbenchTest extends AbstractLibraryWork
 		select(source.tree(), library);
 		assertPartSelection(source.editor(), source.tree(), library);
 		showPropertiesIfHidden(properties);
-		var propertiesPage = displayedPropertiesPage(properties);
+		var propertiesPage = assertAndGetDisplayedPropertiesPage(properties);
 		assertPropertiesInput(propertiesPage, library);
 		var propertiesTree = (Tree) propertiesPage.getControl();
 		assertProperty(propertiesTree, "Name", "My Library");
 		assertProperty(propertiesTree, "Address", "Library's address");
 
 		activatePart(outline);
-		assertSame("Outline page after activation", outlinePage, displayedOutlinePage(outline, source.editor()));
+		assertSame("Outline page after activation", outlinePage, assertAndGetDisplayedOutlinePage(outline, source.editor()));
 		outlinePage.setSelection(new StructuredSelection(writer));
 		assertPartSelection(outline, outlinePage, writer);
 		if (!propertiesTree.isVisible()) {
@@ -141,7 +141,7 @@ public class EmfParsleyEditorPropertiesWorkbenchTest extends AbstractLibraryWork
 			activatePart(properties);
 		}
 		assertSame("The editor and Outline contribute to the same Properties page",
-				propertiesPage, displayedPropertiesPage(properties));
+				propertiesPage, assertAndGetDisplayedPropertiesPage(properties));
 		assertPropertiesInput(propertiesPage, writer);
 		assertProperty(propertiesTree, "First Name", "Lorenzo");
 		assertProperty(propertiesTree, "Last Name", "Bettini");
@@ -164,7 +164,7 @@ public class EmfParsleyEditorPropertiesWorkbenchTest extends AbstractLibraryWork
 		var properties = openProperties();
 		publishSelection(source.editor(), source.tree(), source.library());
 		showPropertiesIfHidden(properties);
-		var page = displayedPropertiesPage(properties);
+		var page = assertAndGetDisplayedPropertiesPage(properties);
 		assertPropertiesInput(page, source.library());
 		// with Properties active, reselecting the edited object in the editor cannot refresh it
 		activatePart(properties);
@@ -202,7 +202,7 @@ public class EmfParsleyEditorPropertiesWorkbenchTest extends AbstractLibraryWork
 		var properties = openView(IPageLayout.ID_PROP_SHEET, PropertySheet.class);
 		publishSelection(source.editor(), source.tree(), source.library());
 		showPropertiesIfHidden(properties);
-		var page = displayedPropertiesPage(properties);
+		var page = assertAndGetDisplayedPropertiesPage(properties);
 		assertNotSame("Reopened Properties shows a new page", closedPage, page);
 		assertPropertiesInput(page, source.library());
 		activatePart(properties);
@@ -220,10 +220,10 @@ public class EmfParsleyEditorPropertiesWorkbenchTest extends AbstractLibraryWork
 		var properties = openProperties();
 		publishSelection(source.editor(), source.tree(), book);
 		showPropertiesIfHidden(properties);
-		var page = displayedPropertiesPage(properties);
+		var page = assertAndGetDisplayedPropertiesPage(properties);
 		assertPropertiesInput(page, book);
 		activatePart(properties);
-		selectTreeItem(findPropertyItem((Tree) page.getControl(), "Author"));
+		selectTreeItem(assertAndGetPropertyItem((Tree) page.getControl(), "Author"));
 
 		runViewToolBarAction(properties, "Locate Value");
 
@@ -242,7 +242,7 @@ public class EmfParsleyEditorPropertiesWorkbenchTest extends AbstractLibraryWork
 		var source = openLibraryEditorFixture();
 		var writer = source.library().getWriters().getFirst();
 		var outline = openView(IPageLayout.ID_OUTLINE, ContentOutline.class);
-		var outlinePage = displayedOutlinePage(outline, source.editor());
+		var outlinePage = assertAndGetDisplayedOutlinePage(outline, source.editor());
 		expandTreeItem(outlineLibraryItem(outlinePage, source));
 		activatePart(source.editor());
 		select(source.tree(), source.resource());
@@ -254,7 +254,7 @@ public class EmfParsleyEditorPropertiesWorkbenchTest extends AbstractLibraryWork
 		select(source.tree(), source.library());
 		assertPartSelection(source.editor(), source.tree(), source.library());
 		showPropertiesIfHidden(properties);
-		var propertiesPage = displayedPropertiesPage(properties);
+		var propertiesPage = assertAndGetDisplayedPropertiesPage(properties);
 		assertPropertiesInput(propertiesPage, source.library());
 
 		activatePart(outline);
@@ -263,7 +263,7 @@ public class EmfParsleyEditorPropertiesWorkbenchTest extends AbstractLibraryWork
 		if (!propertiesPage.getControl().isVisible()) {
 			activatePart(properties);
 		}
-		assertPropertiesInput(displayedPropertiesPage(properties), writer);
+		assertPropertiesInput(assertAndGetDisplayedPropertiesPage(properties), writer);
 	}
 
 	private void seedProperties(boolean pinned, boolean occupySecondary) throws Exception {
@@ -301,7 +301,7 @@ public class EmfParsleyEditorPropertiesWorkbenchTest extends AbstractLibraryWork
 		var properties = openView(IPageLayout.ID_PROP_SHEET, PropertySheet.class);
 		publishSelection(source.editor(), source.tree(), source.library());
 		showPropertiesIfHidden(properties);
-		var page = displayedPropertiesPage(properties);
+		var page = assertAndGetDisplayedPropertiesPage(properties);
 		assertPropertiesInput(page, source.library());
 		closeView(IPageLayout.ID_PROP_SHEET);
 		assertNull("Closing Properties disposes the editor's page", page.getControl());

@@ -11,11 +11,11 @@ package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.LIBRARY__NAME;
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.PERSON__FIRST_NAME;
-import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.requireBoundControl;
-import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.assertAndGetBoundControl;
+import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.assertAndGetUniqueDescendant;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetUniqueItemByData;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementText;
-import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.assertAndGetUndoCommand;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 
@@ -54,9 +54,9 @@ public class EmfParsleySaveableTreeFormViewWorkbenchTest extends AbstractSaveabl
 		select(viewer, writer);
 
 		var detail = detailForm(view, FormDetailComposite.class);
-		requireUniqueDescendant(detail, Label.class, label -> "Last name".equals(label.getText()),
+		assertAndGetUniqueDescendant(detail, Label.class, label -> "Last name".equals(label.getText()),
 				"contributed lastName caption");
-		assertEquals("Lorenzo", requireBoundControl(detail, Text.class, writer, PERSON__FIRST_NAME).getText());
+		assertEquals("Lorenzo", assertAndGetBoundControl(detail, Text.class, writer, PERSON__FIRST_NAME).getText());
 	}
 
 	@Test
@@ -67,7 +67,7 @@ public class EmfParsleySaveableTreeFormViewWorkbenchTest extends AbstractSaveabl
 		withDirtyNotifications(view, notifications -> {
 			name.setText(EDITED_NAME);
 
-			var edit = requireUndoCommand(stack, SetCommand.class);
+			var edit = assertAndGetUndoCommand(stack, SetCommand.class);
 			assertSame(library, edit.getOwner());
 			assertEquals(EDITED_NAME, library.getName());
 			awaitDirtyNotifications(view, notifications, List.of(true));
@@ -88,7 +88,7 @@ public class EmfParsleySaveableTreeFormViewWorkbenchTest extends AbstractSaveabl
 		select(viewer, library);
 		var name = nameControl();
 		name.setText(EDITED_NAME);
-		var edit = requireUndoCommand(stack, SetCommand.class);
+		var edit = assertAndGetUndoCommand(stack, SetCommand.class);
 		awaitElementText(viewer, library, "Library " + EDITED_NAME);
 
 		undo();
@@ -108,10 +108,10 @@ public class EmfParsleySaveableTreeFormViewWorkbenchTest extends AbstractSaveabl
 		((AbstractSaveableTreeFormView) view).forceReloadResource();
 
 		assertSame(resource, viewer.getInput());
-		assertEquals("Library " + ORIGINAL_NAME, findUniqueItemByData(viewer.getTree().getItems(), library).getText());
+		assertEquals("Library " + ORIGINAL_NAME, assertAndGetUniqueItemByData(viewer.getTree().getItems(), library).getText());
 	}
 
 	private Text nameControl() {
-		return requireBoundControl(detailForm(view, FormDetailComposite.class), Text.class, library, LIBRARY__NAME);
+		return assertAndGetBoundControl(detailForm(view, FormDetailComposite.class), Text.class, library, LIBRARY__NAME);
 	}
 }

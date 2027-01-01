@@ -14,7 +14,7 @@ package org.eclipse.emf.parsley.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.columnHeaders;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetUniqueItemByData;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
@@ -135,13 +135,13 @@ public class ViewerFactoryTest extends AbstractViewerTest {
 			var tree = viewer.getTree();
 			assertTrue(tree.getHeaderVisible());
 			assertEquals(List.of("", "address", "firstName", "lastName", "name", "books"), columnHeaders(tree));
-			var root = findUniqueItemByData(tree.getItems(), library);
+			var root = assertAndGetUniqueItemByData(tree.getItems(), library);
 			assertFalse(root.getExpanded());
 			assertCellText(root, "address", "Library's address");
 
 			viewer.expandToLevel(library, 1);
 			assertTrue(root.getExpanded());
-			var child = findUniqueItemByData(root.getItems(), writer);
+			var child = assertAndGetUniqueItemByData(root.getItems(), writer);
 			assertCellText(child, "name", "Lorenzo Bettini");
 			assertCellText(child, "address", "writer's address");
 		});
@@ -156,13 +156,13 @@ public class ViewerFactoryTest extends AbstractViewerTest {
 			assertSame(resource, treeViewer.getInput());
 			var tree = treeViewer.getTree();
 			assertEquals(0, tree.getColumnCount());
-			var root = findUniqueItemByData(tree.getItems(), library);
+			var root = assertAndGetUniqueItemByData(tree.getItems(), library);
 			assertFalse(root.getExpanded());
 			assertEquals("Library My Library", root.getText());
 
 			treeViewer.expandToLevel(library, 1);
 			assertTrue(root.getExpanded());
-			var child = findUniqueItemByData(root.getItems(), library.getWriters().getFirst());
+			var child = assertAndGetUniqueItemByData(root.getItems(), library.getWriters().getFirst());
 			assertEquals("Writer Lorenzo Bettini", child.getText());
 		});
 	}
@@ -185,7 +185,7 @@ public class ViewerFactoryTest extends AbstractViewerTest {
 				calls.add("buildColumns");
 				assertSame(resource, viewer.getInput());
 				assertSame(EXTLibraryPackage.Literals.WRITER, type);
-				findUniqueItemByData(viewer.getTree().getItems(), library);
+				assertAndGetUniqueItemByData(viewer.getTree().getItems(), library);
 				super.buildColumns(viewer, type);
 				var column = new TreeViewerColumn(viewer, SWT.NONE);
 				column.getColumn().setText("custom");
@@ -202,7 +202,7 @@ public class ViewerFactoryTest extends AbstractViewerTest {
 			var viewer = factory.createTreeViewerWithColumns(getShell(), EXTLibraryPackage.Literals.WRITER, resource);
 			assertEquals(List.of("initialize", "buildColumns"), calls);
 			assertSame(resource, viewer.getInput());
-			var root = findUniqueItemByData(viewer.getTree().getItems(), library);
+			var root = assertAndGetUniqueItemByData(viewer.getTree().getItems(), library);
 			assertFalse(root.getExpanded());
 			assertCellText(root, "custom", "Custom library");
 		});

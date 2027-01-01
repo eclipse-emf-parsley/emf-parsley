@@ -12,7 +12,7 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.junit4.tests;
 
-import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
+import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.assertAndGetUniqueDescendant;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
@@ -103,15 +103,15 @@ public class ControlBasedTest extends AbstractEmfParsleyControlBasedTest {
 		var nested = new Composite(root, SWT.NONE);
 		var expected = new Button(nested, SWT.PUSH);
 		new Button(getShell(), SWT.PUSH);
-		assertSame(nested, requireUniqueDescendant(root, Composite.class, control -> true, "nested composite"));
-		assertSame(expected, requireUniqueDescendant(root, Button.class, control -> true, "test button"));
+		assertSame(nested, assertAndGetUniqueDescendant(root, Composite.class, control -> true, "nested composite"));
+		assertSame(expected, assertAndGetUniqueDescendant(root, Button.class, control -> true, "test button"));
 		new Button(root, SWT.PUSH);
 		assertTrue(assertThrows(AssertionError.class,
-				() -> requireUniqueDescendant(root, Button.class, control -> true, "test button"))
+				() -> assertAndGetUniqueDescendant(root, Button.class, control -> true, "test button"))
 				.getMessage().contains("expected:<1> but was:<2>"));
 		root.dispose();
 		assertTrue(assertThrows(AssertionError.class,
-				() -> requireUniqueDescendant(root, Button.class, control -> true, "test button"))
+				() -> assertAndGetUniqueDescendant(root, Button.class, control -> true, "test button"))
 				.getMessage().contains("live composite"));
 	}
 }

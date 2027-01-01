@@ -884,7 +884,7 @@ public abstract class AbstractWorkbenchTest {
 	 * @throws AssertionError if the caller is off the workbench UI thread, the
 	 *         page has the wrong type or its control is missing or disposed
 	 */
-	protected final <P extends IPage> P requireCurrentPage(PageBookView view, Class<P> type) {
+	protected final <P extends IPage> P assertAndGetCurrentPage(PageBookView view, Class<P> type) {
 		var uiDisplay = getDisplay();
 		var page = requireType(view.getCurrentPage(), type, view.getTitle() + " current page");
 		var control = page.getControl();
@@ -1098,7 +1098,7 @@ public abstract class AbstractWorkbenchTest {
 	 * @return the verified tree
 	 * @throws AssertionError if the control is not a live, visible tree
 	 */
-	protected final Tree assertDisplayedTree(IViewPart view, Control control) {
+	protected final Tree assertAndGetDisplayedTree(IViewPart view, Control control) {
 		assertTrue("Expected a live tree for " + view.getTitle() + " but got " + control,
 				control instanceof Tree tree && !tree.isDisposed());
 		if (!control.isVisible()) {

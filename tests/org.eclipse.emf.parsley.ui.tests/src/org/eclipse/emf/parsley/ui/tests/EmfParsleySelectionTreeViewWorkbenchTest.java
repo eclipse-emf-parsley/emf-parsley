@@ -11,7 +11,7 @@ package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSameElementsIgnoringOrder;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.displayedElements;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetUniqueItemByData;
 import static org.junit.Assert.assertEquals;
 
 import org.eclipse.emf.parsley.views.OnSelectionTreeView;
@@ -36,7 +36,7 @@ public class EmfParsleySelectionTreeViewWorkbenchTest extends AbstractOnSelectio
 
 		var items = viewer.getTree().getItems();
 		assertSameElementsIgnoringOrder(library.eContents(), displayedElements(viewer));
-		assertEquals("Writer Lorenzo Bettini", findUniqueItemByData(items, library.getWriters().getFirst()).getText());
-		assertEquals("Book Lorenzo's Book", findUniqueItemByData(items, library.getBooks().getFirst()).getText());
+		assertEquals("Writer Lorenzo Bettini", assertAndGetUniqueItemByData(items, library.getWriters().getFirst()).getText());
+		assertEquals("Book Lorenzo's Book", assertAndGetUniqueItemByData(items, library.getBooks().getFirst()).getText());
 	}
 }

@@ -11,7 +11,7 @@ package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.ContextMenuTestUtils.runContextMenuAction;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitTreeChildPresent;
-import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.assertAndGetUndoCommand;
 import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertWriterDisplayed;
 import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertWriterRemoved;
 import static org.junit.Assert.assertEquals;
@@ -64,7 +64,7 @@ public class EmfParsleySaveableViewCommandsWorkbenchTest extends AbstractSaveabl
 
 		withDirtyNotifications(view, notifications -> {
 			runContextMenuAction(viewer.getControl(), List.of(), action -> action == delete);
-			var deletion = requireUndoCommand(stack, DeleteCommand.class);
+			var deletion = assertAndGetUndoCommand(stack, DeleteCommand.class);
 			assertWriterRemoved(library);
 			awaitDirtyNotifications(view, notifications, List.of(true));
 			assertUndoRedo(fixture, undo, redo, true, false);

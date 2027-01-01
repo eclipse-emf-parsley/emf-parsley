@@ -10,10 +10,10 @@
 package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.BOOK__TITLE;
-import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.requireBoundControl;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.assertAndGetBoundControl;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetUniqueItemByData;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementText;
-import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.assertAndGetUndoCommand;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -71,7 +71,7 @@ public class EmfParsleySelectionTreeFormViewWorkbenchTest
 		withDirtyNotifications(editor, notifications -> {
 			title.setText(EDITED_TITLE);
 
-			assertSame(book, requireUndoCommand(source.commandStack(), SetCommand.class).getOwner());
+			assertSame(book, assertAndGetUndoCommand(source.commandStack(), SetCommand.class).getOwner());
 			assertEquals(EDITED_TITLE, book.getTitle());
 			awaitDirtyNotifications(editor, notifications, List.of(true));
 		});
@@ -85,7 +85,7 @@ public class EmfParsleySelectionTreeFormViewWorkbenchTest
 
 		awaitElementText(viewer, book, "Book " + EDITED_TITLE);
 		var other = library.getBooks().getLast();
-		assertEquals("Book Another Book", findUniqueItemByData(viewer.getTree().getItems(), other).getText());
+		assertEquals("Book Another Book", assertAndGetUniqueItemByData(viewer.getTree().getItems(), other).getText());
 	}
 
 	private Book selectFirstBookInMaster() {
@@ -97,6 +97,6 @@ public class EmfParsleySelectionTreeFormViewWorkbenchTest
 	}
 
 	private Text titleControl(Book book) {
-		return requireBoundControl(detailForm(view, FormDetailComposite.class), Text.class, book, BOOK__TITLE);
+		return assertAndGetBoundControl(detailForm(view, FormDetailComposite.class), Text.class, book, BOOK__TITLE);
 	}
 }

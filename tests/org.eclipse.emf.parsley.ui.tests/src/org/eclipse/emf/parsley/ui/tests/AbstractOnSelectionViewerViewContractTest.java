@@ -14,8 +14,8 @@ import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSame
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.displayedElements;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementDisplayed;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementNotDisplayed;
-import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireSingleCommandResult;
-import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.assertAndGetSingleCommandResult;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.assertAndGetUndoCommand;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 
@@ -112,8 +112,8 @@ public abstract class AbstractOnSelectionViewerViewContractTest<V extends Struct
 		withDirtyNotifications(editor, notifications -> {
 			runContextMenuAction(viewer, "New Sibling", "Book");
 
-			var command = requireUndoCommand(source.commandStack(), CreateChildCommand.class);
-			assertSame(library, requireSingleCommandResult(command, Book.class).eContainer());
+			var command = assertAndGetUndoCommand(source.commandStack(), CreateChildCommand.class);
+			assertSame(library, assertAndGetSingleCommandResult(command, Book.class).eContainer());
 			awaitDirtyNotifications(editor, notifications, List.of(true));
 		});
 	}

@@ -10,14 +10,14 @@
 package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.LENDABLE__BORROWERS;
-import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.requireBoundControl;
-import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
+import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.assertAndGetBoundControl;
+import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.assertAndGetUniqueDescendant;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.pressButton;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.pressDialogButton;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialog;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTableRowDataIgnoringOrder;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetUniqueItemByData;
 import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertBookColumns;
 import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertBookRows;
 import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertBookTitle;
@@ -74,12 +74,12 @@ public class EmfParsleySelectionViewContributionWorkbenchTest extends AbstractLi
 		var viewer = viewTreeViewer(view);
 		var uri = TestOnSelectionLibraryTreeViewWithResourceURI.resourceUri;
 
-		var resource = getLoadedResource(viewer, URI.createURI(uri));
+		var resource = assertAndGetLoadedResource(viewer, URI.createURI(uri));
 
-		var resourceItem = findUniqueItemByData(viewer.getTree().getItems(), resource);
+		var resourceItem = assertAndGetUniqueItemByData(viewer.getTree().getItems(), resource);
 		assertCellText(resourceItem, 0, uri);
 		viewer.expandToLevel(resource, 1);
-		assertCellText(findUniqueItemByData(resourceItem.getItems(), resource.getContents().getFirst()), 0,
+		assertCellText(assertAndGetUniqueItemByData(resourceItem.getItems(), resource.getContents().getFirst()), 0,
 				"Library My Library");
 	}
 
@@ -94,7 +94,7 @@ public class EmfParsleySelectionViewContributionWorkbenchTest extends AbstractLi
 		assertTableRowDataIgnoringOrder(table, writer.getBooks().toArray());
 		assertBookTitle(table, writer.getBooks().getFirst(), "Lorenzo's Book");
 		assertBookTitle(table, writer.getBooks().getLast(), "Another Book");
-		var firstRow = findUniqueItemByData(table.getTable().getItems(), writer.getBooks().getFirst());
+		var firstRow = assertAndGetUniqueItemByData(table.getTable().getItems(), writer.getBooks().getFirst());
 		assertCellText(firstRow, "author", "Writer Lorenzo Bettini");
 	}
 
@@ -133,16 +133,16 @@ public class EmfParsleySelectionViewContributionWorkbenchTest extends AbstractLi
 		var library = source.library();
 		var book = (Book) library.getStock().getFirst();
 		publishSelection(source.editor(), source.tree(), book);
-		var field = requireBoundControl(detailForm(view, FormDetailComposite.class),
+		var field = assertAndGetBoundControl(detailForm(view, FormDetailComposite.class),
 				MultipleFeatureControl.class, book, LENDABLE__BORROWERS);
 		var borrower = library.getBorrowers().getFirst();
 
 		runWithExpectedDialog(getWorkbenchWindow().getShell(), 5000, () -> pressButton(field.getButton()),
 				"Select -- Book: Lorenzo's Book", shell -> {
-					var choices = requireUniqueDescendant(shell, Table.class,
+					var choices = assertAndGetUniqueDescendant(shell, Table.class,
 							table -> Arrays.stream(table.getItems()).anyMatch(item -> item.getData() == borrower),
 							"table of available reference choices");
-					assertEquals("Borrower: Foo", findUniqueItemByData(choices.getItems(), borrower).getText());
+					assertEquals("Borrower: Foo", assertAndGetUniqueItemByData(choices.getItems(), borrower).getText());
 					assertTrue("Expected a custom borrower proposal", Arrays.stream(choices.getItems())
 							.anyMatch(item -> "Borrower: Fake Borrower".equals(item.getText())));
 					pressDialogButton(shell, "Cancel");

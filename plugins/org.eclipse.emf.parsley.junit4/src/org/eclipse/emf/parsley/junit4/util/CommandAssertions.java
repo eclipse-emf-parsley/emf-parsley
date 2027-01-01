@@ -34,8 +34,8 @@ public final class CommandAssertions {
 	 * @return the current undo command
 	 * @throws AssertionError if the undo command is absent or has another type
 	 */
-	public static <C extends Command> C requireUndoCommand(CommandStack stack, Class<C> type) {
-		return requireCommand(stack.getUndoCommand(), type, "undo");
+	public static <C extends Command> C assertAndGetUndoCommand(CommandStack stack, Class<C> type) {
+		return assertAndGetCommand(stack.getUndoCommand(), type, "undo");
 	}
 
 	/**
@@ -47,11 +47,11 @@ public final class CommandAssertions {
 	 * @return the current redo command
 	 * @throws AssertionError if the redo command is absent or has another type
 	 */
-	public static <C extends Command> C requireRedoCommand(CommandStack stack, Class<C> type) {
-		return requireCommand(stack.getRedoCommand(), type, "redo");
+	public static <C extends Command> C assertAndGetRedoCommand(CommandStack stack, Class<C> type) {
+		return assertAndGetCommand(stack.getRedoCommand(), type, "redo");
 	}
 
-	private static <C extends Command> C requireCommand(Command command, Class<C> type, String direction) {
+	private static <C extends Command> C assertAndGetCommand(Command command, Class<C> type, String direction) {
 		assertTrue("Expected " + direction + " command of type " + type.getSimpleName() + " but was " + command,
 				type.isInstance(command));
 		return type.cast(command);
@@ -66,7 +66,7 @@ public final class CommandAssertions {
 	 * @return the sole result assignable to the expected type
 	 * @throws AssertionError if zero or multiple results match
 	 */
-	public static <T> T requireSingleCommandResult(Command command, Class<T> type) {
+	public static <T> T assertAndGetSingleCommandResult(Command command, Class<T> type) {
 		var matching = command.getResult().stream().filter(type::isInstance).map(type::cast).toList();
 		assertEquals("Expected one " + type.getSimpleName() + " result from " + command, 1, matching.size());
 		return matching.getFirst();

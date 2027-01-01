@@ -9,8 +9,8 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.tests;
 
-import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.requireBoundControl;
-import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
+import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.assertAndGetBoundControl;
+import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.assertAndGetUniqueDescendant;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_WITH_NAME__NAME;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -100,10 +100,10 @@ public class TreeFormCompositeTest extends AbstractEmfParsleyApplicationTest {
 	}
 
 	private FormDetailComposite currentDetailForm() {
-		return requireUniqueDescendant(treeForm, FormDetailComposite.class, form -> true, "selected detail form");
+		return assertAndGetUniqueDescendant(treeForm, FormDetailComposite.class, form -> true, "selected detail form");
 	}
 
 	private Text nameControl(FormDetailComposite form, ClassWithName owner) {
-		return requireBoundControl(form, Text.class, owner, CLASS_WITH_NAME__NAME);
+		return assertAndGetBoundControl(form, Text.class, owner, CLASS_WITH_NAME__NAME);
 	}
 }

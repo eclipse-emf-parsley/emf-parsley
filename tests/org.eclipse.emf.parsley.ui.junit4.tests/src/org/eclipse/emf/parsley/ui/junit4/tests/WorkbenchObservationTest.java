@@ -136,10 +136,10 @@ public class WorkbenchObservationTest extends AbstractWorkbenchTest {
 		showPropertiesIfHidden(secondary);
 		var tree = new Tree(getDisplay().getActiveShell(), SWT.NONE);
 		try {
-			assertSame(tree, assertDisplayedTree(secondary, tree));
+			assertSame(tree, assertAndGetDisplayedTree(secondary, tree));
 			var label = new Label(getDisplay().getActiveShell(), SWT.NONE);
 			try {
-				assertThrows(AssertionError.class, () -> assertDisplayedTree(secondary, label));
+				assertThrows(AssertionError.class, () -> assertAndGetDisplayedTree(secondary, label));
 			} finally {
 				label.dispose();
 			}
@@ -163,7 +163,7 @@ public class WorkbenchObservationTest extends AbstractWorkbenchTest {
 		try {
 			control.setVisible(false);
 			assertFalse(control.isVisible());
-			assertSame(current, requireCurrentPage(view, HarnessPageBookView.FixturePage.class));
+			assertSame(current, assertAndGetCurrentPage(view, HarnessPageBookView.FixturePage.class));
 		} finally {
 			control.setVisible(visible);
 		}
@@ -172,7 +172,7 @@ public class WorkbenchObservationTest extends AbstractWorkbenchTest {
 	@Test
 	public void reportsWrongCurrentPageType() throws Exception {
 		var view = openView(HarnessPageBookView.ID, HarnessPageBookView.class);
-		var failure = assertThrows(AssertionError.class, () -> requireCurrentPage(view, MessagePage.class));
+		var failure = assertThrows(AssertionError.class, () -> assertAndGetCurrentPage(view, MessagePage.class));
 		assertTrue(failure.getMessage(), failure.getMessage().contains(MessagePage.class.getName()));
 		assertTrue(failure.getMessage(), failure.getMessage().contains(HarnessPageBookView.FixturePage.class.getName()));
 	}
@@ -180,7 +180,7 @@ public class WorkbenchObservationTest extends AbstractWorkbenchTest {
 	@Test
 	public void reportsMissingOrDisposedCurrentPageControl() throws Exception {
 		var view = openView(HarnessPageBookView.ID, HarnessPageBookView.class);
-		var page = requireCurrentPage(view, HarnessPageBookView.FixturePage.class);
+		var page = assertAndGetCurrentPage(view, HarnessPageBookView.FixturePage.class);
 		var actual = page.getControl();
 		var shell = new Shell(getWorkbenchWindow().getShell());
 		try {
@@ -188,10 +188,10 @@ public class WorkbenchObservationTest extends AbstractWorkbenchTest {
 			disposed.dispose();
 			page.reportedControl = null;
 			assertFailure("current page control is missing or disposed",
-					() -> requireCurrentPage(view, HarnessPageBookView.FixturePage.class));
+					() -> assertAndGetCurrentPage(view, HarnessPageBookView.FixturePage.class));
 			page.reportedControl = disposed;
 			assertFailure("current page control is missing or disposed",
-					() -> requireCurrentPage(view, HarnessPageBookView.FixturePage.class));
+					() -> assertAndGetCurrentPage(view, HarnessPageBookView.FixturePage.class));
 		} finally {
 			page.reportedControl = actual;
 			shell.dispose();

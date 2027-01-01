@@ -12,7 +12,7 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.tests;
 
-import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
+import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.assertAndGetUniqueDescendant;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -113,7 +113,7 @@ public class TableViewerCellEditorFactoryTest extends AbstractEmfParsleyApplicat
 		assertTrue(editor instanceof CheckBoxCellEditor);
 		try {
 			editor.setValue(value);
-			var checkbox = requireUniqueDescendant((Composite) editor.getControl(), Button.class,
+			var checkbox = assertAndGetUniqueDescendant((Composite) editor.getControl(), Button.class,
 					button -> (button.getStyle() & SWT.CHECK) != 0, "checkbox for " + feature.getName());
 			assertFalse(checkbox.getSelection());
 			assertEquals(grayed, checkbox.getGrayed());

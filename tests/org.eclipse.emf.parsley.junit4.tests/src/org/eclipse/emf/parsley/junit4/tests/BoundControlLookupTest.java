@@ -10,7 +10,7 @@
 package org.eclipse.emf.parsley.junit4.tests;
 
 import static org.eclipse.emf.ecore.EcorePackage.Literals.ENAMED_ELEMENT__NAME;
-import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.requireBoundControl;
+import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.assertAndGetBoundControl;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -44,7 +44,7 @@ public class BoundControlLookupTest extends AbstractEmfParsleyApplicationTest {
 				text.setEditable(false);
 				text.setEnabled(false);
 				text.setVisible(false);
-				assertSame(text, requireBoundControl(scope, Text.class, owner, ENAMED_ELEMENT__NAME));
+				assertSame(text, assertAndGetBoundControl(scope, Text.class, owner, ENAMED_ELEMENT__NAME));
 			} finally {
 				outside.dispose();
 				factory.dispose();
@@ -62,22 +62,22 @@ public class BoundControlLookupTest extends AbstractEmfParsleyApplicationTest {
 			try {
 				new Text(scope, SWT.NONE);
 				assertFailure("bound-control owner",
-						() -> requireBoundControl(scope, Text.class, null, ENAMED_ELEMENT__NAME));
+						() -> assertAndGetBoundControl(scope, Text.class, null, ENAMED_ELEMENT__NAME));
 				assertFailure("bound-control feature",
-						() -> requireBoundControl(scope, Text.class, owner, null));
+						() -> assertAndGetBoundControl(scope, Text.class, owner, null));
 				assertFailure("expected:<1> but was:<0>",
-						() -> requireBoundControl(scope, Text.class, owner, ENAMED_ELEMENT__NAME));
+						() -> assertAndGetBoundControl(scope, Text.class, owner, ENAMED_ELEMENT__NAME));
 				factory.create(ENAMED_ELEMENT__NAME);
 				var otherOwner = EcoreFactory.eINSTANCE.createEClass();
 				var otherFeature = EcoreFactory.eINSTANCE.createEAttribute();
 				otherFeature.setName(ENAMED_ELEMENT__NAME.getName());
 				assertFailure("expected:<1> but was:<0>",
-						() -> requireBoundControl(scope, Text.class, otherOwner, ENAMED_ELEMENT__NAME));
+						() -> assertAndGetBoundControl(scope, Text.class, otherOwner, ENAMED_ELEMENT__NAME));
 				assertFailure("expected:<1> but was:<0>",
-						() -> requireBoundControl(scope, Text.class, owner, otherFeature));
+						() -> assertAndGetBoundControl(scope, Text.class, owner, otherFeature));
 				factory.create(ENAMED_ELEMENT__NAME);
 				assertFailure("expected:<1> but was:<2>",
-						() -> requireBoundControl(scope, Text.class, owner, ENAMED_ELEMENT__NAME));
+						() -> assertAndGetBoundControl(scope, Text.class, owner, ENAMED_ELEMENT__NAME));
 			} finally {
 				factory.dispose();
 			}

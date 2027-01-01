@@ -43,7 +43,7 @@ public final class CellEditorAssertions {
 	 * @throws AssertionError if the viewer or editor is inactive, the editor has
 	 *         no live control, or the control has a different type or parent
 	 */
-	public static <C extends Control> C requireActiveEditorControl(
+	public static <C extends Control> C assertAndGetActiveEditorControl(
 			ColumnViewer viewer, CellEditor editor, Class<C> controlType) {
 		var viewerControl = viewer.getControl();
 		assertTrue("Expected a live viewer control", viewerControl != null && !viewerControl.isDisposed());

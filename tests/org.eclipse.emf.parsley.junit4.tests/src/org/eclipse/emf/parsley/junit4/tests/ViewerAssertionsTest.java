@@ -23,9 +23,9 @@ import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTabl
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTreeLabels;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.columnHeaders;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.displayedElements;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findColumnIndex;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findPropertyItem;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetColumnIndex;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetPropertyItem;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetUniqueItemByData;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitCellText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementDisplayed;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementNotDisplayed;
@@ -111,7 +111,7 @@ public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 
 			awaitProperty(tree, "Name", "New");
 
-			assertSame(row, findPropertyItem(tree, "Name"));
+			assertSame(row, assertAndGetPropertyItem(tree, "Name"));
 		});
 	}
 
@@ -144,7 +144,7 @@ public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 			getDisplay().asyncExec(() -> new TableItem(table, SWT.NONE).setData(expected));
 
 			awaitItemPresent(viewer, expected);
-			var added = findUniqueItemByData(table.getItems(), expected);
+			var added = assertAndGetUniqueItemByData(table.getItems(), expected);
 			getDisplay().asyncExec(added::dispose);
 			awaitItemAbsent(viewer, expected);
 
@@ -191,7 +191,7 @@ public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 			getDisplay().asyncExec(() -> new TreeItem(root, SWT.NONE).setData(expected));
 
 			awaitElementDisplayed(viewer, expected);
-			var added = findUniqueItemByData(root.getItems(), expected);
+			var added = assertAndGetUniqueItemByData(root.getItems(), expected);
 			getDisplay().asyncExec(added::dispose);
 			awaitElementNotDisplayed(viewer, expected);
 
@@ -236,7 +236,7 @@ public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 
 			awaitCellText(viewer, element, "title", "new");
 
-			assertCellText(findUniqueItemByData(table.getItems(), element), "title", "new");
+			assertCellText(assertAndGetUniqueItemByData(table.getItems(), element), "title", "new");
 		});
 	}
 
@@ -259,7 +259,7 @@ public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 
 			awaitElementText(viewer, element, "new");
 
-			assertEquals("new", findUniqueItemByData(root.getItems(), element).getText());
+			assertEquals("new", assertAndGetUniqueItemByData(root.getItems(), element).getText());
 		});
 	}
 
@@ -352,11 +352,11 @@ public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 			var headers = columnHeaders(table);
 			assertEquals(List.of("title", "author"), headers);
 			assertThrows(UnsupportedOperationException.class, () -> headers.set(0, "other"));
-			assertEquals(1, findColumnIndex(table, "author"));
-			var missing = assertThrows(AssertionError.class, () -> findColumnIndex(table, "Author"));
+			assertEquals(1, assertAndGetColumnIndex(table, "author"));
+			var missing = assertThrows(AssertionError.class, () -> assertAndGetColumnIndex(table, "Author"));
 			assertTrue(missing.getMessage(), missing.getMessage().contains("No column 'Author' in [title, author]"));
 			new TableColumn(table, SWT.NONE).setText("author");
-			var ambiguous = assertThrows(AssertionError.class, () -> findColumnIndex(table, "author"));
+			var ambiguous = assertThrows(AssertionError.class, () -> assertAndGetColumnIndex(table, "author"));
 			assertTrue(ambiguous.getMessage(), ambiguous.getMessage().contains("More than one column 'author'"));
 			title.setText("renamed");
 			assertEquals(List.of("renamed", "author", "author"), columnHeaders(table));
@@ -373,16 +373,16 @@ public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 			var expected = new String("book");
 			root.setData(expected);
 			equal.setData(new String("book"));
-			assertSame(root, findUniqueItemByData(tree.getItems(), expected));
+			assertSame(root, assertAndGetUniqueItemByData(tree.getItems(), expected));
 
 			var child = new TreeItem(root, SWT.NONE);
 			child.setData("chapter");
-			var missing = assertThrows(AssertionError.class, () -> findUniqueItemByData(tree.getItems(), "chapter"));
+			var missing = assertThrows(AssertionError.class, () -> assertAndGetUniqueItemByData(tree.getItems(), "chapter"));
 			assertTrue(missing.getMessage(), missing.getMessage().contains("No item shows chapter"));
-			assertSame(child, findUniqueItemByData(root.getItems(), "chapter"));
+			assertSame(child, assertAndGetUniqueItemByData(root.getItems(), "chapter"));
 
 			equal.setData(expected);
-			var ambiguous = assertThrows(AssertionError.class, () -> findUniqueItemByData(tree.getItems(), expected));
+			var ambiguous = assertThrows(AssertionError.class, () -> assertAndGetUniqueItemByData(tree.getItems(), expected));
 			assertTrue(ambiguous.getMessage(), ambiguous.getMessage().contains("More than one item shows book"));
 		});
 	}
@@ -474,12 +474,12 @@ public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 
 			var headers = columnHeaders(tree);
 			assertEquals(List.of("", "value"), headers);
-			assertEquals(1, findColumnIndex(tree, "value"));
+			assertEquals(1, assertAndGetColumnIndex(tree, "value"));
 			assertThrows(UnsupportedOperationException.class, () -> headers.add("other"));
-			var missing = assertThrows(AssertionError.class, () -> findColumnIndex(tree, "Value"));
+			var missing = assertThrows(AssertionError.class, () -> assertAndGetColumnIndex(tree, "Value"));
 			assertTrue(missing.getMessage(), missing.getMessage().contains("No column 'Value'"));
 			new TreeColumn(tree, SWT.NONE).setText("value");
-			var ambiguous = assertThrows(AssertionError.class, () -> findColumnIndex(tree, "value"));
+			var ambiguous = assertThrows(AssertionError.class, () -> assertAndGetColumnIndex(tree, "value"));
 			assertTrue(ambiguous.getMessage(), ambiguous.getMessage().contains("More than one column 'value'"));
 			value.setText("renamed");
 			assertEquals(List.of("", "renamed", "value"), columnHeaders(tree));
@@ -502,7 +502,7 @@ public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 			row.setText(new String[] { "title text", " author text " });
 			table.setColumnOrder(new int[] { 1, 0 });
 
-			var found = findUniqueItemByData(table.getItems(), book);
+			var found = assertAndGetUniqueItemByData(table.getItems(), book);
 			assertSame(row, found);
 			assertCellText(found, 0, "title text");
 			assertCellText(found, "author", " author text ");

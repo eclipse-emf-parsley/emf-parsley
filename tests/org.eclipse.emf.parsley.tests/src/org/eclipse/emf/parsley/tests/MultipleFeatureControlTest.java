@@ -15,7 +15,7 @@ package org.eclipse.emf.parsley.tests;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.pressButton;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.pressDialogButton;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialog;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetUniqueItemByData;
 import static org.eclipse.emf.parsley.tests.FeatureEditorDialogTestSupport.addChoice;
 import static org.eclipse.emf.parsley.tests.FeatureEditorDialogTestSupport.availableChoices;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_FOR_CONTROLS__MULTI_REFERENCE_FEATURE;
@@ -104,7 +104,7 @@ public class MultipleFeatureControlTest extends AbstractEmfParsleyApplicationTes
 			openDialog(shell -> {
 				var choices = availableChoices(shell, candidate);
 				assertEquals("Class With Name Custom candidate",
-						findUniqueItemByData(choices.getItems(), customCandidate).getText());
+						assertAndGetUniqueItemByData(choices.getItems(), customCandidate).getText());
 				pressDialogButton(shell, "Cancel");
 			});
 			return null;

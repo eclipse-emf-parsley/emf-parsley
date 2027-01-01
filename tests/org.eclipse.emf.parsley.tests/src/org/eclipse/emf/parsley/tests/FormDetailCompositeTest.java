@@ -12,8 +12,8 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.tests;
 
-import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.requireBoundControl;
-import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
+import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.assertAndGetBoundControl;
+import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.assertAndGetUniqueDescendant;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_FOR_CONTROLS;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_FOR_CONTROLS__STRING_FEATURE;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_WITH_NAME__NAME;
@@ -109,12 +109,12 @@ public class FormDetailCompositeTest extends AbstractEmfParsleyApplicationTest {
 		formDetailComposite.init(o, editingDomain);
 		assertEquals("Class With Name Test", formDetailComposite.getScrolledForm().getText());
 		syncExecVoid(() -> assertEquals("Test",
-				requireBoundControl(formDetailComposite, Text.class, o, CLASS_WITH_NAME__NAME).getText()));
+				assertAndGetBoundControl(formDetailComposite, Text.class, o, CLASS_WITH_NAME__NAME).getText()));
 		o.setName("Changed");
 		syncExecVoid(() -> {
 			assertEquals("Class With Name Changed", formDetailComposite.getScrolledForm().getText());
 			assertEquals("Changed",
-					requireBoundControl(formDetailComposite, Text.class, o, CLASS_WITH_NAME__NAME).getText());
+					assertAndGetBoundControl(formDetailComposite, Text.class, o, CLASS_WITH_NAME__NAME).getText());
 		});
 		formDetailComposite.dispose();
 	}
@@ -165,7 +165,7 @@ public class FormDetailCompositeTest extends AbstractEmfParsleyApplicationTest {
 			var form = injector.getInstance(FormFactory.class).createFormDetailComposite(getShell(), SWT.NONE);
 			try {
 				form.init(owner);
-				var onlyField = requireUniqueDescendant(form, Control.class,
+				var onlyField = assertAndGetUniqueDescendant(form, Control.class,
 						control -> control.getData(AbstractControlFactory.EOBJECT_KEY) == owner,
 						"configured field for the form owner");
 				assertTrue(onlyField instanceof Text);

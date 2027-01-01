@@ -12,7 +12,7 @@ import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.expandTre
 
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSingleSelectedItem;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetUniqueItemByData;
 import static org.junit.Assert.assertEquals;
 
 import java.util.List;
@@ -35,11 +35,11 @@ public class EmfParsleyEditorOutlineWorkbenchTest extends AbstractLibraryWorkben
 	public void displaysResourceHierarchyInContentOutline() throws Exception {
 		var source = openLibraryEditorFixture();
 		var outline = openView(IPageLayout.ID_OUTLINE, ContentOutline.class);
-		var page = displayedOutlinePage(outline, source.editor());
+		var page = assertAndGetDisplayedOutlinePage(outline, source.editor());
 
 		var libraryItem = outlineLibraryItem(page, source);
 		expandTreeItem(libraryItem);
-		var writerItem = findUniqueItemByData(libraryItem.getItems(), source.library().getWriters().getFirst());
+		var writerItem = assertAndGetUniqueItemByData(libraryItem.getItems(), source.library().getWriters().getFirst());
 		assertCellText(libraryItem.getParentItem(), 0, "platform:/resource/MyTestProject/My.extlibrary");
 		assertCellText(libraryItem, 0, "Library My Library");
 		assertCellText(writerItem, 0, "Writer Lorenzo Bettini");
@@ -51,15 +51,15 @@ public class EmfParsleyEditorOutlineWorkbenchTest extends AbstractLibraryWorkben
 		var library = source.library();
 		var writer = library.getWriters().getFirst();
 		var outline = openView(IPageLayout.ID_OUTLINE, ContentOutline.class);
-		var page = displayedOutlinePage(outline, source.editor());
+		var page = assertAndGetDisplayedOutlinePage(outline, source.editor());
 		var outlineTree = (Tree) page.getControl();
 		var outlineLibrary = outlineLibraryItem(page, source);
 		expandTreeItem(outlineLibrary);
-		var outlineWriter = findUniqueItemByData(outlineLibrary.getItems(), writer);
+		var outlineWriter = assertAndGetUniqueItemByData(outlineLibrary.getItems(), writer);
 		source.tree().expandToLevel(source.resource(), 2);
-		var editorRoot = findUniqueItemByData(source.tree().getTree().getItems(), source.resource());
-		var editorLibrary = findUniqueItemByData(editorRoot.getItems(), library);
-		var editorWriter = findUniqueItemByData(editorLibrary.getItems(), writer);
+		var editorRoot = assertAndGetUniqueItemByData(source.tree().getTree().getItems(), source.resource());
+		var editorLibrary = assertAndGetUniqueItemByData(editorRoot.getItems(), library);
+		var editorWriter = assertAndGetUniqueItemByData(editorLibrary.getItems(), writer);
 
 		activatePart(outline);
 		page.setSelection(new StructuredSelection(library));
@@ -79,7 +79,7 @@ public class EmfParsleyEditorOutlineWorkbenchTest extends AbstractLibraryWorkben
 		var library = source.library();
 		var writer = library.getWriters().getFirst();
 		var outline = openView(IPageLayout.ID_OUTLINE, ContentOutline.class);
-		var page = displayedOutlinePage(outline, source.editor());
+		var page = assertAndGetDisplayedOutlinePage(outline, source.editor());
 		expandTreeItem(outlineLibraryItem(page, source));
 		source.tree().expandToLevel(source.resource(), 2);
 
@@ -96,7 +96,7 @@ public class EmfParsleyEditorOutlineWorkbenchTest extends AbstractLibraryWorkben
 		var library = source.library();
 		var writer = library.getWriters().getFirst();
 		var outline = openView(IPageLayout.ID_OUTLINE, ContentOutline.class);
-		var page = displayedOutlinePage(outline, source.editor());
+		var page = assertAndGetDisplayedOutlinePage(outline, source.editor());
 		expandTreeItem(outlineLibraryItem(page, source));
 
 		activatePart(outline);

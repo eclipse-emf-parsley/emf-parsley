@@ -11,7 +11,7 @@ package org.eclipse.emf.parsley.ui.tests;
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.BOOK__AUTHOR;
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.LIBRARY__NAME;
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.PERSON__FIRST_NAME;
-import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
+import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.assertAndGetUniqueDescendant;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.pressDialogButton;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialog;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialogAllowingProgress;
@@ -540,7 +540,7 @@ public class EmfParsleyEditorPersistenceWorkbenchTest extends AbstractLibraryWor
 
 	private static Consumer<Shell> chooseResource(IFile file, String button) {
 		return dialog -> {
-			requireUniqueDescendant(dialog, Text.class, Text::isVisible, "resource URI field")
+			assertAndGetUniqueDescendant(dialog, Text.class, Text::isVisible, "resource URI field")
 					.setText(platformResourceURI(file).toString());
 			pressDialogButton(dialog, button);
 		};

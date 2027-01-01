@@ -10,7 +10,7 @@
 package org.eclipse.emf.parsley.junit4.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.CellEditorAssertions.assertEditingCompleted;
-import static org.eclipse.emf.parsley.junit4.ui.util.CellEditorAssertions.requireActiveEditorControl;
+import static org.eclipse.emf.parsley.junit4.ui.util.CellEditorAssertions.assertAndGetActiveEditorControl;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -53,7 +53,7 @@ public class CellEditorAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 		var fixture = createFixture();
 		fixture.viewer().editElement(ELEMENT, 0);
 		assertSame(fixture.editor().getControl(),
-				requireActiveEditorControl(fixture.viewer(), fixture.editor(), Text.class));
+				assertAndGetActiveEditorControl(fixture.viewer(), fixture.editor(), Text.class));
 	}
 
 	@Test
@@ -62,7 +62,7 @@ public class CellEditorAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 		fixture.viewer().editElement(ELEMENT, 0);
 		fixture.viewer().cancelEditing();
 		var failure = assertThrows(AssertionError.class,
-				() -> requireActiveEditorControl(fixture.viewer(), fixture.editor(), Text.class));
+				() -> assertAndGetActiveEditorControl(fixture.viewer(), fixture.editor(), Text.class));
 		assertTrue(failure.getMessage().contains("viewer has no active cell editor"));
 	}
 
@@ -71,7 +71,7 @@ public class CellEditorAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 		var fixture = createFixture();
 		fixture.viewer().editElement(ELEMENT, 0);
 		var failure = assertThrows(AssertionError.class,
-				() -> requireActiveEditorControl(fixture.viewer(), fixture.editor(), CCombo.class));
+				() -> assertAndGetActiveEditorControl(fixture.viewer(), fixture.editor(), CCombo.class));
 		assertTrue(failure.getMessage().contains(CCombo.class.getName()));
 	}
 
@@ -85,7 +85,7 @@ public class CellEditorAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 		assertTrue(second.viewer().isCellEditorActive());
 		assertTrue(second.editor().isActivated());
 		var failure = assertThrows(AssertionError.class,
-				() -> requireActiveEditorControl(first.viewer(), second.editor(), Text.class));
+				() -> assertAndGetActiveEditorControl(first.viewer(), second.editor(), Text.class));
 		assertTrue(failure.getMessage().contains("belongs to another viewer"));
 	}
 

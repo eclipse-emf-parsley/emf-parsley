@@ -11,12 +11,12 @@ package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.ContextMenuTestUtils.runContextMenuAction;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSameElementsInOrder;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findColumnIndex;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetColumnIndex;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementDisplayed;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementNotDisplayed;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitSingleSelection;
-import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireSingleCommandResult;
-import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.assertAndGetSingleCommandResult;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.assertAndGetUndoCommand;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
@@ -106,7 +106,7 @@ public abstract class AbstractSaveableViewerViewContractTest<V extends Structure
 
 		runContextMenuAction(viewer, "New Sibling", "Book");
 
-		var added = requireSingleCommandResult(requireUndoCommand(stack, CreateChildCommand.class), Book.class);
+		var added = assertAndGetSingleCommandResult(assertAndGetUndoCommand(stack, CreateChildCommand.class), Book.class);
 		assertSame(library, added.eContainer());
 		awaitSingleSelection(viewer, added);
 		assertPartSelection(view, viewer, added);
@@ -125,7 +125,7 @@ public abstract class AbstractSaveableViewerViewContractTest<V extends Structure
 
 		runContextMenuAction(viewer, "Delete");
 
-		requireUndoCommand(stack, DeleteCommand.class);
+		assertAndGetUndoCommand(stack, DeleteCommand.class);
 		assertFalse(library.getBooks().contains(deleted));
 		awaitElementNotDisplayed(viewer, deleted);
 		var actual = displayedTexts();
@@ -151,7 +151,7 @@ public abstract class AbstractSaveableViewerViewContractTest<V extends Structure
 		switch (viewer.getControl()) {
 		case Tree tree -> collectExpandedTreeTexts(tree.getItems(), texts);
 		case Table table -> {
-			int title = findColumnIndex(table, "title");
+			int title = assertAndGetColumnIndex(table, "title");
 			for (var row : table.getItems()) {
 				texts.add(new DisplayedText(row.getData(), row.getText(title)));
 			}

@@ -11,7 +11,7 @@ package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.columnHeaders;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetUniqueItemByData;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -47,13 +47,13 @@ public class EmfParsleySaveableTreeWithColumnsWorkbenchTest
 
 	@Test
 	public void rendersFeatureCellsBeforeAndAfterExpansion() {
-		var root = findUniqueItemByData(viewer.getTree().getItems(), library);
+		var root = assertAndGetUniqueItemByData(viewer.getTree().getItems(), library);
 		assertFalse(root.getExpanded());
 		assertCellText(root, "address", "Library's address");
 
 		viewer.expandToLevel(library, 1);
 
-		var writer = findUniqueItemByData(root.getItems(), library.getWriters().getFirst());
+		var writer = assertAndGetUniqueItemByData(root.getItems(), library.getWriters().getFirst());
 		assertCellText(writer, "name", "Writer Lorenzo Bettini");
 		assertCellText(writer, "address", "writer's address");
 	}

@@ -67,7 +67,7 @@ public class LoadedResourceHarnessTest extends AbstractEmfParsleyWorkbenchTest {
 		local.getURIConverter().getURIMap().put(alias, RESOURCE_URI);
 		viewer.setInput(local);
 
-		assertSame(resource, getLoadedResource(viewer, alias));
+		assertSame(resource, assertAndGetLoadedResource(viewer, alias));
 		assertEquals(List.of(resource), local.getResources());
 		assertTrue(resource.isLoaded());
 	}
@@ -87,7 +87,7 @@ public class LoadedResourceHarnessTest extends AbstractEmfParsleyWorkbenchTest {
 		assertSame(resource, local.getResource(RESOURCE_URI, false));
 		viewer.setInput(local);
 
-		var absent = assertThrows(AssertionError.class, () -> getLoadedResource(viewer, RESOURCE_URI));
+		var absent = assertThrows(AssertionError.class, () -> assertAndGetLoadedResource(viewer, RESOURCE_URI));
 		assertTrue(absent.getMessage(), absent.getMessage().contains("is not in the viewer input"));
 		assertTrue(local.getResources().isEmpty());
 		assertEquals(List.of(resource), external.getResources());
@@ -101,13 +101,13 @@ public class LoadedResourceHarnessTest extends AbstractEmfParsleyWorkbenchTest {
 		local.getResources().add(resource);
 		viewer.setInput(local);
 
-		var unloaded = assertThrows(AssertionError.class, () -> getLoadedResource(viewer, RESOURCE_URI));
+		var unloaded = assertThrows(AssertionError.class, () -> assertAndGetLoadedResource(viewer, RESOURCE_URI));
 		assertTrue(unloaded.getMessage(), unloaded.getMessage().contains("is not loaded"));
 		assertFalse(resource.isLoaded());
 
 		resource.getContents().add(EcoreFactory.eINSTANCE.createEPackage());
 		resource.getErrors().add(fixtureLoadError());
-		var errored = assertThrows(AssertionError.class, () -> getLoadedResource(viewer, RESOURCE_URI));
+		var errored = assertThrows(AssertionError.class, () -> assertAndGetLoadedResource(viewer, RESOURCE_URI));
 		assertTrue(errored.getMessage(), errored.getMessage().contains("has errors"));
 		assertTrue(resource.isLoaded());
 		assertEquals(List.of(resource), local.getResources());
@@ -121,17 +121,17 @@ public class LoadedResourceHarnessTest extends AbstractEmfParsleyWorkbenchTest {
 		resource.getContents().add(EcoreFactory.eINSTANCE.createEPackage());
 		viewer.setInput(resource);
 
-		assertSame(resource, requireResourceViewerInput(viewer, RESOURCE_URI, owner));
+		assertSame(resource, assertAndGetResourceViewerInput(viewer, RESOURCE_URI, owner));
 		var wrongUri = URI.createURI("memory:/other.ecore");
-		assertThrows(AssertionError.class, () -> requireResourceViewerInput(viewer, wrongUri, owner));
+		assertThrows(AssertionError.class, () -> assertAndGetResourceViewerInput(viewer, wrongUri, owner));
 		assertThrows(AssertionError.class,
-				() -> requireResourceViewerInput(viewer, RESOURCE_URI, new ResourceSetImpl()));
+				() -> assertAndGetResourceViewerInput(viewer, RESOURCE_URI, new ResourceSetImpl()));
 	}
 
 	@Test
 	public void findsDirectInputForAnInitializedResourceWithALoadDiagnostic() {
 		var owner = new ResourceSetImpl();
-		assertThrows(AssertionError.class, () -> requireResourceViewerInput(viewer, RESOURCE_URI, owner));
+		assertThrows(AssertionError.class, () -> assertAndGetResourceViewerInput(viewer, RESOURCE_URI, owner));
 
 		var resource = new ResourceImpl(RESOURCE_URI);
 		owner.getResources().add(resource);
@@ -139,7 +139,7 @@ public class LoadedResourceHarnessTest extends AbstractEmfParsleyWorkbenchTest {
 		resource.getErrors().add(fixtureLoadError());
 		viewer.setInput(resource);
 
-		assertSame(resource, requireResourceViewerInput(viewer, RESOURCE_URI, owner));
+		assertSame(resource, assertAndGetResourceViewerInput(viewer, RESOURCE_URI, owner));
 	}
 
 	private static Resource.Diagnostic fixtureLoadError() {

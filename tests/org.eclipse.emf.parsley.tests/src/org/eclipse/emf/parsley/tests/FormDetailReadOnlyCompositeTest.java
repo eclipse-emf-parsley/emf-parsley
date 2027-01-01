@@ -10,7 +10,7 @@
 package org.eclipse.emf.parsley.tests;
 
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.BOOK__AUTHOR;
-import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.requireBoundControl;
+import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.assertAndGetBoundControl;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 
@@ -39,7 +39,7 @@ public class FormDetailReadOnlyCompositeTest extends AbstractEmfParsleyApplicati
 					.createFormDetailReadOnlyComposite(getShell(), SWT.NONE);
 			try {
 				form.init(owner);
-				var reference = requireBoundControl(form, Text.class, owner, BOOK__AUTHOR);
+				var reference = assertAndGetBoundControl(form, Text.class, owner, BOOK__AUTHOR);
 				assertEquals("Writer Referenced author", reference.getText());
 				assertFalse(reference.getEditable());
 			} finally {

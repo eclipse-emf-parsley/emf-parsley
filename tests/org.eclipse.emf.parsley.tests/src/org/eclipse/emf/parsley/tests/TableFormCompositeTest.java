@@ -11,8 +11,8 @@ package org.eclipse.emf.parsley.tests;
 
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.BOOK;
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.BOOK__AUTHOR;
-import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.requireBoundControl;
-import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
+import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.assertAndGetBoundControl;
+import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.assertAndGetUniqueDescendant;
 import static org.junit.Assert.assertEquals;
 
 import org.eclipse.emf.parsley.composite.FormDetailComposite;
@@ -51,11 +51,11 @@ public class TableFormCompositeTest extends AbstractEmfParsleyApplicationTest {
 
 			tableForm.getViewer().setSelection(new StructuredSelection(book), true);
 
-			var detail = requireUniqueDescendant(tableForm, FormDetailComposite.class,
+			var detail = assertAndGetUniqueDescendant(tableForm, FormDetailComposite.class,
 					form -> true, "selected detail form");
-			requireUniqueDescendant(detail, Label.class, label -> "Author".equals(label.getText()),
+			assertAndGetUniqueDescendant(detail, Label.class, label -> "Author".equals(label.getText()),
 					"author field caption");
-			var author = requireBoundControl(detail, Combo.class, book, BOOK__AUTHOR);
+			var author = assertAndGetBoundControl(detail, Combo.class, book, BOOK__AUTHOR);
 			assertEquals("Writer Referenced author", author.getText());
 			return null;
 		});

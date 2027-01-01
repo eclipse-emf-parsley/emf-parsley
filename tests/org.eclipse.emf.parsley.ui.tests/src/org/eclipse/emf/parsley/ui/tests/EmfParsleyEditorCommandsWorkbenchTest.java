@@ -11,8 +11,8 @@ package org.eclipse.emf.parsley.ui.tests;
 import static org.eclipse.emf.parsley.junit4.ui.util.ContextMenuTestUtils.runContextMenuAction;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitElementNotDisplayed;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitSingleSelection;
-import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireSingleCommandResult;
-import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.assertAndGetSingleCommandResult;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.assertAndGetUndoCommand;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
@@ -55,7 +55,7 @@ public class EmfParsleyEditorCommandsWorkbenchTest extends AbstractLibraryWorkbe
 
 		runContextMenuAction(source.tree(), "New Child", "Book On Tape");
 
-		var tape = requireSingleCommandResult(requireUndoCommand(source.commandStack(), CreateChildCommand.class),
+		var tape = assertAndGetSingleCommandResult(assertAndGetUndoCommand(source.commandStack(), CreateChildCommand.class),
 				BookOnTape.class);
 		assertSame(source.library(), tape.eContainer());
 		assertTrue(source.editor().isDirty());
@@ -72,7 +72,7 @@ public class EmfParsleyEditorCommandsWorkbenchTest extends AbstractLibraryWorkbe
 
 		runContextMenuAction(source.tree(), "Delete");
 
-		requireUndoCommand(source.commandStack(), DeleteCommand.class);
+		assertAndGetUndoCommand(source.commandStack(), DeleteCommand.class);
 		assertEquals(List.of(), source.library().getBorrowers());
 		assertEquals(List.of(writer), source.library().getWriters());
 		awaitElementNotDisplayed(source.tree(), borrower);
@@ -82,7 +82,7 @@ public class EmfParsleyEditorCommandsWorkbenchTest extends AbstractLibraryWorkbe
 	public void undoesPopupCommandThroughWorkbenchUndo() {
 		select(source.tree(), source.library());
 		runContextMenuAction(source.tree(), "New Child", "Book On Tape");
-		var tape = requireSingleCommandResult(source.commandStack().getUndoCommand(), BookOnTape.class);
+		var tape = assertAndGetSingleCommandResult(source.commandStack().getUndoCommand(), BookOnTape.class);
 
 		undo();
 

@@ -10,14 +10,14 @@
 package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.CellEditorAssertions.assertEditingCompleted;
-import static org.eclipse.emf.parsley.junit4.ui.util.CellEditorAssertions.requireActiveEditorControl;
+import static org.eclipse.emf.parsley.junit4.ui.util.CellEditorAssertions.assertAndGetActiveEditorControl;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.columnHeaders;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findColumnIndex;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetColumnIndex;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetUniqueItemByData;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitCellText;
-import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireRedoCommand;
-import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.assertAndGetRedoCommand;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.assertAndGetUndoCommand;
 import static org.eclipse.emf.parsley.tests.views.ObservingTableViewerCellEditorFactory.captureCellEditor;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -69,7 +69,7 @@ public class EmfParsleyEditableTableWorkbenchTest extends AbstractEmfParsleyWork
 		view = openView(VIEW_ID, SaveableTableView.class);
 		viewer = viewTableViewer(view);
 		var domain = view.getEditingDomain();
-		resource = requireResourceViewerInput(viewer, platformResourceURI(file), domain.getResourceSet());
+		resource = assertAndGetResourceViewerInput(viewer, platformResourceURI(file), domain.getResourceSet());
 		model = controlsOf(resource);
 		stack = domain.getCommandStack();
 	}
@@ -136,20 +136,20 @@ public class EmfParsleyEditableTableWorkbenchTest extends AbstractEmfParsleyWork
 	public void routesUndoAndRedoForSavedCellEdits() {
 		activatePart(view);
 		applyTextEdit(STRING_COLUMN, EDITED_VALUE);
-		var command = requireUndoCommand(stack, SetCommand.class);
+		var command = assertAndGetUndoCommand(stack, SetCommand.class);
 		assertEquals("Set", command.getLabel());
 		saveView();
 
 		undo();
 
-		assertSame(command, requireRedoCommand(stack, SetCommand.class));
+		assertSame(command, assertAndGetRedoCommand(stack, SetCommand.class));
 		assertTrue(view.isDirty());
 		awaitCellText(viewer, model, STRING_COLUMN, "");
 		saveView();
 
 		redo();
 
-		assertSame(command, requireUndoCommand(stack, SetCommand.class));
+		assertSame(command, assertAndGetUndoCommand(stack, SetCommand.class));
 		assertTrue(view.isDirty());
 		awaitCellText(viewer, model, STRING_COLUMN, EDITED_VALUE);
 	}
@@ -171,9 +171,9 @@ public class EmfParsleyEditableTableWorkbenchTest extends AbstractEmfParsleyWork
 	}
 
 	private void applyTextEdit(String header, String value) {
-		int column = findColumnIndex(viewer.getTable(), header);
+		int column = assertAndGetColumnIndex(viewer.getTable(), header);
 		var editor = captureCellEditor(viewer, model, column);
-		requireActiveEditorControl(viewer, editor, Text.class).setText(value);
+		assertAndGetActiveEditorControl(viewer, editor, Text.class).setText(value);
 		viewer.applyEditorValue();
 		assertEditingCompleted(viewer, editor);
 	}
@@ -189,7 +189,7 @@ public class EmfParsleyEditableTableWorkbenchTest extends AbstractEmfParsleyWork
 	}
 
 	private TableItem row() {
-		return findUniqueItemByData(viewer.getTable().getItems(), model);
+		return assertAndGetUniqueItemByData(viewer.getTable().getItems(), model);
 	}
 
 	private static ClassForControls controlsOf(Resource resource) {

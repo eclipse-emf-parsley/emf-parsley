@@ -9,7 +9,7 @@
 package org.eclipse.emf.parsley.junit4.ui.util;
 
 import static java.util.Objects.requireNonNull;
-import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
+import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.assertAndGetUniqueDescendant;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -192,7 +192,7 @@ public final class SwtModalDialogs {
 
 	private static void answerMessageDialog(Shell shell, Expectation dialog) {
 		var title = shell.getText();
-		requireUniqueDescendant(shell, Label.class,
+		assertAndGetUniqueDescendant(shell, Label.class,
 				label -> label.isVisible() && label.getText().contains(dialog.messageFragment()),
 				"message containing '" + dialog.messageFragment() + "' in '" + title + "'");
 		pressDialogButton(shell, dialog.buttonText());
@@ -209,7 +209,7 @@ public final class SwtModalDialogs {
 	 */
 	public static void pressDialogButton(Shell shell, String text) {
 		requireNonNull(text);
-		var button = requireUniqueDescendant(shell, Button.class,
+		var button = assertAndGetUniqueDescendant(shell, Button.class,
 				candidate -> candidate.isVisible()
 						&& LegacyActionTools.removeMnemonics(candidate.getText()).equals(text),
 				"dialog button '" + text + "'");

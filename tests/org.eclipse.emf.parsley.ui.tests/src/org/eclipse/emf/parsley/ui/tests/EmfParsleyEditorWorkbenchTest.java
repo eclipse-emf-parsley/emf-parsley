@@ -9,7 +9,7 @@
 package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetUniqueItemByData;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitSingleSelection;
 import static org.junit.Assert.assertEquals;
 
@@ -38,9 +38,9 @@ public class EmfParsleyEditorWorkbenchTest extends AbstractLibraryWorkbenchTest 
 
 		source.tree().expandToLevel(source.resource(), 2);
 
-		var resourceItem = findUniqueItemByData(source.tree().getTree().getItems(), source.resource());
-		var libraryItem = findUniqueItemByData(resourceItem.getItems(), source.library());
-		var writerItem = findUniqueItemByData(libraryItem.getItems(), writer);
+		var resourceItem = assertAndGetUniqueItemByData(source.tree().getTree().getItems(), source.resource());
+		var libraryItem = assertAndGetUniqueItemByData(resourceItem.getItems(), source.library());
+		var writerItem = assertAndGetUniqueItemByData(libraryItem.getItems(), writer);
 		assertCellText(resourceItem, 0, "platform:/resource/MyTestProject/My.extlibrary");
 		assertCellText(libraryItem, 0, "Library My Library");
 		assertCellText(writerItem, 0, "Writer Lorenzo Bettini");

@@ -66,7 +66,7 @@ abstract class AbstractSaveableViewWorkbenchTest extends AbstractLibraryWorkbenc
 		activatePart(view);
 		var viewer = viewViewer(view, viewerType);
 		var domain = view.getEditingDomain();
-		var resource = requireResourceViewerInput(viewer, platformResourceURI(file), domain.getResourceSet());
+		var resource = assertAndGetResourceViewerInput(viewer, platformResourceURI(file), domain.getResourceSet());
 		assertEquals("Expected a single model root in " + file.getFullPath(), 1, resource.getContents().size());
 		assertFalse(view.isDirty());
 		var model = modelType.cast(resource.getContents().getFirst());

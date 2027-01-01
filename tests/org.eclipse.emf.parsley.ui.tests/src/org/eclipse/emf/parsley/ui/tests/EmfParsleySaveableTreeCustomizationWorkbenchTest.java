@@ -14,11 +14,11 @@ import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCell
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSameElementsInOrder;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.columnHeaders;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.displayedElements;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetUniqueItemByData;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitItemAbsent;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitItemPresent;
-import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireSingleCommandResult;
-import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.assertAndGetSingleCommandResult;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.assertAndGetUndoCommand;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -69,7 +69,7 @@ public class EmfParsleySaveableTreeCustomizationWorkbenchTest extends AbstractSa
 
 		runContextMenuAction(roots.viewer(), "New Sibling", "Book");
 
-		var added = requireSingleCommandResult(requireUndoCommand(roots.stack(), CreateChildCommand.class), Book.class);
+		var added = assertAndGetSingleCommandResult(assertAndGetUndoCommand(roots.stack(), CreateChildCommand.class), Book.class);
 		awaitItemPresent(roots.viewer(), added);
 		assertSameElementsInOrder(List.of(original.get(0), added, original.get(1), original.get(2)),
 				displayedElements(roots.viewer()));
@@ -94,7 +94,7 @@ public class EmfParsleySaveableTreeCustomizationWorkbenchTest extends AbstractSa
 		var columns = openSpecificColumnsView();
 		var tree = columns.viewer().getTree();
 		var model = columns.model();
-		var root = findUniqueItemByData(tree.getItems(), model);
+		var root = assertAndGetUniqueItemByData(tree.getItems(), model);
 		assertFalse(root.getExpanded());
 
 		assertEquals(List.of("", "name", "address"), columnHeaders(tree));
@@ -102,7 +102,7 @@ public class EmfParsleySaveableTreeCustomizationWorkbenchTest extends AbstractSa
 
 		columns.viewer().expandToLevel(model, 1);
 
-		var writer = findUniqueItemByData(root.getItems(), model.getWriters().getFirst());
+		var writer = assertAndGetUniqueItemByData(root.getItems(), model.getWriters().getFirst());
 		assertCellText(writer, "name", "Writer Lorenzo Bettini");
 		assertCellText(writer, "address", "writer's address");
 	}

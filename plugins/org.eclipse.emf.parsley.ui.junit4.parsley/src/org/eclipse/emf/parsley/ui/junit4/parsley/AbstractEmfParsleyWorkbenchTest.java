@@ -211,7 +211,7 @@ public abstract class AbstractEmfParsleyWorkbenchTest extends AbstractWorkbenchT
 	 *         input is not a resource set, or the resource is absent, unloaded
 	 *         or has load errors
 	 */
-	protected final Resource getLoadedResource(StructuredViewer viewer, URI uri) {
+	protected final Resource assertAndGetLoadedResource(StructuredViewer viewer, URI uri) {
 		getDisplay();
 		Object input = viewer.getInput();
 		assertTrue("Expected a ResourceSet viewer input but was " + input, input instanceof ResourceSet);
@@ -253,7 +253,7 @@ public abstract class AbstractEmfParsleyWorkbenchTest extends AbstractWorkbenchT
 	 * @throws AssertionError if the caller is off the UI thread or the input has
 	 *         a different type, URI or owner
 	 */
-	protected final Resource requireResourceViewerInput(StructuredViewer viewer, URI uri, ResourceSet owner) {
+	protected final Resource assertAndGetResourceViewerInput(StructuredViewer viewer, URI uri, ResourceSet owner) {
 		getDisplay();
 		Object input = viewer.getInput();
 		assertTrue("Expected a Resource viewer input but was " + input, input instanceof Resource);
@@ -307,14 +307,14 @@ public abstract class AbstractEmfParsleyWorkbenchTest extends AbstractWorkbenchT
 	 * @return the displayed page
 	 * @throws AssertionError if page, contribution or displayed control differs
 	 */
-	protected final EmfEditorContentOutlinePage displayedOutlinePage(ContentOutline outline, EmfTreeEditor expectedEditor) {
+	protected final EmfEditorContentOutlinePage assertAndGetDisplayedOutlinePage(ContentOutline outline, EmfTreeEditor expectedEditor) {
 		assertSame("Active editor", expectedEditor, getActivePage().getActiveEditor());
 		var contributor = outline.getAdapter(IContributedContentsView.class);
 		assertNotNull("Outline contributing-part adapter", contributor);
 		assertSame("Outline contributing editor", expectedEditor, contributor.getContributingPart());
-		var page = requireCurrentPage(outline, EmfEditorContentOutlinePage.class);
+		var page = assertAndGetCurrentPage(outline, EmfEditorContentOutlinePage.class);
 		assertSame("Displayed Outline and cached editor adapter", page, expectedEditor.getAdapter(IContentOutlinePage.class));
-		assertDisplayedTree(outline, page.getControl());
+		assertAndGetDisplayedTree(outline, page.getControl());
 		return page;
 	}
 
@@ -324,9 +324,9 @@ public abstract class AbstractEmfParsleyWorkbenchTest extends AbstractWorkbenchT
 	 * @return its live displayed EMF page
 	 * @throws AssertionError if its page or displayed tree differs
 	 */
-	protected final ExtendedPropertySheetPage displayedPropertiesPage(PropertySheet sheet) {
-		var page = requireCurrentPage(sheet, ExtendedPropertySheetPage.class);
-		assertDisplayedTree(sheet, page.getControl());
+	protected final ExtendedPropertySheetPage assertAndGetDisplayedPropertiesPage(PropertySheet sheet) {
+		var page = assertAndGetCurrentPage(sheet, ExtendedPropertySheetPage.class);
+		assertAndGetDisplayedTree(sheet, page.getControl());
 		return page;
 	}
 

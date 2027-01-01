@@ -10,9 +10,9 @@
 package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.BOOK__TITLE;
-import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.requireBoundControl;
+import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.assertAndGetBoundControl;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitCellText;
-import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.assertAndGetUndoCommand;
 import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertBookTable;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
@@ -69,7 +69,7 @@ public class EmfParsleySaveableTableFormViewWorkbenchTest
 		withDirtyNotifications(view, notifications -> {
 			title.setText(EDITED_TITLE);
 
-			var edit = requireUndoCommand(stack, SetCommand.class);
+			var edit = assertAndGetUndoCommand(stack, SetCommand.class);
 			assertSame(book, edit.getOwner());
 			assertEquals(EDITED_TITLE, book.getTitle());
 			awaitDirtyNotifications(view, notifications, List.of(true));
@@ -99,6 +99,6 @@ public class EmfParsleySaveableTableFormViewWorkbenchTest
 	}
 
 	private Text titleControl(Book book) {
-		return requireBoundControl(detailForm(view, FormDetailComposite.class), Text.class, book, BOOK__TITLE);
+		return assertAndGetBoundControl(detailForm(view, FormDetailComposite.class), Text.class, book, BOOK__TITLE);
 	}
 }

@@ -283,7 +283,7 @@ public class EmfParsleySaveableViewCloseWorkbenchTest extends AbstractLibraryWor
 		assertSame(view, reference.getView(false));
 		var liveViewer = requireLiveViewer(view.getViewer(), StructuredViewer.class, view);
 		viewer = liveViewer.getControl();
-		resource = requireResourceViewerInput(liveViewer, platformResourceURI(file),
+		resource = assertAndGetResourceViewerInput(liveViewer, platformResourceURI(file),
 				view.getEditingDomain().getResourceSet());
 		assertLoadedResource(resource);
 		assertEquals(1, resource.getContents().size());

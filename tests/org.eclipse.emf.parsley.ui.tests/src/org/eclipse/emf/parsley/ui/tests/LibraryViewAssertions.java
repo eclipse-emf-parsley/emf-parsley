@@ -11,7 +11,7 @@ package org.eclipse.emf.parsley.ui.tests;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTableRowDataIgnoringOrder;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.columnHeaders;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetUniqueItemByData;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -36,7 +36,7 @@ final class LibraryViewAssertions {
 	}
 
 	static void assertBookTitle(TableViewer table, Book book, String title) {
-		assertCellText(findUniqueItemByData(table.getTable().getItems(), book), "title", title);
+		assertCellText(assertAndGetUniqueItemByData(table.getTable().getItems(), book), "title", title);
 	}
 
 	static void assertInitialBookTitles(TableViewer table, Library library) {
@@ -72,8 +72,8 @@ final class LibraryViewAssertions {
 	}
 
 	static void assertWriterDisplayed(TreeViewer tree, Library library, Writer writer) {
-		var root = findUniqueItemByData(tree.getTree().getItems(), library);
-		assertEquals("Writer Lorenzo Bettini", findUniqueItemByData(root.getItems(), writer).getText());
+		var root = assertAndGetUniqueItemByData(tree.getTree().getItems(), library);
+		assertEquals("Writer Lorenzo Bettini", assertAndGetUniqueItemByData(root.getItems(), writer).getText());
 	}
 
 	static void assertWriterRemoved(Library library) {

@@ -12,7 +12,7 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.tests;
 
-import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.assertAndGetUndoCommand;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
@@ -203,7 +203,7 @@ public class TableViewerEditingSupportTest extends AbstractEmfParsleyApplication
 		assertUpdatesAfterSimulation(feature, "revised text", true);
 
 		var stack = editingDomain.getCommandStack();
-		var command = requireUndoCommand(stack, SetCommand.class);
+		var command = assertAndGetUndoCommand(stack, SetCommand.class);
 		assertSame(modelInstance, command.getOwner());
 		assertSame(feature, command.getFeature());
 		assertEquals("revised text", command.getValue());

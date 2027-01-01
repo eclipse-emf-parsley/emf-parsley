@@ -11,10 +11,10 @@ package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.ContextMenuTestUtils.runContextMenuAction;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSingleSelectedItem;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetUniqueItemByData;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerWait.awaitSingleSelection;
-import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireSingleCommandResult;
-import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.assertAndGetSingleCommandResult;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.assertAndGetUndoCommand;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -44,13 +44,13 @@ public class EmfParsleySaveableTreeViewWorkbenchTest extends AbstractSaveableVie
 	public void displaysResourceContentsWithContributedLabels() {
 		var tree = viewer.getTree();
 		assertEquals(1, tree.getItemCount());
-		var root = findUniqueItemByData(tree.getItems(), library);
+		var root = assertAndGetUniqueItemByData(tree.getItems(), library);
 		assertEquals("Library My Library", root.getText());
 
 		viewer.expandToLevel(library, 1);
 
 		var book = library.getBooks().getFirst();
-		assertEquals("Book: Lorenzo's Book", findUniqueItemByData(root.getItems(), book).getText());
+		assertEquals("Book: Lorenzo's Book", assertAndGetUniqueItemByData(root.getItems(), book).getText());
 	}
 
 	@Test
@@ -60,15 +60,15 @@ public class EmfParsleySaveableTreeViewWorkbenchTest extends AbstractSaveableVie
 
 		runContextMenuAction(viewer, "New Child", "Book On Tape");
 
-		var added = requireSingleCommandResult(requireUndoCommand(stack, CreateChildCommand.class), BookOnTape.class);
+		var added = assertAndGetSingleCommandResult(assertAndGetUndoCommand(stack, CreateChildCommand.class), BookOnTape.class);
 		awaitSingleSelection(viewer, added);
 		assertTrue(rootItem().getExpanded());
-		var child = findUniqueItemByData(rootItem().getItems(), added);
+		var child = assertAndGetUniqueItemByData(rootItem().getItems(), added);
 		assertEquals("Book On Tape", child.getText());
 		assertSingleSelectedItem("saveable tree", viewer.getTree(), child);
 	}
 
 	private TreeItem rootItem() {
-		return findUniqueItemByData(viewer.getTree().getItems(), library);
+		return assertAndGetUniqueItemByData(viewer.getTree().getItems(), library);
 	}
 }

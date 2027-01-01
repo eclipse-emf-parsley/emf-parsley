@@ -13,9 +13,9 @@ import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literal
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.BOOK__AUTHOR;
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.LIBRARY__NAME;
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.PERSON__FIRST_NAME;
-import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.requireBoundControl;
+import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.assertAndGetBoundControl;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.selectComboItem;
-import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.assertAndGetUndoCommand;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -98,7 +98,7 @@ public class EmfParsleySelectionFormViewWorkbenchTest extends AbstractLibraryWor
 	public void showsDetailOfOutlineSelection() throws Exception {
 		publishSelection(source.editor(), source.tree(), library.getWriters().getFirst());
 		var outline = openView(IPageLayout.ID_OUTLINE, ContentOutline.class);
-		var page = requireCurrentPage(outline, EmfEditorContentOutlinePage.class);
+		var page = assertAndGetCurrentPage(outline, EmfEditorContentOutlinePage.class);
 		activatePart(outline);
 
 		page.setSelection(new StructuredSelection(library));
@@ -117,7 +117,7 @@ public class EmfParsleySelectionFormViewWorkbenchTest extends AbstractLibraryWor
 		withDirtyNotifications(editor, notifications -> {
 			name.setText("Renamed library");
 
-			assertSame(library, requireUndoCommand(source.commandStack(), SetCommand.class).getOwner());
+			assertSame(library, assertAndGetUndoCommand(source.commandStack(), SetCommand.class).getOwner());
 			assertEquals("Renamed library", library.getName());
 			awaitDirtyNotifications(editor, notifications, List.of(true));
 		});
@@ -129,7 +129,7 @@ public class EmfParsleySelectionFormViewWorkbenchTest extends AbstractLibraryWor
 		var writer = book.getAuthor();
 		assertNotNull("Expected an author to clear", writer);
 		publishSelection(source.editor(), source.tree(), book);
-		var author = requireBoundControl(currentForm(), Combo.class, book, BOOK__AUTHOR);
+		var author = assertAndGetBoundControl(currentForm(), Combo.class, book, BOOK__AUTHOR);
 		assertFalse(source.commandStack().canUndo());
 
 		var editor = source.editor();
@@ -148,7 +148,7 @@ public class EmfParsleySelectionFormViewWorkbenchTest extends AbstractLibraryWor
 	}
 
 	private static Text boundText(FormDetailComposite form, EObject owner, EStructuralFeature feature) {
-		var text = requireBoundControl(form, Text.class, owner, feature);
+		var text = assertAndGetBoundControl(form, Text.class, owner, feature);
 		assertTrue("Expected editable " + feature.getName(), text.getEditable() && text.isEnabled());
 		return text;
 	}

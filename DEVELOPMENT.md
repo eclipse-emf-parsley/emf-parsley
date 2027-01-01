@@ -137,6 +137,20 @@ runs under a JFace progress dialog, for example a save confirmed in the
 expected dialog, use `runWithExpectedDialogAllowingProgress`; every other
 dialog is still checked.
 
+### Name test helpers by their contract
+
+- `find…` searches and leaves existence for the caller to check.
+- `assert…` verifies an expected test outcome and fails the test if it differs.
+- `assertAndGet…` verifies an expected test outcome and returns the verified
+  value. For example, `assertAndGetUniqueDescendant` fails if the scope has
+  zero or multiple matching controls.
+- `require…` checks an infrastructure or setup precondition, such as project
+  ownership or whether a supplied viewer has a live control.
+
+A helper can both locate an object and verify an expected outcome. Use
+`assertAndGet…` when the result's existence, uniqueness or state is part of
+the verification.
+
 ### Run a single test class or method
 
 The standalone test projects use Maven Surefire. Use `-Dtest=ClassName` for one

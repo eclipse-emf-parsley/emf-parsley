@@ -147,8 +147,8 @@ public final class ViewerWait {
 	 */
 	public static void awaitCellText(StructuredViewer viewer, Object element, String header, String expected) {
 		int column = switch (viewer) {
-		case TableViewer table -> ViewerAssertions.findColumnIndex(table.getTable(), header);
-		case TreeViewer tree -> ViewerAssertions.findColumnIndex(tree.getTree(), header);
+		case TableViewer table -> ViewerAssertions.assertAndGetColumnIndex(table.getTable(), header);
+		case TreeViewer tree -> ViewerAssertions.assertAndGetColumnIndex(tree.getTree(), header);
 		default -> throw new IllegalArgumentException("Expected a table or tree viewer: " + viewer);
 		};
 		SwtEventWait.waitUntil(viewer.getControl().getDisplay(),

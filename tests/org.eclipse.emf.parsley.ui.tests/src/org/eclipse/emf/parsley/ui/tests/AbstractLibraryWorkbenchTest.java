@@ -10,9 +10,9 @@
 package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.LIBRARY__NAME;
-import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
+import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.assertAndGetUniqueDescendant;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.expandTreeItem;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetUniqueItemByData;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -156,9 +156,9 @@ abstract class AbstractLibraryWorkbenchTest extends AbstractEmfParsleyWorkbenchT
 	}
 
 	final TreeItem outlineLibraryItem(EmfEditorContentOutlinePage page, LibraryEditorFixture source) {
-		var resourceItem = findUniqueItemByData(((Tree) page.getControl()).getItems(), source.resource());
+		var resourceItem = assertAndGetUniqueItemByData(((Tree) page.getControl()).getItems(), source.resource());
 		expandTreeItem(resourceItem);
-		return findUniqueItemByData(resourceItem.getItems(), source.library());
+		return assertAndGetUniqueItemByData(resourceItem.getItems(), source.library());
 	}
 
 	final OnSelectionFormView openWritableDetailView() throws PartInitException {
@@ -179,7 +179,7 @@ abstract class AbstractLibraryWorkbenchTest extends AbstractEmfParsleyWorkbenchT
 	}
 
 	final Resource loadedLibraryResource(TreeViewer viewer, IFile file) {
-		return getLoadedResource(viewer, platformResourceURI(file));
+		return assertAndGetLoadedResource(viewer, platformResourceURI(file));
 	}
 
 	final <T extends FormDetailComposite> T detailForm(IViewPart view, Class<T> type) {
@@ -188,6 +188,6 @@ abstract class AbstractLibraryWorkbenchTest extends AbstractEmfParsleyWorkbenchT
 		assertNotNull(id + " has no part context", context);
 		// The compatibility workbench stores the part parent in its local context.
 		var root = context.getLocal(Composite.class);
-		return requireUniqueDescendant(root, type, form -> true, id + " detail form");
+		return assertAndGetUniqueDescendant(root, type, form -> true, id + " detail form");
 	}
 }

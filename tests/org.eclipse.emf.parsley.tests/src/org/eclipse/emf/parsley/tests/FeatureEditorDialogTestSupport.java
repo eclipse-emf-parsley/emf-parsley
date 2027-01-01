@@ -9,9 +9,9 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.tests;
 
-import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUniqueDescendant;
+import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.assertAndGetUniqueDescendant;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.pressDialogButton;
-import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.findUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetUniqueItemByData;
 
 import java.util.Arrays;
 
@@ -31,16 +31,16 @@ final class FeatureEditorDialogTestSupport {
 	}
 
 	static Table availableChoices(Shell shell, Object candidate) {
-		return requireUniqueDescendant(shell, Table.class, table -> contains(table, candidate),
+		return assertAndGetUniqueDescendant(shell, Table.class, table -> contains(table, candidate),
 				"table offering " + candidate);
 	}
 
 	static void addChoice(Shell shell, Object candidate) {
 		var available = availableChoices(shell, candidate);
-		available.setSelection(findUniqueItemByData(available.getItems(), candidate));
+		available.setSelection(assertAndGetUniqueItemByData(available.getItems(), candidate));
 		available.notifyListeners(SWT.Selection, new Event());
 		pressDialogButton(shell, "Add");
-		requireUniqueDescendant(shell, Table.class, table -> table != available && contains(table, candidate),
+		assertAndGetUniqueDescendant(shell, Table.class, table -> table != available && contains(table, candidate),
 				"table containing the added reference " + candidate);
 	}
 

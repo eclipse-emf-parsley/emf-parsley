@@ -72,7 +72,7 @@ public final class ControlAssertions {
 	 * @throws AssertionError if the scope is missing or disposed, the caller is
 	 *         off its SWT thread, or the match count differs from one
 	 */
-	public static <C extends Control> C requireUniqueDescendant(Composite root, Class<C> type,
+	public static <C extends Control> C assertAndGetUniqueDescendant(Composite root, Class<C> type,
 			Predicate<? super C> matches, String description) {
 		assertTrue("Expected a live composite for " + description, root != null && !root.isDisposed());
 		assertTrue("Search for " + description + " must run on the composite's SWT thread",

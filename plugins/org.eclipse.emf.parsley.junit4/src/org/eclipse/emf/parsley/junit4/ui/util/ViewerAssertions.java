@@ -63,27 +63,27 @@ public final class ViewerAssertions {
 	}
 
 	/**
-	 * Finds a unique exact column header on the table's SWT thread.
+	 * Checks that exactly one column has the expected header on the table's SWT thread.
 	 *
 	 * @param table the live table
 	 * @param header the exact header text
 	 * @return the column's zero-based creation index, used by SWT item accessors
 	 * @throws AssertionError if no column or multiple columns match
 	 */
-	public static int findColumnIndex(Table table, String header) {
-		return findColumnIndex(columnHeaders(table), header);
+	public static int assertAndGetColumnIndex(Table table, String header) {
+		return assertAndGetColumnIndex(columnHeaders(table), header);
 	}
 
 	/**
-	 * Finds a unique exact column header on the tree's SWT thread.
+	 * Checks that exactly one column has the expected header on the tree's SWT thread.
 	 *
 	 * @param tree the live tree
 	 * @param header the exact header text
 	 * @return the zero-based creation index, used by SWT item accessors
 	 * @throws AssertionError if no column or multiple columns match
 	 */
-	public static int findColumnIndex(Tree tree, String header) {
-		return findColumnIndex(columnHeaders(tree), header);
+	public static int assertAndGetColumnIndex(Tree tree, String header) {
+		return assertAndGetColumnIndex(columnHeaders(tree), header);
 	}
 
 	/**
@@ -106,7 +106,7 @@ public final class ViewerAssertions {
 		return Arrays.stream(tree.getColumns()).map(TreeColumn::getText).toList();
 	}
 
-	private static int findColumnIndex(List<String> headers, String header) {
+	private static int assertAndGetColumnIndex(List<String> headers, String header) {
 		int index = headers.indexOf(header);
 		assertTrue("No column '" + header + "' in " + headers, index >= 0);
 		assertEquals("More than one column '" + header + "' in " + headers, index, headers.lastIndexOf(header));
@@ -213,7 +213,7 @@ public final class ViewerAssertions {
 	 * @throws AssertionError if the header is missing or ambiguous, or the text differs
 	 */
 	public static void assertCellText(TableItem item, String header, String expected) {
-		assertCellText(item, findColumnIndex(item.getParent(), header), expected, header);
+		assertCellText(item, assertAndGetColumnIndex(item.getParent(), header), expected, header);
 	}
 
 	private static void assertCellText(TableItem item, int columnIndex, String expected, String header) {
@@ -242,7 +242,7 @@ public final class ViewerAssertions {
 	 * @throws AssertionError if the header is missing or ambiguous, or the text differs
 	 */
 	public static void assertCellText(TreeItem item, String header, String expected) {
-		assertCellText(item, findColumnIndex(item.getParent(), header), expected, header);
+		assertCellText(item, assertAndGetColumnIndex(item.getParent(), header), expected, header);
 	}
 
 	private static void assertCellText(TreeItem item, int columnIndex, String expected, String header) {
@@ -261,8 +261,8 @@ public final class ViewerAssertions {
 	}
 
 	/**
-	 * Finds the unique item whose data is the given object. Searches only the
-	 * supplied materialized items on their SWT thread.
+	 * Checks that exactly one of the supplied materialized items holds the given
+	 * object as its data. Call on the items' SWT thread.
 	 *
 	 * @param <T> the SWT item type
 	 * @param items the live items to inspect
@@ -270,7 +270,7 @@ public final class ViewerAssertions {
 	 * @return the matching item
 	 * @throws AssertionError if no item or multiple items match
 	 */
-	public static <T extends Item> T findUniqueItemByData(T[] items, Object data) {
+	public static <T extends Item> T assertAndGetUniqueItemByData(T[] items, Object data) {
 		T found = null;
 		for (T item : items) {
 			if (item.getData() == data) {
@@ -406,17 +406,17 @@ public final class ViewerAssertions {
 	 * @throws AssertionError if the row is missing, ambiguous or has another value
 	 */
 	public static void assertProperty(Tree tree, String name, String value) {
-		assertCellText(findPropertyItem(tree, name), 1, value);
+		assertCellText(assertAndGetPropertyItem(tree, name), 1, value);
 	}
 
 	/**
-	 * Returns the unique top-level property row with the given label on the SWT thread.
+	 * Checks that exactly one top-level property row has the given label on the SWT thread.
 	 * @param tree the live two-column property tree
 	 * @param name the property label
 	 * @return the row's live item
 	 * @throws AssertionError if the row is missing or ambiguous
 	 */
-	public static TreeItem findPropertyItem(Tree tree, String name) {
+	public static TreeItem assertAndGetPropertyItem(Tree tree, String name) {
 		var matches = Arrays.stream(tree.getItems()).filter(item -> name.equals(item.getText(0))).toList();
 		assertEquals("Expected one property named " + name + " in "
 				+ Arrays.stream(tree.getItems()).map(TreeItem::getText).toList(), 1, matches.size());

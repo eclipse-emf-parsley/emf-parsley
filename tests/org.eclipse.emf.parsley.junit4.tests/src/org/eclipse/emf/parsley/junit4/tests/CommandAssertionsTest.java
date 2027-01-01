@@ -9,9 +9,9 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.junit4.tests;
 
-import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireRedoCommand;
-import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireSingleCommandResult;
-import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.requireUndoCommand;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.assertAndGetRedoCommand;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.assertAndGetSingleCommandResult;
+import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.assertAndGetUndoCommand;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 
@@ -33,11 +33,11 @@ public class CommandAssertionsTest {
 	@Test
 	public void requiresTheCurrentUndoEntryToHaveTheExpectedType() {
 		var stack = new BasicCommandStack();
-		assertThrows(AssertionError.class, () -> requireUndoCommand(stack, ResultCommand.class));
+		assertThrows(AssertionError.class, () -> assertAndGetUndoCommand(stack, ResultCommand.class));
 		var command = new ResultCommand(List.of());
 		stack.execute(command);
-		assertSame(command, requireUndoCommand(stack, ResultCommand.class));
-		assertThrows(AssertionError.class, () -> requireUndoCommand(stack, CompoundCommand.class));
+		assertSame(command, assertAndGetUndoCommand(stack, ResultCommand.class));
+		assertThrows(AssertionError.class, () -> assertAndGetUndoCommand(stack, CompoundCommand.class));
 	}
 
 	@Test
@@ -45,10 +45,10 @@ public class CommandAssertionsTest {
 		var stack = new BasicCommandStack();
 		var command = new ResultCommand(List.of());
 		stack.execute(command);
-		assertThrows(AssertionError.class, () -> requireRedoCommand(stack, ResultCommand.class));
+		assertThrows(AssertionError.class, () -> assertAndGetRedoCommand(stack, ResultCommand.class));
 		stack.undo();
-		assertSame(command, requireRedoCommand(stack, ResultCommand.class));
-		assertThrows(AssertionError.class, () -> requireRedoCommand(stack, CompoundCommand.class));
+		assertSame(command, assertAndGetRedoCommand(stack, ResultCommand.class));
+		assertThrows(AssertionError.class, () -> assertAndGetRedoCommand(stack, CompoundCommand.class));
 	}
 
 	@Test
@@ -56,9 +56,9 @@ public class CommandAssertionsTest {
 		var expected = new StringBuilder("result");
 		var command = new ResultCommand(List.of("other result", expected));
 		new BasicCommandStack().execute(command);
-		assertSame(expected, requireSingleCommandResult(command, StringBuilder.class));
-		assertThrows(AssertionError.class, () -> requireSingleCommandResult(command, Integer.class));
-		assertThrows(AssertionError.class, () -> requireSingleCommandResult(command, CharSequence.class));
+		assertSame(expected, assertAndGetSingleCommandResult(command, StringBuilder.class));
+		assertThrows(AssertionError.class, () -> assertAndGetSingleCommandResult(command, Integer.class));
+		assertThrows(AssertionError.class, () -> assertAndGetSingleCommandResult(command, CharSequence.class));
 	}
 
 	private static final class ResultCommand extends AbstractCommand {
