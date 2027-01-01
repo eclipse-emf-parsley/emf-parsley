@@ -15,10 +15,9 @@ package org.eclipse.emf.parsley.tests.swtbot;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import org.eclipse.swt.SWT;
 import org.eclipse.swtbot.swt.finder.finders.UIThreadRunnable;
 import org.eclipse.swtbot.swt.finder.junit.SWTBotJunit4ClassRunner;
-import org.eclipse.swtbot.swt.finder.keyboard.KeyboardFactory;
-import org.eclipse.swtbot.swt.finder.keyboard.Keystrokes;
 import org.eclipse.swtbot.swt.finder.waits.DefaultCondition;
 import org.eclipse.swtbot.swt.finder.widgets.SWTBotTable;
 import org.eclipse.swtbot.swt.finder.widgets.SWTBotText;
@@ -58,7 +57,7 @@ public class EmfParsleyEditableTableTests extends EmfParsleySWTBotAbstractTests 
 		var text = bot.text("");
 		assertCellEditorHasFocus(text);
 		text.setText("discard this edit");
-		KeyboardFactory.getAWTKeyboard().pressShortcut(Keystrokes.ESC);
+		sendKeyDown(text, SWT.NONE, SWT.ESC);
 		awaitCellEditorToClose(text);
 		assertEquals("", table.cell(ROW, STRING_FEATURE));
 		assertSaveableViewIsDirty(false, TEST_MODEL_EDITABLE_TABLE_VIEW);

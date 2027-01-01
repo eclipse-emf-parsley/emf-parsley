@@ -65,6 +65,7 @@ import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.MenuItem;
 import org.eclipse.swt.widgets.Tree;
 import org.eclipse.swt.widgets.TreeItem;
@@ -1232,6 +1233,31 @@ public abstract class EmfParsleySWTBotAbstractTests {
 	protected SWTBotText redoShortcut(SWTBotText text) {
 		text.pressShortcut(SWT.CTRL | SWT.SHIFT, 'z');
 		return text;
+	}
+
+	/**
+	 * Delivers an {@link SWT#KeyDown} event directly to the listeners of the given
+	 * text widget. Call from the SWTBot test thread.
+	 * <p>
+	 * SWTBot's <code>pressShortcut</code> uses AWT Robot, which posts system-wide
+	 * key events. macOS can intercept them as global shortcuts (e.g., Ctrl+Space)
+	 * and silently discards them when the application that started the tests does
+	 * not have the Accessibility permission. This method does not depend on that,
+	 * but it bypasses native key handling, including key traversal.
+	 *
+	 * @param text the text widget that receives the event
+	 * @param stateMask the pressed modifier keys, or {@link SWT#NONE}
+	 * @param character the character of the pressed key, such as {@link SWT#ESC}
+	 */
+	protected void sendKeyDown(SWTBotText text, int stateMask, char character) {
+		UIThreadRunnable.syncExec(() -> {
+			var event = new Event();
+			event.stateMask = stateMask;
+			event.keyCode = character;
+			event.character = character;
+			event.doit = true;
+			text.widget.notifyListeners(SWT.KeyDown, event);
+		});
 	}
 
 	protected SWTBotView getView(String title) {
