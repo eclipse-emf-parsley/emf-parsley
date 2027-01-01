@@ -21,6 +21,7 @@ import org.eclipse.core.databinding.Binding;
 import org.eclipse.core.databinding.observable.value.IObservableValue;
 import org.eclipse.emf.databinding.EMFDataBindingContext;
 import org.eclipse.emf.databinding.EMFProperties;
+import org.eclipse.emf.databinding.IEMFValueProperty;
 import org.eclipse.emf.databinding.edit.EMFEditProperties;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EReference;
@@ -34,6 +35,7 @@ import org.eclipse.emf.parsley.EmfParsleyConstants;
 import org.eclipse.emf.parsley.edit.IEditingStrategy;
 import org.eclipse.emf.parsley.edit.TextUndoRedo;
 import org.eclipse.emf.parsley.internal.databinding.DataBindingHelper;
+import org.eclipse.emf.parsley.internal.databinding.FeatureListSnapshotProperty;
 import org.eclipse.emf.parsley.runtime.util.PolymorphicDispatcherExtensions;
 import org.eclipse.emf.parsley.ui.provider.ComboViewerLabelProvider;
 import org.eclipse.emf.parsley.ui.provider.FeatureLabelCaptionProvider;
@@ -300,11 +302,13 @@ public abstract class AbstractControlFactory implements IWidgetFactory {
 				return source;
 			}
 		}
-		if (domain != null) {
-			return EMFEditProperties.value(domain, feature).observe(owner);
-		} else {
-			return EMFProperties.value(feature).observe(owner);
+		IEMFValueProperty property = domain != null
+				? EMFEditProperties.value(domain, feature)
+				: EMFProperties.value(feature);
+		if (feature.isMany()) {
+			return new FeatureListSnapshotProperty(property).observe(owner);
 		}
+		return property.observe(owner);
 	}
 
 	@SuppressWarnings("rawtypes")

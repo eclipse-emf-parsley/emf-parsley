@@ -61,7 +61,7 @@ public class ControlBasedTest extends AbstractEmfParsleyControlBasedTest {
 
 	@Test
 	public void testSyncExecInRealmVoidSuccess() {
-		var previous = Realm.getDefault();
+		var previous = syncExec(Realm::getDefault);
 		var used = new AtomicReference<Realm>();
 		syncExecInRealmVoid(() -> used.setPlain(Realm.getDefault()));
 		assertSame(DisplayRealm.getRealm(getDisplay()), used.getPlain());

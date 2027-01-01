@@ -20,6 +20,9 @@ import org.eclipse.jface.viewers.IStructuredSelection;
 import org.eclipse.jface.viewers.SelectionChangedEvent;
 
 /**
+ * Observes the selection of a {@link MultipleFeatureControl}, and is disposed
+ * with it.
+ *
  * @author Dennis Huebner - Initial contribution and API
  * @author Lorenzo Bettini - Refactoring and adaptations
  */
@@ -31,6 +34,7 @@ public class MultipleFeatureControlObservable extends AbstractObservableValue im
 	public MultipleFeatureControlObservable(MultipleFeatureControl mfc) {
 		this.mfc = mfc;
 		mfc.getInternalSelectionProvider().addSelectionChangedListener(this);
+		mfc.addDisposeListener(event -> dispose());
 	}
 
 	@Override

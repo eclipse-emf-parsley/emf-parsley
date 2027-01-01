@@ -216,6 +216,14 @@ public class DialogControlFactoryTest extends AbstractControlFactoryTest {
 	}
 
 	@Test
+	public void updatesFeatureMapSummaryWhenModelEntryIsAdded() {
+		Control control = createControl(factory, fixtures.getTestPackage().getClassForControls_FeatureMapEntries());
+		assertMultipleFeatureControl(control, "", true, false);
+		classForControlsInstance.getFeatureMapEntries1().add(fixtures.createClassForFeatureMapEntry1("1"));
+		assertMultipleFeatureControl(control, "Class For Feature Map Entry1 1", true, false);
+	}
+
+	@Test
 	public void testMultiReferenceFeatureEmpty() {
 		Control control = createControl(factory, fixtures.getTestPackage().getClassForControls_MultiReferenceFeature());
 		assertMultipleFeatureControl(control, "", true);
