@@ -75,14 +75,17 @@ public class CommandAssertionsTest {
 
 		@Override
 		public void execute() {
+			// The stack records this fixture command without modifying a model.
 		}
 
 		@Override
 		public void undo() {
+			// The stack moves the command to the redo entry without any model changes to revert.
 		}
 
 		@Override
 		public void redo() {
+			// The stack can replay the command without any model changes to reapply.
 		}
 
 		@Override

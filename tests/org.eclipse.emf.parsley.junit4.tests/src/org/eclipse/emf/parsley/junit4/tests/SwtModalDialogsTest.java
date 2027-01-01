@@ -87,16 +87,18 @@ public class SwtModalDialogsTest extends AbstractEmfParsleyShellBasedTest {
 
 	@Test
 	public void reportsAMissingDialogWhenTheOperationReturns() {
+		var owner = getShell();
 		var failure = assertThrows(AssertionError.class,
-				() -> runWithExpectedDialogs(getShell(), TIMEOUT_MILLIS, () -> { }, FIRST));
+				() -> runWithExpectedDialogs(owner, TIMEOUT_MILLIS, () -> { }, FIRST));
 		assertTrue(failure.getMessage(), failure.getMessage().contains("Missing expected modal dialogs"));
 	}
 
 	@Test
 	public void rejectsAnOutOfOrderDialog() {
-		var second = dialog(getShell(), "Second", "Finished", "OK");
+		var owner = getShell();
+		var second = dialog(owner, "Second", "Finished", "OK");
 		var failure = assertThrows(AssertionError.class,
-				() -> runWithExpectedDialogs(getShell(), TIMEOUT_MILLIS, second::open, FIRST, SECOND));
+				() -> runWithExpectedDialogs(owner, TIMEOUT_MILLIS, second::open, FIRST, SECOND));
 		assertTrue(failure.getMessage(), failure.getMessage().contains("Unexpected modal dialog 'Second'"));
 		assertTrue(failure.getMessage(), failure.getMessage().contains("First"));
 		assertEquals(SWT.DEFAULT, second.getReturnCode());
@@ -104,56 +106,60 @@ public class SwtModalDialogsTest extends AbstractEmfParsleyShellBasedTest {
 
 	@Test
 	public void rejectsAnUnexpectedDialogWithNoExpectations() {
-		var dialog = dialog(getShell(), "First", "Proceed?", "Continue");
+		var owner = getShell();
+		var dialog = dialog(owner, "First", "Proceed?", "Continue");
 		var failure = assertThrows(AssertionError.class,
-				() -> runWithExpectedDialogs(getShell(), TIMEOUT_MILLIS, dialog::open));
+				() -> runWithExpectedDialogs(owner, TIMEOUT_MILLIS, dialog::open));
 		assertTrue(failure.getMessage(), failure.getMessage().contains("no further dialogs"));
 		assertEquals(SWT.DEFAULT, dialog.getReturnCode());
 	}
 
 	@Test
 	public void rejectsMissingAndAmbiguousControls() {
-		var wrongMessage = dialog(getShell(), "First", "Other question", "Continue");
+		var owner = getShell();
+		var wrongMessage = dialog(owner, "First", "Other question", "Continue");
 		var missing = assertThrows(AssertionError.class,
-				() -> runWithExpectedDialogs(getShell(), TIMEOUT_MILLIS, wrongMessage::open, FIRST));
+				() -> runWithExpectedDialogs(owner, TIMEOUT_MILLIS, wrongMessage::open, FIRST));
 		assertTrue(missing.getMessage(), missing.getMessage().contains("message containing 'Proceed?'"));
 
-		var twoButtons = dialog(getShell(), "First", "Proceed?", "Continue", "&Continue");
+		var twoButtons = dialog(owner, "First", "Proceed?", "Continue", "&Continue");
 		var ambiguous = assertThrows(AssertionError.class,
-				() -> runWithExpectedDialogs(getShell(), TIMEOUT_MILLIS, twoButtons::open, FIRST));
+				() -> runWithExpectedDialogs(owner, TIMEOUT_MILLIS, twoButtons::open, FIRST));
 		assertTrue(ambiguous.getMessage(), ambiguous.getMessage().contains("button 'Continue'"));
 		assertEquals(SWT.DEFAULT, twoButtons.getReturnCode());
 	}
 
 	@Test
 	public void timesOutIfTheSelectedButtonLeavesTheDialogOpen() {
-		var dialog = new MessageDialog(getShell(), "First", null, "Proceed?", MessageDialog.QUESTION, 0, "Continue") {
+		var owner = getShell();
+		var dialog = new MessageDialog(owner, "First", null, "Proceed?", MessageDialog.QUESTION, 0, "Continue") {
 			@Override
 			protected void buttonPressed(int buttonId) {
 				// This dialog deliberately stays open after selection.
 			}
 		};
 		var failure = assertThrows(AssertionError.class,
-				() -> runWithExpectedDialogs(getShell(), 1000, dialog::open, FIRST));
+				() -> runWithExpectedDialogs(owner, 1000, dialog::open, FIRST));
 		assertTrue(failure.getMessage(), failure.getMessage().contains("deadline expired"));
-		assertEquals(0, getShell().getShells().length);
+		assertEquals(0, owner.getShells().length);
 	}
 
 	@Test
 	public void preservesTheOperationFailureAndClearsObservation() {
+		var owner = getShell();
 		var original = new AssertionError("Operation failed");
-		var extra = dialog(getShell(), "First", "Proceed?", "Continue");
+		var extra = dialog(owner, "First", "Proceed?", "Continue");
 		assertSame(original, assertThrows(AssertionError.class,
-				() -> runWithExpectedDialogs(getShell(), TIMEOUT_MILLIS, () -> {
+				() -> runWithExpectedDialogs(owner, TIMEOUT_MILLIS, () -> {
 					extra.open();
 					throw original;
 				})));
 		assertEquals(1, original.getSuppressed().length);
 		assertTrue(original.getSuppressed()[0].getMessage().contains("Unexpected modal dialog"));
-		assertEquals(0, getShell().getShells().length);
+		assertEquals(0, owner.getShells().length);
 
-		var next = dialog(getShell(), "First", "Proceed?", "Continue");
-		runWithExpectedDialogs(getShell(), TIMEOUT_MILLIS, () -> assertEquals(0, next.open()), FIRST);
+		var next = dialog(owner, "First", "Proceed?", "Continue");
+		runWithExpectedDialogs(owner, TIMEOUT_MILLIS, () -> assertEquals(0, next.open()), FIRST);
 	}
 
 	@Test
@@ -165,38 +171,42 @@ public class SwtModalDialogsTest extends AbstractEmfParsleyShellBasedTest {
 
 	@Test
 	public void clearsObservationAfterDialogInteractionFails() {
+		var owner = getShell();
 		var original = new AssertionError("Interaction failed");
-		var dialog = dialog(getShell(), "First", "Proceed?", "Continue");
-		var failure = assertThrows(AssertionError.class, () -> runWithExpectedDialog(getShell(), TIMEOUT_MILLIS,
+		var dialog = dialog(owner, "First", "Proceed?", "Continue");
+		var failure = assertThrows(AssertionError.class, () -> runWithExpectedDialog(owner, TIMEOUT_MILLIS,
 				dialog::open, "First", shell -> { throw original; }));
 		assertSame(original, failure.getCause());
-		assertEquals(0, getShell().getShells().length);
+		assertEquals(0, owner.getShells().length);
 
-		var next = dialog(getShell(), "First", "Proceed?", "Continue");
-		runWithExpectedDialog(getShell(), TIMEOUT_MILLIS, () -> assertEquals(0, next.open()),
+		var next = dialog(owner, "First", "Proceed?", "Continue");
+		runWithExpectedDialog(owner, TIMEOUT_MILLIS, () -> assertEquals(0, next.open()),
 				"First", shell -> pressDialogButton(shell, "Continue"));
 	}
 
 	@Test
 	public void allowsProgressDialogsOnlyWhenRequested() {
-		runWithExpectedDialogAllowingProgress(getShell(), TIMEOUT_MILLIS,
+		var owner = getShell();
+		runWithExpectedDialogAllowingProgress(owner, TIMEOUT_MILLIS,
 				() -> assertEquals(1, confirmationWithProgress(() -> { }).open()),
 				"First", shell -> pressDialogButton(shell, "Continue"));
-		assertEquals(0, getShell().getShells().length);
+		assertEquals(0, owner.getShells().length);
 
-		assertThrows(AssertionError.class, () -> runWithExpectedDialog(getShell(), TIMEOUT_MILLIS,
-				() -> confirmationWithProgress(() -> { }).open(), "First", shell -> pressDialogButton(shell, "Continue")));
-		assertEquals(0, getShell().getShells().length);
+		var confirmation = confirmationWithProgress(() -> { });
+		assertThrows(AssertionError.class, () -> runWithExpectedDialog(owner, TIMEOUT_MILLIS,
+				confirmation::open, "First", shell -> pressDialogButton(shell, "Continue")));
+		assertEquals(0, owner.getShells().length);
 	}
 
 	@Test
 	public void rejectsOtherDialogsShownDuringAllowedProgress() {
-		var nested = dialog(getShell(), "Second", "Finished", "OK");
-		var failure = assertThrows(AssertionError.class, () -> runWithExpectedDialogAllowingProgress(getShell(),
-				TIMEOUT_MILLIS, () -> confirmationWithProgress(nested::open).open(), "First",
-				shell -> pressDialogButton(shell, "Continue")));
+		var owner = getShell();
+		var nested = dialog(owner, "Second", "Finished", "OK");
+		var confirmation = confirmationWithProgress(nested::open);
+		var failure = assertThrows(AssertionError.class, () -> runWithExpectedDialogAllowingProgress(owner,
+				TIMEOUT_MILLIS, confirmation::open, "First", shell -> pressDialogButton(shell, "Continue")));
 		assertTrue(failure.getMessage(), failure.getMessage().contains("Unexpected modal dialog 'Second'"));
-		assertEquals(0, getShell().getShells().length);
+		assertEquals(0, owner.getShells().length);
 	}
 
 	private MessageDialog confirmationWithProgress(Runnable work) {
@@ -228,13 +238,14 @@ public class SwtModalDialogsTest extends AbstractEmfParsleyShellBasedTest {
 
 	@Test
 	public void rejectsUnavailableDialogButtons() {
+		var owner = getShell();
 		button("Hidden").setVisible(false);
 		button("Disabled").setEnabled(false);
 		button("Duplicate");
 		button("&Duplicate");
 
 		for (var label : new String[] { "Missing", "Hidden", "Disabled", "Duplicate" }) {
-			assertThrows(label, AssertionError.class, () -> pressDialogButton(getShell(), label));
+			assertThrows(label, AssertionError.class, () -> pressDialogButton(owner, label));
 		}
 	}
 

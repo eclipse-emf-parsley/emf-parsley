@@ -37,8 +37,9 @@ public class SwtEventWaitTest extends AbstractEmfParsleyShellBasedTest {
 
 	@Test
 	public void propagatesConditionFailure() {
+		var display = getDisplay();
 		var mismatch = new AssertionError("condition failed");
 		assertSame(mismatch, assertThrows(AssertionError.class,
-				() -> waitUntil(getDisplay(), "failing condition", 5000, () -> { throw mismatch; })));
+				() -> waitUntil(display, "failing condition", 5000, () -> { throw mismatch; })));
 	}
 }

@@ -522,12 +522,12 @@ public class TableCellEditingTest extends AbstractEmfParsleyApplicationTest {
 
 		@Override
 		public CellEditor createCellEditor(Composite parent, Object element, EStructuralFeature feature) {
-			var created = super.createCellEditor(parent, element, feature);
+			var newEditor = super.createCellEditor(parent, element, feature);
 			if (capturing) {
-				this.created++;
-				editor = created;
+				created++;
+				editor = newEditor;
 			}
-			return created;
+			return newEditor;
 		}
 	}
 }

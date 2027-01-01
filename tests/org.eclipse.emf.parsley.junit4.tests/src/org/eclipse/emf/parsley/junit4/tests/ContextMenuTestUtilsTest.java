@@ -87,7 +87,8 @@ public class ContextMenuTestUtilsTest extends AbstractEmfParsleyShellBasedTest {
 			var events = new ArrayList<String>();
 			control.getMenu().addListener(SWT.Hide, event -> events.add("hide"));
 
-			assertThrows(AssertionError.class, () -> runContextMenuAction(control, List.of("Missing"), action -> true));
+			var missingPath = List.of("Missing");
+			assertThrows(AssertionError.class, () -> runContextMenuAction(control, missingPath, action -> true));
 			assertThrows(AssertionError.class, () -> runContextMenuAction(control, List.of(), action -> false));
 			assertThrows(AssertionError.class, () -> runContextMenuAction(control, List.of(), action -> true));
 			var failure = assertThrows(AssertionError.class,

@@ -282,13 +282,16 @@ public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 		var second = new String("book");
 		var expected = List.of(first, second, first);
 		assertSameElementsIgnoringOrder(expected, List.of(first, first, second));
+		var differentCounts = List.of(second, first, second);
 		var wrongCounts = assertThrows(AssertionError.class,
-				() -> assertSameElementsIgnoringOrder(expected, List.of(second, first, second)));
+				() -> assertSameElementsIgnoringOrder(expected, differentCounts));
 		assertTrue(wrongCounts.getMessage(), wrongCounts.getMessage().contains("Occurrences of book"));
-		assertThrows(AssertionError.class,
-				() -> assertSameElementsIgnoringOrder(List.of(first), List.of(second)));
-		assertThrows(AssertionError.class,
-				() -> assertSameElementsIgnoringOrder(expected, List.of(first, first, second, second)));
+		var firstOnly = List.of(first);
+		var secondOnly = List.of(second);
+		assertThrows(AssertionError.class, () -> assertSameElementsIgnoringOrder(firstOnly, secondOnly));
+
+		var extraOccurrence = List.of(first, first, second, second);
+		assertThrows(AssertionError.class, () -> assertSameElementsIgnoringOrder(expected, extraOccurrence));
 	}
 
 	@Test
@@ -337,8 +340,10 @@ public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 		var first = new String("row");
 		var second = new String("row");
 		var expected = List.of(first, second, first);
-		assertThrows(AssertionError.class, () -> assertSameElementsInOrder(expected, List.of(second, first, first)));
-		assertThrows(AssertionError.class, () -> assertSameElementsInOrder(expected, List.of(first, second)));
+		var reordered = List.of(second, first, first);
+		var missingOccurrence = List.of(first, second);
+		assertThrows(AssertionError.class, () -> assertSameElementsInOrder(expected, reordered));
+		assertThrows(AssertionError.class, () -> assertSameElementsInOrder(expected, missingOccurrence));
 	}
 
 	@Test
@@ -377,12 +382,13 @@ public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 
 			var child = new TreeItem(root, SWT.NONE);
 			child.setData("chapter");
-			var missing = assertThrows(AssertionError.class, () -> assertAndGetUniqueItemByData(tree.getItems(), "chapter"));
+			var rootItems = tree.getItems();
+			var missing = assertThrows(AssertionError.class, () -> assertAndGetUniqueItemByData(rootItems, "chapter"));
 			assertTrue(missing.getMessage(), missing.getMessage().contains("No item shows chapter"));
 			assertSame(child, assertAndGetUniqueItemByData(root.getItems(), "chapter"));
 
 			equal.setData(expected);
-			var ambiguous = assertThrows(AssertionError.class, () -> assertAndGetUniqueItemByData(tree.getItems(), expected));
+			var ambiguous = assertThrows(AssertionError.class, () -> assertAndGetUniqueItemByData(rootItems, expected));
 			assertTrue(ambiguous.getMessage(), ambiguous.getMessage().contains("More than one item shows book"));
 		});
 	}
@@ -399,10 +405,10 @@ public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 			second.setText(new String[] { "second", "also other" });
 			table.setColumnOrder(new int[] { 1, 0 });
 
-			assertEquals("first\nsecond\n", tableItemsRepresentation(table.getItems()));
-			assertTableLabels(table.getItems(), "first\nsecond");
-			var failure = assertThrows(ComparisonFailure.class,
-					() -> assertTableLabels(table.getItems(), "second\nfirst"));
+			var items = table.getItems();
+			assertEquals("first\nsecond\n", tableItemsRepresentation(items));
+			assertTableLabels(items, "first\nsecond");
+			var failure = assertThrows(ComparisonFailure.class, () -> assertTableLabels(items, "second\nfirst"));
 			assertEquals("second\nfirst", failure.getExpected());
 			assertEquals("first\nsecond", failure.getActual());
 		});

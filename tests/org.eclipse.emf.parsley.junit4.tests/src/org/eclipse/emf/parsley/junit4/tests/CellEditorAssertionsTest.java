@@ -59,19 +59,21 @@ public class CellEditorAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 	@Test
 	public void rejectsInactiveViewer() {
 		var fixture = createFixture();
-		fixture.viewer().editElement(ELEMENT, 0);
-		fixture.viewer().cancelEditing();
-		var failure = assertThrows(AssertionError.class,
-				() -> assertAndGetActiveEditorControl(fixture.viewer(), fixture.editor(), Text.class));
+		var viewer = fixture.viewer();
+		var editor = fixture.editor();
+		viewer.editElement(ELEMENT, 0);
+		viewer.cancelEditing();
+		var failure = assertThrows(AssertionError.class, () -> assertAndGetActiveEditorControl(viewer, editor, Text.class));
 		assertTrue(failure.getMessage().contains("viewer has no active cell editor"));
 	}
 
 	@Test
 	public void rejectsUnexpectedControlType() {
 		var fixture = createFixture();
-		fixture.viewer().editElement(ELEMENT, 0);
-		var failure = assertThrows(AssertionError.class,
-				() -> assertAndGetActiveEditorControl(fixture.viewer(), fixture.editor(), CCombo.class));
+		var viewer = fixture.viewer();
+		var editor = fixture.editor();
+		viewer.editElement(ELEMENT, 0);
+		var failure = assertThrows(AssertionError.class, () -> assertAndGetActiveEditorControl(viewer, editor, CCombo.class));
 		assertTrue(failure.getMessage().contains(CCombo.class.getName()));
 	}
 
@@ -79,13 +81,15 @@ public class CellEditorAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 	public void rejectsEditorFromAnotherViewer() {
 		var first = createFixture();
 		var second = createFixture();
-		first.viewer().editElement(ELEMENT, 0);
+		var firstViewer = first.viewer();
+		var secondEditor = second.editor();
+		firstViewer.editElement(ELEMENT, 0);
 		second.viewer().editElement(ELEMENT, 0);
-		assertTrue(first.viewer().isCellEditorActive());
+		assertTrue(firstViewer.isCellEditorActive());
 		assertTrue(second.viewer().isCellEditorActive());
-		assertTrue(second.editor().isActivated());
+		assertTrue(secondEditor.isActivated());
 		var failure = assertThrows(AssertionError.class,
-				() -> assertAndGetActiveEditorControl(first.viewer(), second.editor(), Text.class));
+				() -> assertAndGetActiveEditorControl(firstViewer, secondEditor, Text.class));
 		assertTrue(failure.getMessage().contains("belongs to another viewer"));
 	}
 
@@ -141,19 +145,19 @@ public class CellEditorAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 	@Test
 	public void distinguishesViewerAndCapturedEditorStillActive() {
 		var fixture = createFixture();
-		fixture.viewer().editElement(ELEMENT, 0);
-		assertTrue(assertThrows(AssertionError.class,
-				() -> assertEditingCompleted(fixture.viewer(), fixture.editor()))
+		var viewer = fixture.viewer();
+		var editor = fixture.editor();
+		viewer.editElement(ELEMENT, 0);
+		assertTrue(assertThrows(AssertionError.class, () -> assertEditingCompleted(viewer, editor))
 				.getMessage().contains("Viewer still has an active editor"));
-		fixture.viewer().cancelEditing();
+		viewer.cancelEditing();
 
-		fixture.editor().getControl().setVisible(true);
+		editor.getControl().setVisible(true);
 		try {
-			assertTrue(assertThrows(AssertionError.class,
-					() -> assertEditingCompleted(fixture.viewer(), fixture.editor()))
+			assertTrue(assertThrows(AssertionError.class, () -> assertEditingCompleted(viewer, editor))
 					.getMessage().contains("Captured cell editor is still active"));
 		} finally {
-			fixture.editor().getControl().setVisible(false);
+			editor.getControl().setVisible(false);
 		}
 	}
 }
