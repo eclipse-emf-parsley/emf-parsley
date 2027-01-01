@@ -24,7 +24,6 @@ import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -67,6 +66,7 @@ import org.eclipse.emf.parsley.handlers.OutlineSelectionHandler;
 import org.eclipse.emf.parsley.internal.editors.listeners.PartListenerAdapter;
 import org.eclipse.emf.parsley.internal.editors.util.ProblemIndicationEContentAdapter;
 import org.eclipse.emf.parsley.internal.editors.util.ResourceDiagnostics;
+import org.eclipse.emf.parsley.internal.editors.util.ResourcePersistence;
 import org.eclipse.emf.parsley.listeners.AsyncCommandStackListenerClient;
 import org.eclipse.emf.parsley.listeners.AsyncCommandStackListenerHelper;
 import org.eclipse.emf.parsley.listeners.IEditorMouseListener;
@@ -709,8 +709,7 @@ public abstract class EmfAbstractEditor extends MultiPageEditorPart implements
 	@Override
 	public void doSave(IProgressMonitor progressMonitor) {
 		// Save only resources that have actually changed.
-		final Map<Object, Object> saveOptions = new HashMap<>();
-		saveOptions.put(Resource.OPTION_SAVE_ONLY_IF_CHANGED, Resource.OPTION_SAVE_ONLY_IF_CHANGED_MEMORY_BUFFER);
+		final Map<Object, Object> saveOptions = ResourcePersistence.saveOptions();
 
 		updateProblemIndication = false;
 		saving = true;
@@ -1110,12 +1109,9 @@ public abstract class EmfAbstractEditor extends MultiPageEditorPart implements
 		boolean first = true;
 		for (Resource resource : editingDomain.getResourceSet()
 				.getResources()) {
-			if ((first || !resource.getContents().isEmpty() || isPersisted(resource))
-					&& !editingDomain.isReadOnly(resource)) {
+			if (ResourcePersistence.shouldSave(resource, first, editingDomain, this::isPersisted)) {
 				try {
-					long timeStamp = resource.getTimeStamp();
-					resource.save(saveOptions);
-					if (resource.getTimeStamp() != timeStamp) {
+					if (ResourcePersistence.save(resource, saveOptions)) {
 						savedResources.add(resource);
 					}
 				} catch (Exception exception) {

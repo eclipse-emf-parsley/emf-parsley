@@ -16,23 +16,18 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-import java.io.IOException;
-import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.emf.common.command.BasicCommandStack;
 import org.eclipse.emf.common.command.Command;
-import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EStructuralFeature;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl;
-import org.eclipse.emf.ecore.resource.impl.URIHandlerImpl;
 import org.eclipse.emf.edit.command.AddCommand;
 import org.eclipse.emf.edit.command.SetCommand;
 import org.eclipse.emf.parsley.examples.library.EXTLibraryFactory;
@@ -72,7 +67,6 @@ public class EmfParsleySaveableViewCloseWorkbenchTest extends AbstractLibraryWor
 	private static final String EDITED_NAME = "Edited Library";
 	private static final String VALID_VALUE = "Original valid value";
 	private static final String FIXED_VALUE = "Corrected valid value";
-	private static final String WRITE_FAILURE = "Fixture write failed before writing any bytes";
 	private static final int TIMEOUT_MILLIS = 5000;
 	private static final Expectation VALIDATION_ERRORS =
 			new Expectation("Validation Errors", "Problems encountered during validation", "OK");
@@ -242,37 +236,13 @@ public class EmfParsleySaveableViewCloseWorkbenchTest extends AbstractLibraryWor
 		var library = openLibraryView();
 		editLibrary(library);
 
-		assertEquals(List.of(resource.getURI()), failWritesDuring(() -> closeView(reference, confirm("Save"))));
+		assertEquals(List.of(resource.getURI()), failWritesDuring(resource, () -> closeView(reference, confirm("Save"))));
 		assertUnsavedLibrary(library);
 
 		closeView(reference, confirm("Save"));
 		assertViewClosed(reference);
 		assertFalse(stack.isSaveNeeded());
 		assertEquals(EDITED_NAME, persistedLibraryName());
-	}
-
-	private List<URI> failWritesDuring(Runnable operation) {
-		var handlers = resource.getResourceSet().getURIConverter().getURIHandlers();
-		var writeAttempts = new ArrayList<URI>();
-		var failingWriter = new URIHandlerImpl() {
-			@Override
-			public boolean canHandle(URI uri) {
-				return resource.getURI().equals(uri);
-			}
-
-			@Override
-			public OutputStream createOutputStream(URI uri, Map<?, ?> options) throws IOException {
-				writeAttempts.add(uri);
-				throw new IOException(WRITE_FAILURE);
-			}
-		};
-		handlers.add(0, failingWriter);
-		try {
-			operation.run();
-		} finally {
-			handlers.remove(failingWriter);
-		}
-		return writeAttempts;
 	}
 
 	private Library openLibraryView() throws Exception {

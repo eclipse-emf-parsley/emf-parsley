@@ -27,6 +27,7 @@ import java.util.function.Consumer;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.emf.common.command.CompoundCommand;
 import org.eclipse.emf.common.ui.URIEditorInput;
 import org.eclipse.emf.common.ui.editor.ProblemEditorPart;
@@ -148,6 +149,44 @@ public class EmfParsleyEditorPersistenceWorkbenchTest extends AbstractLibraryWor
 	}
 
 	@Test
+	public void showsProblemsPageWhenResourceCannotBeWritten() throws CoreException {
+		var source = openLibraryEditorFixture();
+		editLibraryName(source, EDITED_NAME);
+
+		var refusedWrites = failWritesDuring(source.resource(), () -> source.editor().doSave(new NullProgressMonitor()));
+
+		assertEquals(List.of(source.resource().getURI()), refusedWrites);
+		var problem = onlyProblem(awaitProblemsPage(source.editor(), TIMEOUT_MILLIS));
+		assertEquals(Diagnostic.ERROR, problem.getSeverity());
+		assertEquals("Problems encountered in file \"" + source.resource().getURI() + "\"", problem.getMessage());
+		assertEquals(WRITE_FAILURE, problem.getException().getMessage());
+		assertEquals(EDITED_NAME, source.library().getName());
+		assertEquals(FIXTURE_NAME, persistedLibrary(source.file()).getName());
+	}
+
+	@Test
+	public void savesRemainingResourcesAfterWriteFailure() throws CoreException {
+		var project = importLibraryModel().getProject();
+		var writers = createFile(project, "Writers.extlibrary", WRITERS_LIBRARY);
+		var referencing = createFile(project, "Referencing.extlibrary", REFERENCING_LIBRARY);
+		var editor = openLibraryTreeEditor(referencing);
+		var domain = editor.getEditingDomain();
+		var resource = domain.getResourceSet().getResources().getFirst();
+		var root = (Library) resource.getContents().getFirst();
+		// resolving the reference demand-loads the second resource into the editor's resource set
+		var author = ((Book) root.getStock().getFirst()).getAuthor();
+		domain.getCommandStack().execute(SetCommand.create(domain, root, LIBRARY__NAME, EDITED_NAME));
+		domain.getCommandStack().execute(SetCommand.create(domain, author, PERSON__FIRST_NAME, EDITED_NAME));
+
+		var refusedWrites = failWritesDuring(resource, () -> editor.doSave(new NullProgressMonitor()));
+
+		assertEquals(List.of(platformResourceURI(referencing)), refusedWrites);
+		awaitProblemsOf(awaitProblemsPage(editor, TIMEOUT_MILLIS), referencing);
+		assertEquals("Referencing", persistedLibrary(referencing).getName());
+		assertEquals(EDITED_NAME, persistedLibrary(writers).getWriters().getFirst().getFirstName());
+	}
+
+	@Test
 	public void skipsEmptyResourceOfMissingFileWithoutLoggingErrors() throws CoreException {
 		var project = importLibraryModel().getProject();
 		var editor = openLibraryTreeEditor(createFile(project, "Referencing.extlibrary", REFERENCING_LIBRARY));
@@ -261,6 +300,12 @@ public class EmfParsleyEditorPersistenceWorkbenchTest extends AbstractLibraryWor
 				.map(file -> "Problems encountered in file \"" + platformResourceURI(file) + "\"").toList();
 		waitUntil("only the problems of " + Arrays.toString(files), TIMEOUT_MILLIS, () -> expected
 				.equals(problems.getDiagnostic().getChildren().stream().map(Diagnostic::getMessage).toList()));
+	}
+
+	private static Diagnostic onlyProblem(ProblemEditorPart problems) {
+		var children = problems.getDiagnostic().getChildren();
+		assertEquals(1, children.size());
+		return children.getFirst();
 	}
 
 	private static Consumer<Shell> chooseResource(IFile file, String button) {

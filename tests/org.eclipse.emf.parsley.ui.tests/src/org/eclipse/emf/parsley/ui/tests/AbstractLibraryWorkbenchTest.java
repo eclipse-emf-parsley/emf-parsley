@@ -18,11 +18,19 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.io.IOException;
+import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.e4.core.contexts.IEclipseContext;
 import org.eclipse.emf.common.command.CommandStack;
+import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.resource.Resource;
+import org.eclipse.emf.ecore.resource.impl.URIHandlerImpl;
 import org.eclipse.emf.edit.command.SetCommand;
 import org.eclipse.emf.parsley.composite.FormDetailComposite;
 import org.eclipse.emf.parsley.editors.EmfEditorContentOutlinePage;
@@ -46,6 +54,8 @@ import org.eclipse.ui.PartInitException;
 abstract class AbstractLibraryWorkbenchTest extends AbstractEmfParsleyWorkbenchTest {
 
 	static final String TREE_EDITOR_ID = "org.eclipse.emf.parsley.editors.treeEditor";
+
+	static final String WRITE_FAILURE = "Fixture write failed before writing any bytes";
 
 	private static final String FORM_VIEW_ID = "org.eclipse.emf.parsley.formview";
 
@@ -83,6 +93,43 @@ abstract class AbstractLibraryWorkbenchTest extends AbstractEmfParsleyWorkbenchT
 		source.commandStack().execute(command);
 		assertEquals(name, source.library().getName());
 		assertTrue(source.editor().isDirty());
+	}
+
+	/**
+	 * Refuses every write to the resource's URI while the operation runs, before
+	 * any byte is written, and reports the resource as writable. Other URIs of
+	 * its resource set are not affected.
+	 *
+	 * @return the URIs of the refused write attempts
+	 */
+	static List<URI> failWritesDuring(Resource resource, Runnable operation) {
+		var handlers = resource.getResourceSet().getURIConverter().getURIHandlers();
+		var writeAttempts = new ArrayList<URI>();
+		var failingWriter = new URIHandlerImpl() {
+			@Override
+			public boolean canHandle(URI uri) {
+				return resource.getURI().equals(uri);
+			}
+
+			@Override
+			public Map<String, ?> getAttributes(URI uri, Map<?, ?> options) {
+				// the default implementation reports a platform resource as read-only
+				return Map.of();
+			}
+
+			@Override
+			public OutputStream createOutputStream(URI uri, Map<?, ?> options) throws IOException {
+				writeAttempts.add(uri);
+				throw new IOException(WRITE_FAILURE);
+			}
+		};
+		handlers.add(0, failingWriter);
+		try {
+			operation.run();
+		} finally {
+			handlers.remove(failingWriter);
+		}
+		return writeAttempts;
 	}
 
 	final TreeItem outlineLibraryItem(EmfEditorContentOutlinePage page, LibraryEditorFixture source) {
