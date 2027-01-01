@@ -88,11 +88,8 @@ public class EmfParsleyEditorWorkspaceChangesWorkbenchTest extends AbstractLibra
 	@Test
 	public void reloadsExternalChangeAfterSave() throws CoreException {
 		var source = openLibraryEditorFixture();
-		// the editor recognizes its own save by a changed resource time stamp, which can have
-		// a resolution of whole seconds, so save at least a second after loading, as a user would
 		var loaded = source.resource().getTimeStamp();
-		waitUntil("a time stamp later than the loaded one", 2 * TIMEOUT_MILLIS,
-				() -> System.currentTimeMillis() >= loaded + 1000);
+		awaitLaterTimeStamp(source.resource());
 		editLibraryName(source, SAVED_NAME);
 		savePartDirectly(source.editor());
 		assertTrue("The save changed the resource time stamp", source.resource().getTimeStamp() > loaded);
@@ -106,6 +103,33 @@ public class EmfParsleyEditorWorkspaceChangesWorkbenchTest extends AbstractLibra
 
 		assertEquals(CHANGED_NAME, awaitReloadedLibrary(source).getName());
 		assertFalse(source.editor().isDirty());
+	}
+
+	@Test
+	public void keepsModelWhenActivatedAfterOwnSave() throws CoreException {
+		var source = openLibraryEditorFixture();
+		awaitLaterTimeStamp(source.resource());
+		editLibraryName(source, SAVED_NAME);
+		var unrelated = openLibraryTreeEditor(
+				createFile(source.file().getProject(), "Unrelated.extlibrary", UNRELATED_LIBRARY));
+		savePartDirectly(source.editor());
+		awaitQueuedWorkspaceHandling();
+		assertSame("The saved editor is inactive", unrelated, getActivePage().getActiveEditor());
+
+		activatePart(source.editor());
+
+		assertSame(source.library(), source.resource().getContents().getFirst());
+		assertTrue("The command history is kept", source.commandStack().canUndo());
+	}
+
+	@Test
+	public void keepsModelWhenMarkerIsAdded() throws CoreException {
+		var source = openLibraryEditorFixture();
+
+		source.file().createMarker(IMarker.TASK);
+		awaitQueuedWorkspaceHandling();
+
+		assertSame(source.library(), source.resource().getContents().getFirst());
 	}
 
 	@Test
@@ -252,17 +276,5 @@ public class EmfParsleyEditorWorkspaceChangesWorkbenchTest extends AbstractLibra
 		} catch (CoreException e) {
 			throw new AssertionError("Cannot read the markers of " + source.file().getFullPath(), e);
 		}
-	}
-
-	/**
-	 * The workspace notifies the editor while the file is changed, and the
-	 * editor queues its handling on the display. Runnables queued there run in
-	 * order, so a marker queued afterward is reached only once that handling
-	 * has run.
-	 */
-	private void awaitQueuedWorkspaceHandling() {
-		var reached = new boolean[1];
-		getDisplay().asyncExec(() -> reached[0] = true);
-		waitUntil("queued handling of workspace changes", TIMEOUT_MILLIS, () -> reached[0]);
 	}
 }

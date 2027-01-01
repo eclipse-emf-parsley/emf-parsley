@@ -15,6 +15,7 @@ import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.requireUn
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.pressDialogButton;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialog;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialogAllowingProgress;
+import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialogs;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -46,6 +47,7 @@ import org.eclipse.emf.parsley.examples.library.Book;
 import org.eclipse.emf.parsley.examples.library.Library;
 import org.eclipse.emf.parsley.examples.library.Writer;
 import org.eclipse.emf.parsley.junit4.util.LogAppenderTestRule;
+import org.eclipse.emf.parsley.tests.views.library.LibraryFixtures;
 import org.eclipse.swt.custom.CTabFolder;
 import org.eclipse.swt.custom.CTabItem;
 import org.eclipse.swt.widgets.Shell;
@@ -203,6 +205,22 @@ public class EmfParsleyEditorPersistenceWorkbenchTest extends AbstractLibraryWor
 			assertTrue("The save was not cancelled", monitor.isCanceled());
 			assertEquals(List.of(true), notifications);
 		});
+	}
+
+	@Test
+	public void keepsUnsavedChangesWhenActivatedAfterPartialSave() throws CoreException {
+		var source = openEditorOfTwoResources();
+		awaitLaterTimeStamp(source.root().eResource());
+		editBothResources(source);
+		var unrelated = openLibraryTreeEditor(source.referencing().getProject().getFile(LibraryFixtures.MODEL_FILENAME));
+		failWritesDuring(source.author().eResource(), () -> source.editor().doSave(new NullProgressMonitor()));
+		awaitQueuedWorkspaceHandling();
+		assertSame("The saved editor is inactive", unrelated, getActivePage().getActiveEditor());
+
+		// no question about a conflict with the editor's own partial save
+		runWithExpectedDialogs(getWorkbenchWindow().getShell(), TIMEOUT_MILLIS, () -> activatePart(source.editor()));
+
+		assertPartiallySaved(source);
 	}
 
 	@Test
@@ -378,6 +396,24 @@ public class EmfParsleyEditorPersistenceWorkbenchTest extends AbstractLibraryWor
 		assertFalse(source.editor().isDirty());
 		assertEquals(EDITED_NAME, persistedLibrary(copy).getName());
 		assertEquals(FIXTURE_NAME, persistedLibrary(source.file()).getName());
+	}
+
+	@Test
+	public void reloadsExternalChangeAfterSaveAsNewFile() throws CoreException {
+		var source = openLibraryEditorFixture();
+		var resource = source.resource();
+		var copy = source.file().getProject().getFile("Copy.extlibrary");
+		awaitLaterTimeStamp(resource);
+		runWithExpectedDialogAllowingProgress(getWorkbenchWindow().getShell(), TIMEOUT_MILLIS,
+				source.editor()::doSaveAs, SAVE_AS_TITLE, chooseResource(copy, "OK"));
+		assertEquals(FIXTURE_NAME, persistedLibrary(copy).getName());
+		awaitLaterTimeStamp(resource);
+
+		replaceFileContents(copy, WRITERS_LIBRARY);
+
+		waitUntil("reload of the changed copy", TIMEOUT_MILLIS, () -> !resource.getContents().isEmpty()
+				&& "Writers".equals(((Library) resource.getContents().getFirst()).getName()));
+		assertFalse(source.editor().isDirty());
 	}
 
 	@Test

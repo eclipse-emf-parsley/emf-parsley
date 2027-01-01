@@ -96,6 +96,29 @@ abstract class AbstractLibraryWorkbenchTest extends AbstractEmfParsleyWorkbenchT
 	}
 
 	/**
+	 * Waits until a write gets a later time stamp than the resource's, as it
+	 * ordinarily does for a user: the editor recognizes its own save by a changed
+	 * time stamp, which can have a resolution of whole seconds.
+	 */
+	final void awaitLaterTimeStamp(Resource resource) {
+		var timeStamp = resource.getTimeStamp();
+		waitUntil("a time stamp later than the one of " + resource.getURI(), 10_000,
+				() -> System.currentTimeMillis() >= timeStamp + 1000);
+	}
+
+	/**
+	 * The workspace notifies the editor while a file is changed, and the
+	 * editor queues its handling on the display. Runnables queued there run in
+	 * order, so a marker queued afterward is reached only once that handling
+	 * has run.
+	 */
+	final void awaitQueuedWorkspaceHandling() {
+		var reached = new boolean[1];
+		getDisplay().asyncExec(() -> reached[0] = true);
+		waitUntil("queued handling of workspace changes", 5000, () -> reached[0]);
+	}
+
+	/**
 	 * Refuses every write to the resource's URI while the operation runs, before
 	 * any byte is written, and reports the resource as writable. Other URIs of
 	 * its resource set are not affected.
