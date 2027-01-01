@@ -29,6 +29,7 @@ import org.eclipse.core.resources.IFile;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.emf.common.command.CompoundCommand;
 import org.eclipse.emf.common.ui.URIEditorInput;
+import org.eclipse.emf.common.ui.editor.ProblemEditorPart;
 import org.eclipse.emf.common.util.Diagnostic;
 import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl;
 import org.eclipse.emf.edit.command.RemoveCommand;
@@ -101,6 +102,9 @@ public class EmfParsleyEditorPersistenceWorkbenchTest extends AbstractLibraryWor
 			<?xml version="1.0" encoding="UTF-8"?>
 			<extlib:Library %s name="Readable library" unknownFeature="value"/>
 			""".formatted(NAMESPACES);
+
+	private static final String REFERENCING_LIBRARY_WITH_UNKNOWN_FEATURE = REFERENCING_LIBRARY
+			.replace("name=\"Referencing\"", "name=\"Referencing\" unknownFeature=\"value\"");
 
 	@Test
 	public void savesEditsToItsFile() throws CoreException {
@@ -198,6 +202,24 @@ public class EmfParsleyEditorPersistenceWorkbenchTest extends AbstractLibraryWor
 	}
 
 	@Test
+	public void forgetsProblemsOfResourceRemovedFromResourceSet() throws CoreException {
+		var project = importLibraryModel().getProject();
+		var writersFile = createFile(project, "Writers.extlibrary", LIBRARY_WITH_UNKNOWN_FEATURE);
+		var file = createFile(project, "Referencing.extlibrary", REFERENCING_LIBRARY_WITH_UNKNOWN_FEATURE);
+		var editor = openLibraryTreeEditor(file);
+		var problems = awaitProblemsPage(editor, TIMEOUT_MILLIS);
+		var resourceSet = editor.getEditingDomain().getResourceSet();
+		var root = (Library) resourceSet.getResources().getFirst().getContents().getFirst();
+		// resolving the reference demand-loads the second resource into the editor's resource set
+		assertTrue(((Book) root.getStock().getFirst()).getAuthor().eIsProxy());
+		awaitProblemsOf(problems, file, writersFile);
+
+		resourceSet.getResources().remove(resourceSet.getResource(platformResourceURI(writersFile), false));
+
+		awaitProblemsOf(problems, file);
+	}
+
+	@Test
 	public void savesAsResourceChosenInDialog() throws CoreException {
 		var source = openLibraryEditorFixture();
 		editLibraryName(source, EDITED_NAME);
@@ -232,6 +254,13 @@ public class EmfParsleyEditorPersistenceWorkbenchTest extends AbstractLibraryWor
 		assertTrue(source.editor().isDirty());
 		assertFalse(copy.exists());
 		assertEquals(FIXTURE_NAME, persistedLibrary(source.file()).getName());
+	}
+
+	private void awaitProblemsOf(ProblemEditorPart problems, IFile... files) {
+		var expected = Arrays.stream(files)
+				.map(file -> "Problems encountered in file \"" + platformResourceURI(file) + "\"").toList();
+		waitUntil("only the problems of " + Arrays.toString(files), TIMEOUT_MILLIS, () -> expected
+				.equals(problems.getDiagnostic().getChildren().stream().map(Diagnostic::getMessage).toList()));
 	}
 
 	private static Consumer<Shell> chooseResource(IFile file, String button) {

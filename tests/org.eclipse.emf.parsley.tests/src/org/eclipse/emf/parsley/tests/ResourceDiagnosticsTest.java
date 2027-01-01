@@ -42,8 +42,8 @@ public class ResourceDiagnosticsTest {
 
 	private static final String NAMESPACES = "xmi:version=\"2.0\" xmlns:xmi=\"http://www.omg.org/XMI\""
 			+ " xmlns:extlib=\"" + EXTLibraryPackage.eNS_URI + "\"";
-	static final String LIBRARY = "<extlib:Library %s name=\"My Library\"/>".formatted(NAMESPACES);
-	static final String LIBRARY_WITH_UNKNOWN_FEATURE = "<extlib:Library %s name=\"My Library\" unknownFeature=\"value\"/>"
+	private static final String LIBRARY = "<extlib:Library %s name=\"My Library\"/>".formatted(NAMESPACES);
+	private static final String LIBRARY_WITH_UNKNOWN_FEATURE = "<extlib:Library %s name=\"My Library\" unknownFeature=\"value\"/>"
 			.formatted(NAMESPACES);
 
 	private final ResourceSet resourceSet = libraryResourceSet();
@@ -151,19 +151,19 @@ public class ResourceDiagnosticsTest {
 		assertTrue(diagnostic.getChildren().isEmpty());
 	}
 
-	static ResourceSet libraryResourceSet() {
+	private static ResourceSet libraryResourceSet() {
 		var libraryResourceSet = new ResourceSetImpl();
 		libraryResourceSet.getPackageRegistry().put(EXTLibraryPackage.eNS_URI, EXTLibraryPackage.eINSTANCE);
 		return libraryResourceSet;
 	}
 
-	static Resource createResource(ResourceSet resourceSet, String fileName) {
+	private static Resource createResource(ResourceSet resourceSet, String fileName) {
 		var resource = new XMIResourceImpl(URI.createFileURI("/library/" + fileName));
 		resourceSet.getResources().add(resource);
 		return resource;
 	}
 
-	static void load(Resource resource, String contents) throws IOException {
+	private static void load(Resource resource, String contents) throws IOException {
 		resource.load(new ByteArrayInputStream(contents.getBytes(StandardCharsets.UTF_8)), null);
 	}
 

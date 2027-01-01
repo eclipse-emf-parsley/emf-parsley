@@ -243,13 +243,14 @@ public abstract class EmfAbstractEditor extends MultiPageEditorPart implements
 	/**
 	 * Adapter used to update the problem indication when resources are demanded
 	 * loaded. It passes each resource whose loaded state, errors or warnings
-	 * change to {@link #handleResourceDiagnostic(Resource)}. <!-- begin-user-doc
-	 * --> <!-- end-user-doc -->
+	 * change to {@link #handleResourceDiagnostic(Resource)}, and forgets the
+	 * diagnostic of a resource it no longer observes, such as one removed from
+	 * the resource set. <!-- begin-user-doc --> <!-- end-user-doc -->
 	 *
 	 * @generated NOT
 	 */
 	protected EContentAdapter problemIndicationAdapter = new ProblemIndicationEContentAdapter(
-			this::handleResourceDiagnostic);
+			this::handleResourceDiagnostic, this::forgetResourceDiagnostic);
 
 	/**
 	 * This listens for workspace changes. <!-- begin-user-doc --> <!--
@@ -1055,8 +1056,17 @@ public abstract class EmfAbstractEditor extends MultiPageEditorPart implements
 	}
 
 	protected void handleResourceDiagnostic(Resource resource) {
-		ResourceDiagnostics.update(resourceToDiagnosticMap, resource, analyzeResourceProblems(resource, null));
+		var diagnostic = analyzeResourceProblems(resource, null);
+		ResourceDiagnostics.update(resourceToDiagnosticMap, resource, diagnostic);
+		scheduleProblemIndicationUpdate();
+	}
 
+	private void forgetResourceDiagnostic(Resource resource) {
+		resourceToDiagnosticMap.remove(resource);
+		scheduleProblemIndicationUpdate();
+	}
+
+	private void scheduleProblemIndicationUpdate() {
 		if (updateProblemIndication) {
 			getSite().getShell().getDisplay().asyncExec(this::updateProblemIndication);
 		}

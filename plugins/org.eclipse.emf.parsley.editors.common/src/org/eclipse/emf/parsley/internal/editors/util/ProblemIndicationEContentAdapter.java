@@ -21,8 +21,9 @@ import org.eclipse.emf.ecore.util.EContentAdapter;
 /**
  * Observes the resources of the resource set it is added to, but not their
  * contents, and reports a resource whenever its loaded state, errors or
- * warnings change. Resources added to the resource set are observed, removed
- * ones no longer.
+ * warnings change. Resources added to the resource set are observed. A resource
+ * is reported as no longer observed when it is removed from the resource set or
+ * the adapter is removed; unloading a resource does not stop its observation.
  *
  * @author Lorenzo Bettini - initial API and implementation
  *
@@ -30,13 +31,18 @@ import org.eclipse.emf.ecore.util.EContentAdapter;
 public class ProblemIndicationEContentAdapter extends EContentAdapter {
 
 	private final Consumer<Resource> problemsChanged;
+	private final Consumer<Resource> observationStopped;
 
 	/**
 	 * @param problemsChanged receives each resource whose problems may have
 	 *        changed, on the thread that notifies the change
+	 * @param observationStopped receives each resource that is no longer
+	 *        observed, on the thread that removes the resource or the adapter
 	 */
-	public ProblemIndicationEContentAdapter(Consumer<Resource> problemsChanged) {
+	public ProblemIndicationEContentAdapter(Consumer<Resource> problemsChanged,
+			Consumer<Resource> observationStopped) {
 		this.problemsChanged = problemsChanged;
+		this.observationStopped = observationStopped;
 	}
 
 	@Override
@@ -62,5 +68,6 @@ public class ProblemIndicationEContentAdapter extends EContentAdapter {
 	@Override
 	protected void unsetTarget(Resource target) {
 		basicUnsetTarget(target);
+		observationStopped.accept(target);
 	}
 }
