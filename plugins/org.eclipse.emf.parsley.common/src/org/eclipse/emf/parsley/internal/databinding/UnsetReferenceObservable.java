@@ -11,6 +11,7 @@ package org.eclipse.emf.parsley.internal.databinding;
 
 import org.eclipse.core.databinding.observable.value.DecoratingObservableValue;
 import org.eclipse.core.databinding.observable.value.IObservableValue;
+import org.eclipse.core.runtime.Assert;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EReference;
 import org.eclipse.emf.edit.command.SetCommand;
@@ -22,6 +23,9 @@ import org.eclipse.emf.edit.command.SetCommand;
  * With an editing domain, {@link SetCommand} interprets that value. An EMF
  * observable without an editing domain would pass it to the object as if it were
  * the referenced object.
+ *
+ * Like any other write, unsetting must be done in the realm of this observable,
+ * before it is disposed. Otherwise it fails and the object is not changed.
  *
  * @author Lorenzo Bettini
  *
@@ -52,6 +56,7 @@ public class UnsetReferenceObservable extends DecoratingObservableValue<Object> 
 	public void setValue(Object value) {
 		if (value == SetCommand.UNSET_VALUE) {
 			checkRealm();
+			Assert.isTrue(!isDisposed(), "This observable is disposed");
 			object.eUnset(reference);
 		} else {
 			super.setValue(value);

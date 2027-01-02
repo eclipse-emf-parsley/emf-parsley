@@ -32,6 +32,7 @@ import org.eclipse.emf.parsley.dsl.model.ModelPackage;
 import org.eclipse.emf.parsley.edit.action.EditingMenuBuilder;
 import org.eclipse.emf.parsley.edit.ui.provider.TableViewerContentProvider;
 import org.eclipse.emf.parsley.edit.ui.provider.ViewerContentProvider;
+import org.eclipse.emf.parsley.examples.library.BookCategory;
 import org.eclipse.emf.parsley.examples.library.Library;
 import org.eclipse.emf.parsley.resource.ResourceManager;
 import org.eclipse.emf.parsley.ui.provider.DialogFeatureCaptionProvider;
@@ -73,6 +74,27 @@ public class EmfParsleyDslValidatorTest extends EmfParsleyDslAbstractTest {
 			ModelPackage.eINSTANCE.getViewSpecification(),
 			IViewPart.class,
 			Library.class
+		);
+	}
+
+	@Test
+	public void testViewSpecificationIsAnEnumeration() throws Exception {
+		assertTypeMismatch(
+			parseModel("""
+				import org.eclipse.emf.parsley.examples.library.BookCategory
+
+				module my.empty {
+					parts {
+						viewpart my.view.part {
+							viewname "My View"
+							viewclass BookCategory
+						}
+					}
+				}
+				"""),
+			ModelPackage.eINSTANCE.getViewSpecification(),
+			IViewPart.class,
+			BookCategory.class
 		);
 	}
 
