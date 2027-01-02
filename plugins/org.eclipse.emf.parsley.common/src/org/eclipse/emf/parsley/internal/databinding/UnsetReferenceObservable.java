@@ -28,6 +28,9 @@ import org.eclipse.emf.edit.command.SetCommand;
  * @noextend This class is not intended to be subclassed by clients.
  * @noinstantiate This class is not intended to be instantiated by clients.
  */
+// java:S2160: the inherited equality compares the decorated observables, which
+// already represent the object and the reference stored in the fields
+@SuppressWarnings("java:S2160")
 public class UnsetReferenceObservable extends DecoratingObservableValue<Object> {
 
 	private final EObject object;

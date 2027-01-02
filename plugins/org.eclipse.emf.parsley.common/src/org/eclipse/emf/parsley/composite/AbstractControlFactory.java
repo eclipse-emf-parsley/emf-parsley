@@ -356,7 +356,9 @@ public abstract class AbstractControlFactory implements IWidgetFactory {
 	 * @return a new observable
 	 * @since 1.21
 	 */
-	@SuppressWarnings("unchecked")
+	// java:S1452: the metamodel determines the value type of the feature at run time,
+	// so the wildcard is the only accurate type argument
+	@SuppressWarnings({ "unchecked", "java:S1452" })
 	protected IObservableValue<?> createDefaultFeatureObservable(EObject object, EStructuralFeature feature) {
 		IEMFValueProperty property = domain != null
 				? EMFEditProperties.value(domain, feature)
