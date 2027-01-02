@@ -19,7 +19,7 @@ import org.eclipse.swt.widgets.Text;
 
 /**
  * To perform data binding between a Text and an EObject (representing
- * a reference)
+ * a reference). It is disposed with its Text.
  *
  * @author Lorenzo Bettini - Initial contribution and API
  *
@@ -37,6 +37,7 @@ public class EObjectTextObservable extends AbstractObservableValue {
 		super();
 		this.labelProvider = labelProvider;
 		this.text = text;
+		text.addDisposeListener(event -> dispose());
 	}
 
 	@Override
@@ -51,13 +52,13 @@ public class EObjectTextObservable extends AbstractObservableValue {
 
 	@Override
 	protected void doSetValue(Object value) {
-		if (!(value instanceof EObject)) {
-			return;
+		if (value == null) {
+			current = null;
+			text.setText("");
+		} else if (value instanceof EObject eObject) {
+			current = eObject;
+			text.setText(labelProvider.getText(eObject));
 		}
-
-		current = (EObject) value;
-
-		text.setText(labelProvider.getText(current));
 	}
 
 }

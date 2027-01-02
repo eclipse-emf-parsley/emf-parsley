@@ -60,14 +60,15 @@ public class FormDetailComposite extends AbstractDetailComposite {
 		main = scrolledForm.getBody();
 
 		setBackgroundMode(SWT.INHERIT_FORCE);
+
+		// SWT does not call dispose() on this form when its parent is disposed
+		addDisposeListener(event -> releaseResources());
 	}
 
-	@Override
-	public void dispose() {
-		if(headerAdapter!=null){
+	private void releaseResources() {
+		if (headerAdapter != null) {
 			headerAdapter.dispose();
 		}
-		super.dispose();
 		toolkit.dispose();
 	}
 

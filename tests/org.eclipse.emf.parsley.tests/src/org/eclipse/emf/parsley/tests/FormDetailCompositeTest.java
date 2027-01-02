@@ -18,12 +18,19 @@ import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_FOR_CONTROLS__STRING_FEATURE;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_WITH_NAME__NAME;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import java.util.List;
+
+import org.eclipse.emf.common.notify.Adapter;
+import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.edit.domain.EditingDomain;
+import org.eclipse.emf.edit.provider.ItemProviderAdapter;
 import org.eclipse.emf.parsley.EmfParsleyJavaGuiceModule;
 import org.eclipse.emf.parsley.composite.AbstractControlFactory;
+import org.eclipse.emf.parsley.composite.FormControlFactory;
 import org.eclipse.emf.parsley.composite.FormDetailComposite;
 import org.eclipse.emf.parsley.composite.FormFactory;
 import org.eclipse.emf.parsley.junit4.AbstractEmfParsleyApplicationTest;
@@ -148,6 +155,7 @@ public class FormDetailCompositeTest extends AbstractEmfParsleyApplicationTest {
 		ClassWithName o = fixtures.getTestFactory().createClassWithName();
 		o.setName("Test");
 		composite.init(o);
+		o.setName("Changed");
 		composite.dispose();
 	}
 
@@ -176,6 +184,69 @@ public class FormDetailCompositeTest extends AbstractEmfParsleyApplicationTest {
 			}
 			return null;
 		});
+	}
+
+	@Test
+	public void stopsObservingModelWhenFormIsDisposed() {
+		syncExecInRealmVoid(() -> {
+			var owner = fixtures.getClassForControlsInstance();
+			var form = getOrCreateInjector().getInstance(FormFactory.class)
+					.createFormDetailComposite(getShell(), SWT.NONE);
+			form.init(owner);
+			assertFalse(modelObservers(owner).isEmpty());
+
+			form.dispose();
+
+			assertEquals(List.of(), modelObservers(owner));
+		});
+	}
+
+	@Test
+	public void stopsObservingModelWhenParentIsDisposed() {
+		syncExecInRealmVoid(() -> {
+			var owner = fixtures.getClassForControlsInstance();
+			var parent = new Composite(getShell(), SWT.NONE);
+			var form = getOrCreateInjector().getInstance(FormFactory.class)
+					.createFormDetailComposite(parent, SWT.NONE);
+			form.init(owner);
+			assertFalse(modelObservers(owner).isEmpty());
+
+			parent.dispose();
+
+			assertEquals(List.of(), modelObservers(owner));
+		});
+	}
+
+	@Test
+	public void disposingFormKeepsBindingsOfOtherFormWithSameFactory() {
+		syncExecInRealmVoid(() -> {
+			var injector = getOrCreateInjector();
+			var sharedFactory = injector.getInstance(FormControlFactory.class);
+			var formFactory = injector.getInstance(FormFactory.class);
+			var owner = fixtures.getTestFactory().createClassWithName();
+			var disposedForm = formFactory.createFormDetailComposite(getShell(), SWT.NONE);
+			disposedForm.setFormControlFactory(sharedFactory);
+			disposedForm.init(owner);
+			var otherForm = formFactory.createFormDetailComposite(getShell(), SWT.NONE);
+			otherForm.setFormControlFactory(sharedFactory);
+			otherForm.init(owner);
+
+			disposedForm.dispose();
+			owner.setName("Changed");
+
+			assertEquals("Changed",
+					assertAndGetBoundControl(otherForm, Text.class, owner, CLASS_WITH_NAME__NAME).getText());
+		});
+	}
+
+	/**
+	 * Returns the adapters that observe the object for a form. Item providers are
+	 * excluded, because they belong to the adapter factory of the label provider.
+	 */
+	static List<Adapter> modelObservers(EObject object) {
+		return object.eAdapters().stream()
+				.filter(adapter -> !(adapter instanceof ItemProviderAdapter))
+				.toList();
 	}
 
 	/**
