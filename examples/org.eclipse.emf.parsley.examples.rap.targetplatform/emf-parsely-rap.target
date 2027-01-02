@@ -35,14 +35,14 @@
 <unit id="org.eclipse.xtext.xbase.lib" version="0.0.0"/>
 <unit id="org.junit" version="0.0.0"/>
 <unit id="org.objectweb.asm" version="0.0.0"/>
-<repository location="https://download.eclipse.org/staging/2026-12/"/>
+<repository location="https://download.eclipse.org/staging/2027-03/"/>
 </location>
 <location includeAllPlatforms="false" includeConfigurePhase="false" includeMode="planner" includeSource="true" type="InstallableUnit">
 <unit id="org.eclipse.emf.parsley.rap.sdk.feature.group" version="0.0.0"/>
 <unit id="org.eclipse.emf.parsley.rap.cdo.sdk.feature.group" version="0.0.0"/>
 <unit id="org.eclipse.emf.parsley.rap.cdo.sdk.source.feature.group" version="0.0.0"/>
 <unit id="org.eclipse.emf.parsley.rap.sdk.source.feature.group" version="0.0.0"/>
-<repository location="https://download.eclipse.org/emf-parsley/rt/1.20"/>
+<repository location="https://download.eclipse.org/emf-parsley/rt/1.21"/>
 </location>
 </locations>
 </target>

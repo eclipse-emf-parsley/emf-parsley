@@ -7,7 +7,7 @@
 		<relativePath>../../releng/org.eclipse.emf.parsley.parent/pom.xml</relativePath>
 		<groupId>org.eclipse.emf.parsley</groupId>
 		<artifactId>org.eclipse.emf.parsley.parent</artifactId>
-		<version>1.20.0-SNAPSHOT</version>
+		<version>1.21.0-SNAPSHOT</version>
 	</parent>
 
 	<artifactId>org.eclipse.emf.parsley.tests</artifactId>
@@ -17,9 +17,6 @@
 		<!-- Workaround for https://bugs.eclipse.org/bugs/show_bug.cgi?id=397015 -->
 		<sonar.sources></sonar.sources>
 		<sonar.tests>src</sonar.tests>
-
-		<!-- To make it work with Java 25 until we update ByeBuddy -->
-		<systemProperties>-Dnet.bytebuddy.experimental=true</systemProperties>
 
 		<!-- Defaults to 4000 -->
 		<pit-timeout-const>4000</pit-timeout-const>

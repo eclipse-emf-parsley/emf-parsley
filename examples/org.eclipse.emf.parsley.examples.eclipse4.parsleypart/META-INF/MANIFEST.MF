@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: org.eclipse.emf.parsley.examples.eclipse4.parsleypart
 Bundle-Vendor: My Company
-Bundle-Version: 1.20.0.qualifier
+Bundle-Version: 1.21.0.qualifier
 Bundle-SymbolicName: org.eclipse.emf.parsley.examples.eclipse4.parsleypart; singleton:=true
 Bundle-Activator: org.eclipse.emf.parsley.examples.eclipse4.parsleypart.ParsleypartActivator
 Require-Bundle: org.eclipse.core.runtime,
@@ -17,6 +17,6 @@ Require-Bundle: org.eclipse.core.runtime,
  jakarta.annotation-api;bundle-version="2.1.1"
 Import-Package: org.apache.log4j,
  org.apache.commons.logging
-Bundle-RequiredExecutionEnvironment: JavaSE-21
+Bundle-RequiredExecutionEnvironment: JavaSE-25
 Bundle-ActivationPolicy: lazy
 Automatic-Module-Name: org.eclipse.emf.parsley.examples.eclipse4.parsleypart

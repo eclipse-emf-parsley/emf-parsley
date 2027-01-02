@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: CDO
 Bundle-SymbolicName: org.eclipse.emf.parsley.tests.swtbot.cdo
-Bundle-Version: 1.20.0.qualifier
+Bundle-Version: 1.21.0.qualifier
 Bundle-Activator: org.eclipse.emf.parsley.tests.swtbot.cdo.Activator
 Require-Bundle: org.eclipse.ui,
  org.eclipse.core.runtime,
@@ -27,5 +27,5 @@ Require-Bundle: org.eclipse.ui,
  org.eclipse.swtbot.junit4_x;bundle-version="2.2.1",
  slf4j.api;bundle-version="2.0.7"
 Bundle-ActivationPolicy: lazy
-Bundle-RequiredExecutionEnvironment: JavaSE-21
+Bundle-RequiredExecutionEnvironment: JavaSE-25
 Automatic-Module-Name: org.eclipse.emf.parsley.tests.swtbot.cdo

@@ -6,9 +6,8 @@ These parts are highly customizable via a DSL that lets you change many details 
 
 The DSL is implemented in Xtext; thus, it comes with rich and powerful IDE tooling.
 
-Building from source requires JDK 25 for the current Eclipse target platform.
-The bundles are compiled with Java 21 source and target levels. Run the relevant
-build from the repository root:
+Building from source requires JDK 25. The bundles are compiled with Java 25
+source and target levels. Run the relevant build from the repository root:
 
 ```sh
 # RCP bundles, tests, features, and update site
