@@ -15,6 +15,7 @@ import static org.junit.Assert.assertFalse;
 
 import java.util.List;
 
+import org.eclipse.emf.common.notify.Notification;
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.edit.domain.EditingDomain;
 import org.eclipse.emf.parsley.edit.UndoableEditingStrategy;
@@ -116,7 +117,7 @@ public class UndoableEditingStrategyTest extends AbstractEmfParsleyApplicationTe
 	private List<Object> notifiedNames() {
 		return observer.notifications.stream()
 				.filter(notification -> notification.getFeature() == CLASS_WITH_NAME__NAME)
-				.map(notification -> notification.getNewValue())
+				.map(Notification::getNewValue)
 				.toList();
 	}
 }
