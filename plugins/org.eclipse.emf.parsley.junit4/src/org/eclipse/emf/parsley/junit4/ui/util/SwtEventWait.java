@@ -22,6 +22,7 @@ import org.eclipse.swt.widgets.Display;
  * Waits for observable SWT conditions on a display supplied by the caller.
  *
  * @author Lorenzo Bettini
+ * @since 1.21
  */
 public final class SwtEventWait {
 

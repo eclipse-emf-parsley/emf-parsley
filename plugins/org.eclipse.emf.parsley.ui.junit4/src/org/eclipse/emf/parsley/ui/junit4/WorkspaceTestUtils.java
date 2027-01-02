@@ -49,6 +49,7 @@ import org.xml.sax.SAXException;
  * test workspace and leave fixture sources unchanged while copying them.
  *
  * @author Lorenzo Bettini
+ * @since 1.21
  */
 public final class WorkspaceTestUtils {
 

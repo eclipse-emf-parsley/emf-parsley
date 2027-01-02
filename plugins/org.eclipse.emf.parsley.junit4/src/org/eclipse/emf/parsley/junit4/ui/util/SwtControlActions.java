@@ -29,6 +29,7 @@ import org.eclipse.swt.widgets.Event;
  * Selection actions for live SWT controls.
  *
  * @author Lorenzo Bettini
+ * @since 1.21
  */
 public final class SwtControlActions {
 

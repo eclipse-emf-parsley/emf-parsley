@@ -36,6 +36,7 @@ import org.eclipse.swt.widgets.Shell;
  * Handles blocking modal dialogs opened by a synchronous SWT operation.
  *
  * @author Lorenzo Bettini
+ * @since 1.21
  */
 public final class SwtModalDialogs {
 
@@ -51,6 +52,7 @@ public final class SwtModalDialogs {
 	 * @param messageFragment substring of a unique visible message label
 	 * @param buttonText text of a unique visible and enabled button, without its mnemonic marker
 	 * @author Lorenzo Bettini
+	 * @since 1.21
 	 */
 	public record Expectation(String title, String messageFragment, String buttonText) {
 		/**

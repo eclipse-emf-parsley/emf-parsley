@@ -100,6 +100,7 @@ import org.osgi.framework.Bundle;
  * on the workbench UI thread after setup.
  *
  * @author Lorenzo Bettini
+ * @since 1.21
  */
 public abstract class AbstractWorkbenchTest {
 

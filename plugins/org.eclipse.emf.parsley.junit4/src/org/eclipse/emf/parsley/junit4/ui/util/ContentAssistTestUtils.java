@@ -28,6 +28,7 @@ import org.eclipse.swt.widgets.TableItem;
  * Opens the JFace content assist popup of a control and accepts its proposals.
  *
  * @author Lorenzo Bettini
+ * @since 1.21
  */
 public final class ContentAssistTestUtils {
 

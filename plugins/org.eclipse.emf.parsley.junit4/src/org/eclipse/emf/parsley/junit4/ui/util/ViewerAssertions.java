@@ -39,6 +39,7 @@ import org.eclipse.swt.widgets.TreeItem;
  * Read live widgets on their owning SWT thread.
  *
  * @author Lorenzo Bettini
+ * @since 1.21
  */
 public final class ViewerAssertions {
 

@@ -23,6 +23,7 @@ import org.eclipse.swt.widgets.Display;
  * Assertions for control-backed JFace cell editors captured by a test fixture.
  *
  * @author Lorenzo Bettini
+ * @since 1.21
  */
 public final class CellEditorAssertions {
 

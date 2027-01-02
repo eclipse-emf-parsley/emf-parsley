@@ -32,6 +32,7 @@ import org.eclipse.swt.widgets.Event;
  * Inspects and runs JFace actions from a control's registered context menu.
  *
  * @author Lorenzo Bettini
+ * @since 1.21
  */
 public final class ContextMenuTestUtils {
 

@@ -27,6 +27,7 @@ import org.eclipse.swt.widgets.Display;
  * Immediate assertions on live controls, called on their owning SWT thread.
  *
  * @author Lorenzo Bettini
+ * @since 1.21
  */
 public final class ControlAssertions {
 

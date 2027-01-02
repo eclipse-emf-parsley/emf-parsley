@@ -55,6 +55,7 @@ import org.eclipse.ui.views.properties.PropertySheet;
  * parts are open.
  *
  * @author Lorenzo Bettini
+ * @since 1.21
  */
 public abstract class AbstractEmfParsleyWorkbenchTest extends AbstractWorkbenchTest {
 

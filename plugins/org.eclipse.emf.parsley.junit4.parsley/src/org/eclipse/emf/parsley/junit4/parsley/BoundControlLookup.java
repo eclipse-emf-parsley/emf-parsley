@@ -23,6 +23,7 @@ import org.eclipse.swt.widgets.Control;
  * Scoped assertion for controls tagged by the Parsley control factory.
  *
  * @author Lorenzo Bettini
+ * @since 1.21
  */
 public final class BoundControlLookup {
 

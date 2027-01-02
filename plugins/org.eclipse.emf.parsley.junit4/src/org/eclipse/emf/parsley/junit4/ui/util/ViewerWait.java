@@ -25,6 +25,7 @@ import org.eclipse.swt.widgets.TreeItem;
  * SWT display thread.
  *
  * @author Lorenzo Bettini
+ * @since 1.21
  */
 public final class ViewerWait {
 

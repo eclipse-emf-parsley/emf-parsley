@@ -19,6 +19,7 @@ import org.eclipse.emf.common.command.CommandStack;
  * Assertions about EMF command history and results.
  *
  * @author Lorenzo Bettini
+ * @since 1.21
  */
 public final class CommandAssertions {
 
