@@ -48,6 +48,7 @@ public class UnsetReferenceObservable extends DecoratingObservableValue<Object> 
 	@Override
 	public void setValue(Object value) {
 		if (value == SetCommand.UNSET_VALUE) {
+			checkRealm();
 			object.eUnset(reference);
 		} else {
 			super.setValue(value);

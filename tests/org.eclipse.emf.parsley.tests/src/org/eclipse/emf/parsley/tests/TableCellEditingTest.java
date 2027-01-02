@@ -14,6 +14,7 @@ import static org.eclipse.emf.parsley.junit4.ui.util.CellEditorAssertions.assert
 import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.assertAndGetUniqueDescendant;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtEventWait.waitUntil;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.pressButton;
+import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.sendKeyDown;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.pressDialogButton;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialog;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
@@ -176,11 +177,8 @@ public class TableCellEditingTest extends AbstractEmfParsleyApplicationTest {
 	public void cancelsPendingTextOnEscape() {
 		var text = activateText(CLASS_FOR_CONTROLS__STRING_FEATURE_WITH_DEFAULT, "default");
 		text.setText("discard this edit");
-		var escape = new Event();
-		escape.character = SWT.ESC;
-		escape.keyCode = SWT.ESC;
 
-		text.notifyListeners(SWT.KeyDown, escape);
+		sendKeyDown(text, SWT.NONE, SWT.ESC);
 
 		assertDefaultStringUnchanged();
 		assertFalse(domain.getCommandStack().canUndo());

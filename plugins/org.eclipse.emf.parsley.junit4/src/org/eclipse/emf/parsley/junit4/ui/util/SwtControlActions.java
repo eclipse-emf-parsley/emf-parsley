@@ -85,6 +85,28 @@ public final class SwtControlActions {
 	}
 
 	/**
+	 * Delivers one SWT key-down event for a character, as if it was typed with the
+	 * given modifiers.
+	 *
+	 * The event reaches the listeners of the control only. The native widget does
+	 * not handle the key, so no text is inserted, and no traversal or key up
+	 * follows. The focus does not change and is not required.
+	 *
+	 * @param control the live, enabled control on the caller's SWT thread
+	 * @param stateMask the pressed modifiers, such as {@link SWT#CTRL}, or {@link SWT#NONE}
+	 * @param character the character of the key, such as {@link SWT#ESC}
+	 * @throws AssertionError if the control is unavailable
+	 */
+	public static void sendKeyDown(Control control, int stateMask, char character) {
+		requireEnabledControl(control);
+		var event = new Event();
+		event.stateMask = stateMask;
+		event.keyCode = character;
+		event.character = character;
+		control.notifyListeners(SWT.KeyDown, event);
+	}
+
+	/**
 	 * Selects a live tree item as the only selection and delivers one SWT
 	 * selection event for it, as a click on the item would.
 	 *

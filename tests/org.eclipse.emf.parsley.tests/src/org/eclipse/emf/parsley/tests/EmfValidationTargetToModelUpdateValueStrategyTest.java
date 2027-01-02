@@ -15,9 +15,14 @@ package org.eclipse.emf.parsley.tests;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 
 import org.eclipse.core.databinding.Binding;
+import org.eclipse.core.databinding.observable.value.IObservableValue;
+import org.eclipse.core.databinding.observable.value.WritableValue;
+import org.eclipse.core.runtime.IStatus;
 import org.eclipse.emf.databinding.EMFDataBindingContext;
+import org.eclipse.emf.databinding.EMFProperties;
 import org.eclipse.emf.databinding.edit.EMFEditProperties;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EStructuralFeature;
@@ -143,6 +148,44 @@ public class EmfValidationTargetToModelUpdateValueStrategyTest extends AbstractE
 	}
 
 	@Test
+	public void testFailedWriteIsReportedByBinding() {
+		final ClassForDefaultValidation o = fixtures.getTestFactory().createClassForDefaultValidation();
+		final ClassWithName original = fixtures.getTestFactory().createClassWithName();
+		final ClassWithName replacement = fixtures.getTestFactory().createClassWithName();
+		o.setNotNullReference(original);
+		final WritableValue<Object> target = new WritableValue<>();
+		final Binding binding = bindWithoutEditingDomain(
+			fixtures.getTestPackage().getClassForDefaultValidation_NotNullReference(), o, target);
+		assertTrue(bindingStatus(binding).isOK());
+
+		target.setValue("not a ClassWithName");
+
+		assertSame(original, o.getNotNullReference());
+		assertEquals(IStatus.ERROR, bindingStatus(binding).getSeverity());
+		assertTrue(bindingStatus(binding).getException() instanceof ClassCastException);
+
+		target.setValue(replacement);
+
+		assertSame(replacement, o.getNotNullReference());
+		assertTrue(bindingStatus(binding).isOK());
+	}
+
+	@Test
+	public void testSuccessfulWriteReportsValidationError() {
+		final ClassForDefaultValidation o = fixtures.getTestFactory().createClassForDefaultValidation();
+		o.setNotNullReference(fixtures.getTestFactory().createClassWithName());
+		final WritableValue<Object> target = new WritableValue<>();
+		final Binding binding = bindWithoutEditingDomain(
+			fixtures.getTestPackage().getClassForDefaultValidation_NotNullReference(), o, target);
+
+		target.setValue(null);
+
+		assertNull(o.getNotNullReference());
+		assertEquals(IStatus.ERROR, bindingStatus(binding).getSeverity());
+		assertNull(bindingStatus(binding).getException());
+	}
+
+	@Test
 	public void testWhenConverterIsNull() {
 		final EmfValidationTargetToModelUpdateValueStrategy targetToModelUpdateValueStrategy =
 			new EmfValidationTargetToModelUpdateValueStrategy(
@@ -162,9 +205,24 @@ public class EmfValidationTargetToModelUpdateValueStrategyTest extends AbstractE
 		initializeDatabindingInternal(feature, o, target);
 	}
 
-	@SuppressWarnings("unchecked")
 	private Binding initializeDatabindingInternal(EStructuralFeature feature, EObject o, ISWTObservableValue<?> target) {
-		final var source = EMFEditProperties.value(editingDomain, feature).observe(o);
+		return bindTarget(target, EMFEditProperties.value(editingDomain, feature).observe(o), o, feature);
+	}
+
+	/**
+	 * Without an editing domain, a failed write throws in the observable. A command
+	 * stack does not report a rejected or failed command to the observable.
+	 */
+	private Binding bindWithoutEditingDomain(EStructuralFeature feature, EObject o, IObservableValue<?> target) {
+		return bindTarget(target, EMFProperties.value(feature).observe(o), o, feature);
+	}
+
+	private static IStatus bindingStatus(Binding binding) {
+		return binding.getValidationStatus().getValue();
+	}
+
+	@SuppressWarnings({ "rawtypes", "unchecked" })
+	private Binding bindTarget(IObservableValue target, IObservableValue source, EObject o, EStructuralFeature feature) {
 		final var targetToModelUpdateValueStrategy =
 			new EmfValidationTargetToModelUpdateValueStrategy(
 				o, feature, databindingValidationUtil);

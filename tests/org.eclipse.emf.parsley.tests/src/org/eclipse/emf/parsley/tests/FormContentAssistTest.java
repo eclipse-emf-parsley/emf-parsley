@@ -10,12 +10,12 @@
 package org.eclipse.emf.parsley.tests;
 
 import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.assertAndGetBoundControl;
-import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.assertAndGetUniqueDescendant;
+import static org.eclipse.emf.parsley.junit4.ui.util.ContentAssistTestUtils.acceptProposal;
+import static org.eclipse.emf.parsley.junit4.ui.util.ContentAssistTestUtils.openContentAssist;
+import static org.eclipse.emf.parsley.junit4.ui.util.ContentAssistTestUtils.proposalLabels;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_FOR_CONTROLS__STRING_FEATURE;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
 
-import java.util.Arrays;
 import java.util.List;
 
 import org.eclipse.emf.parsley.EmfParsleyJavaGuiceModule;
@@ -25,10 +25,6 @@ import org.eclipse.emf.parsley.junit4.AbstractEmfParsleyApplicationTest;
 import org.eclipse.emf.parsley.tests.models.testmodels.ClassForControls;
 import org.eclipse.emf.parsley.tests.util.EmfParsleyFixturesAndUtilitiesTestRule;
 import org.eclipse.swt.SWT;
-import org.eclipse.swt.widgets.Event;
-import org.eclipse.swt.widgets.Shell;
-import org.eclipse.swt.widgets.Table;
-import org.eclipse.swt.widgets.TableItem;
 import org.eclipse.swt.widgets.Text;
 import org.junit.Rule;
 import org.junit.Test;
@@ -59,35 +55,12 @@ public class FormContentAssistTest extends AbstractEmfParsleyApplicationTest {
 			var text = assertAndGetBoundControl(form, Text.class, model, CLASS_FOR_CONTROLS__STRING_FEATURE);
 
 			var popup = openContentAssist(text);
-			var proposals = assertAndGetUniqueDescendant(popup, Table.class, table -> true, "content proposals");
-			assertEquals(List.of("First Proposal", "Second Proposal"),
-					Arrays.stream(proposals.getItems()).map(TableItem::getText).toList());
-			accept(proposals, 1);
+			assertEquals(List.of("First Proposal", "Second Proposal"), proposalLabels(popup));
+			acceptProposal(popup, "Second Proposal");
 
-			assertTrue("Accepting a proposal closes the popup", popup.isDisposed());
 			assertEquals("Second Proposal", text.getText());
 			assertEquals("Second Proposal", model.getStringFeature());
 		});
-	}
-
-	/**
-	 * Presses the content assist shortcut, which opens the popup synchronously.
-	 */
-	private Shell openContentAssist(Text text) {
-		assertEquals("Shells before content assist", 0, getShell().getShells().length);
-		var shortcut = new Event();
-		shortcut.stateMask = SWT.CTRL;
-		shortcut.keyCode = ' ';
-		shortcut.character = ' ';
-		text.notifyListeners(SWT.KeyDown, shortcut);
-		assertEquals("Content assist popups", 1, getShell().getShells().length);
-		return getShell().getShells()[0];
-	}
-
-	private void accept(Table proposals, int index) {
-		proposals.setSelection(index);
-		proposals.notifyListeners(SWT.Selection, new Event());
-		proposals.notifyListeners(SWT.DefaultSelection, new Event());
 	}
 
 	/**

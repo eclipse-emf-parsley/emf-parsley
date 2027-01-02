@@ -27,6 +27,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import java.util.Arrays;
 import java.util.List;
 
 import org.eclipse.core.resources.IFile;
@@ -56,6 +57,7 @@ public class EmfParsleyEditableTableWorkbenchTest extends AbstractEmfParsleyWork
 
 	private static final String VIEW_ID = "org.eclipse.emf.parsley.tests.editabletable";
 	private static final String STRING_COLUMN = "stringFeature";
+	private static final String NEXT_COLUMN = "stringDataTypeFeature";
 	private static final String EDITED_VALUE = "revised text";
 
 	private IFile file;
@@ -99,17 +101,32 @@ public class EmfParsleyEditableTableWorkbenchTest extends AbstractEmfParsleyWork
 		awaitCellText(viewer, model, STRING_COLUMN, EDITED_VALUE);
 	}
 
+	/**
+	 * Delivers the mouse events to the listeners of the table. The viewer then commits
+	 * the pending edit before it opens the next editor. This does not show that the
+	 * platform moves the focus, which depends on the activation of the window.
+	 */
 	@Test
 	public void commitsPendingTextWhenAnotherCellIsClicked() {
-		var text = clickCell(STRING_COLUMN);
+		var table = viewer.getTable();
+		select(viewer, model);
+		waitUntil("layout of the table columns", 5000,
+				() -> Arrays.stream(table.getColumns()).allMatch(column -> column.getWidth() > 0));
+		table.notifyListeners(SWT.MouseDown, mousePressIn(STRING_COLUMN));
+		var text = assertAndGetOpenTextEditor();
+		var nextPress = mousePressIn(NEXT_COLUMN);
 		text.setText(EDITED_VALUE);
+		assertSame("The edit is still pending", text, assertAndGetOpenTextEditor());
 		assertNull(model.getStringFeature());
+		assertFalse(view.isDirty());
 
-		var nextText = clickCell("stringDataTypeFeature");
+		table.notifyListeners(SWT.MouseDown, nextPress);
 
-		assertNotSame("Another cell editor is open", text, nextText);
+		assertTrue("The previous editor is closed", text.isDisposed() || !text.isVisible());
+		assertNotSame("Another cell editor is open", text, assertAndGetOpenTextEditor());
 		assertEquals(EDITED_VALUE, model.getStringFeature());
 		assertTrue(view.isDirty());
+		awaitCellText(viewer, model, STRING_COLUMN, EDITED_VALUE);
 	}
 
 	@Test
@@ -188,15 +205,11 @@ public class EmfParsleyEditableTableWorkbenchTest extends AbstractEmfParsleyWork
 	}
 
 	/**
-	 * Presses the mouse in a cell of the selected row, which opens its editor.
-	 *
-	 * @return the only visible text editor of the table
+	 * Scrolls to a cell and creates a mouse press in it, without changing the selection.
 	 */
-	private Text clickCell(String header) {
+	private Event mousePressIn(String header) {
 		var table = viewer.getTable();
-		select(viewer, model);
 		int column = assertAndGetColumnIndex(table, header);
-		waitUntil("layout of the column " + header, 5000, () -> table.getColumn(column).getWidth() > 0);
 		table.showColumn(table.getColumn(column));
 		var bounds = row().getBounds(column);
 		var press = new Event();
@@ -204,8 +217,12 @@ public class EmfParsleyEditableTableWorkbenchTest extends AbstractEmfParsleyWork
 		press.count = 1;
 		press.x = bounds.x + bounds.width / 2;
 		press.y = bounds.y + bounds.height / 2;
-		table.notifyListeners(SWT.MouseDown, press);
-		return assertAndGetUniqueDescendant(table, Text.class, Text::isVisible, "open editor of " + header);
+		return press;
+	}
+
+	private Text assertAndGetOpenTextEditor() {
+		assertTrue("The viewer has an active cell editor", viewer.isCellEditorActive());
+		return assertAndGetUniqueDescendant(viewer.getTable(), Text.class, Text::isVisible, "open text editor");
 	}
 
 	private void applyTextEdit(String header, String value) {

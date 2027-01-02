@@ -50,7 +50,11 @@ public class EmfValidationTargetToModelUpdateValueStrategy extends EMFUpdateValu
 	@Override
 	protected IStatus doSet(IObservableValue observableValue, Object value) {
 		// the modification must go into the model
-		super.doSet(observableValue, ("".equals(value) ? null : value));
+		IStatus writeStatus = super.doSet(observableValue, ("".equals(value) ? null : value));
+		if (!writeStatus.isOK()) {
+			// validating the model would not report that the write failed
+			return writeStatus;
+		}
 		// since we delegate validation to the EMF validator
 		return validationStatus();
 	}
