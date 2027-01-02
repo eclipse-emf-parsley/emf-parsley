@@ -205,6 +205,7 @@ public class EmfValidationTargetToModelUpdateValueStrategyTest extends AbstractE
 		initializeDatabindingInternal(feature, o, target);
 	}
 
+	@SuppressWarnings("unchecked")
 	private Binding initializeDatabindingInternal(EStructuralFeature feature, EObject o, ISWTObservableValue<?> target) {
 		return bindTarget(target, EMFEditProperties.value(editingDomain, feature).observe(o), o, feature);
 	}
@@ -213,6 +214,7 @@ public class EmfValidationTargetToModelUpdateValueStrategyTest extends AbstractE
 	 * Without an editing domain, a failed write throws in the observable. A command
 	 * stack does not report a rejected or failed command to the observable.
 	 */
+	@SuppressWarnings("unchecked")
 	private Binding bindWithoutEditingDomain(EStructuralFeature feature, EObject o, IObservableValue<?> target) {
 		return bindTarget(target, EMFProperties.value(feature).observe(o), o, feature);
 	}

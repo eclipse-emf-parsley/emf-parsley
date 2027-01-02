@@ -97,6 +97,7 @@ public class FormDetailReadOnlyCompositeTest extends AbstractEmfParsleyApplicati
 		});
 	}
 
+	@SuppressWarnings("unchecked")
 	@Test
 	public void ignoresValueThatIsNotAnObject() {
 		syncExecInRealmVoid(() -> {
