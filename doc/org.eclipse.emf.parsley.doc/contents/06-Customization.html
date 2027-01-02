@@ -1147,6 +1147,32 @@ that can be used for databinding. Here&apos;s an example:
 </div>
 </div>
 </p>
+<p>
+You can also customize what a control observes, with a method whose name starts with <em>&apos;observe&apos;</em>.
+It must accept as parameters the <a class="jdoc" href="http://download.eclipse.org/modeling/emf/emf/javadoc/2.10.0/org/eclipse/emf/edit/domain/EditingDomain.html" title="View JavaDoc"><abbr title="org.eclipse.emf.edit.domain.EditingDomain" >EditingDomain</abbr></a> <a class="srcLink" href="https://github.com/eclipse/emf/blob/R2_9_0/plugins/org.eclipse.emf.ecore/src/org/eclipse/emf/edit/domain/EditingDomain.java" title="View Source Code" >(src)</a>, which can be null,
+and the object of the form.
+The superclass&apos; method <em>createDefaultFeatureObservable</em> creates the same observable that is
+used by default, for the object and the feature that you specify.
+In this example, the control shows and edits the books of another library:
+</p>
+<p>
+<div class="literallayout">
+<div class="incode">
+<p class="code">
+<span class="keyword">public</span>&nbsp;IObservableValue&lt;?&gt;&nbsp;observe_Library_books(EditingDomain&nbsp;domain,&nbsp;Library&nbsp;library)&nbsp;{<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="keyword">return</span>&nbsp;createDefaultFeatureObservable(anotherLibrary,&nbsp;LibraryPackage.Literals.LIBRARY__BOOKS);<br/>
+}<br/>
+</p>
+</div>
+</div>
+</p>
+<p>
+Use this method for many-valued features, instead of returning the observable of
+<em>EMFProperties.value</em> or <em>EMFEditProperties.value</em>.  The value of those observables is the
+list of the object itself, so they do not report changes of its contents: the control would show old contents,
+and accepting its dialog could remove values that were added to the model in the meantime.
+The framework uses the observable that you return as it is, and does not correct it.
+</p>
 <a name="DialogControFactory"></a>
 <h3>Dialog Control Factory</h3>
 <p>

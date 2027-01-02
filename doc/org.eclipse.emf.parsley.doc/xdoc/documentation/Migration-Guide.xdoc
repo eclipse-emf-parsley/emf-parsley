@@ -15,6 +15,12 @@ e[ResourceSaveStrategy]. In a shared editing domain, a successful save advances
 the shared command stack's save point. Edits to other resources on that stack
 can therefore remain unsaved even when the stack reports that it is clean.
 
+The default control of a many-valued feature now follows changes of the model.
+If your custom e[ControlFactory] has an e[observe] method for a many-valued feature that returns
+the observable of e[EMFProperties.value] or e[EMFEditProperties.value], it is not corrected
+automatically: use e[createDefaultFeatureObservable] instead
+(see ref:FormControlFactory[Form Control Factory]).
+
 section:VersionOne[From 0.7.0 to 1.0.0]
 
 ul[

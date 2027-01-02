@@ -24,8 +24,11 @@ import static org.junit.Assert.assertEquals;
 import java.util.List;
 import java.util.function.Consumer;
 
+import org.eclipse.core.databinding.observable.value.IObservableValue;
 import org.eclipse.emf.ecore.EStructuralFeature;
 import org.eclipse.emf.ecore.resource.Resource;
+import org.eclipse.emf.edit.domain.EditingDomain;
+import org.eclipse.emf.parsley.composite.DialogControlFactory;
 import org.eclipse.emf.parsley.composite.FormControlFactory;
 import org.eclipse.emf.parsley.composite.MultipleFeatureControl;
 import org.eclipse.emf.parsley.composite.ProposalCreator;
@@ -212,6 +215,34 @@ public class MultipleFeatureControlTest extends AbstractEmfParsleyApplicationTes
 		});
 	}
 
+	@Test
+	public void customObservableUpdatesSummaryAndPreservesModelReferences() {
+		syncExecInRealmVoid(() -> {
+			var observed = createReferenceFieldObservingAnotherObject();
+			observed.getMultiReferenceFeature().add(customCandidate);
+			assertEquals("Class With Name Custom candidate", field.getLabel().getText());
+
+			openDialog(shell -> {
+				addChoice(shell, candidate);
+				pressDialogButton(shell, "OK");
+			});
+
+			assertEquals(List.of(customCandidate, candidate), observed.getMultiReferenceFeature());
+			assertEquals(List.of(), owner.getMultiReferenceFeature());
+		});
+	}
+
+	@Test
+	public void customObservableStopsObservingModelWhenFieldIsDisposed() {
+		syncExecInRealmVoid(() -> {
+			var observed = createReferenceFieldObservingAnotherObject();
+
+			field.dispose();
+
+			assertEquals(List.of(), observed.eAdapters());
+		});
+	}
+
 	protected Resource createResource() {
 		return fixtures.createResourceInResouceSet();
 	}
@@ -220,9 +251,41 @@ public class MultipleFeatureControlTest extends AbstractEmfParsleyApplicationTes
 		field = (MultipleFeatureControl) createControl(factory, CLASS_FOR_CONTROLS__MULTI_REFERENCE_FEATURE);
 	}
 
+	/**
+	 * Creates the field for {@link #owner} with a custom <code>observe_</code> method
+	 * that observes the same feature of another object.
+	 *
+	 * @return the observed object
+	 */
+	protected ClassForControls createReferenceFieldObservingAnotherObject() {
+		var observed = TestmodelsFactory.eINSTANCE.createClassForControls();
+		var customFactory = new AnotherObjectControlFactory(observed);
+		initialize(customFactory, owner);
+		field = (MultipleFeatureControl) createControl(customFactory, CLASS_FOR_CONTROLS__MULTI_REFERENCE_FEATURE);
+		return observed;
+	}
+
 	protected void openDialog(Consumer<Shell> interact) {
 		runWithExpectedDialog(getShell(), 5000, () -> pressButton(field.getButton()),
 				"Select -- Class For Controls", interact);
+	}
+
+	/**
+	 * Observes the multi reference feature of an object that is not the owner.
+	 *
+	 * @author Lorenzo Bettini
+	 */
+	public static class AnotherObjectControlFactory extends DialogControlFactory {
+		private final ClassForControls observed;
+
+		AnotherObjectControlFactory(ClassForControls observed) {
+			this.observed = observed;
+		}
+
+		public IObservableValue<?> observe_ClassForControls_multiReferenceFeature(EditingDomain domain,
+				ClassForControls owner) {
+			return createDefaultFeatureObservable(observed, CLASS_FOR_CONTROLS__MULTI_REFERENCE_FEATURE);
+		}
 	}
 
 	/**

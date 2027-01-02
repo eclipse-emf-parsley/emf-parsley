@@ -294,7 +294,26 @@ public abstract class AbstractControlFactory implements IWidgetFactory {
 		return retVal;
 	}
 
-	@SuppressWarnings({ "rawtypes", "unchecked" })
+	/**
+	 * Creates the observable for the passed {@link EStructuralFeature} of the
+	 * {@link EObject} handled by this factory.
+	 *
+	 * With polymorphic dispatch, a custom method of the following shape is used, if
+	 * it exists and does not return null:
+	 *
+	 * <pre>
+	 * IObservableValue&lt;?&gt; observe_ClassName_featureName(EditingDomain domain, ClassName owner)
+	 * </pre>
+	 *
+	 * The observable returned by the custom method is used as it is. A custom method
+	 * for a many-valued feature should create it with
+	 * {@link #createDefaultFeatureObservable(EObject, EStructuralFeature)}.
+	 *
+	 * @param feature the {@link EStructuralFeature} to observe
+	 * @param withPolymorphicDispatch whether to look for a custom method
+	 * @return the observable of the custom method, or the default one
+	 */
+	@SuppressWarnings("rawtypes")
 	protected IObservableValue createFeatureObserveable(final EStructuralFeature feature, boolean withPolymorphicDispatch) {
 		if (withPolymorphicDispatch) {
 			IObservableValue source = polymorphicCreateObserveable(domain, feature);
@@ -302,13 +321,47 @@ public abstract class AbstractControlFactory implements IWidgetFactory {
 				return source;
 			}
 		}
+		return createDefaultFeatureObservable(owner, feature);
+	}
+
+	/**
+	 * Creates the observable that this factory uses by default for a feature,
+	 * without polymorphic dispatch. Custom <code>observe_</code> methods can use it,
+	 * for example, to observe the feature of an object that is not the owner:
+	 *
+	 * <pre>
+	 * public IObservableValue&lt;?&gt; observe_Library_books(EditingDomain domain, Library library) {
+	 * 	return createDefaultFeatureObservable(anotherLibrary, LibraryPackage.Literals.LIBRARY__BOOKS);
+	 * }
+	 * </pre>
+	 *
+	 * Values are set with commands if this factory has an {@link EditingDomain}, and
+	 * directly otherwise.
+	 *
+	 * For a many-valued feature, the value is a copy of the list, and the observable
+	 * reports each change of its contents. The observables of {@link EMFProperties}
+	 * and {@link EMFEditProperties} are not sufficient in that case: their value is
+	 * the list of the object itself, so they do not report changes of its contents.
+	 * The control would show old contents, and accepting its dialog could remove
+	 * values added to the model in the meantime.
+	 *
+	 * This must be called in the realm of the control, after this factory has been
+	 * initialized. The observable stops listening to the object when its binding is
+	 * disposed.
+	 *
+	 * @param object  the object to observe
+	 * @param feature a feature of the object
+	 * @return a new observable
+	 * @since 1.21
+	 */
+	protected IObservableValue<?> createDefaultFeatureObservable(EObject object, EStructuralFeature feature) {
 		IEMFValueProperty property = domain != null
 				? EMFEditProperties.value(domain, feature)
 				: EMFProperties.value(feature);
 		if (feature.isMany()) {
-			return new FeatureListSnapshotProperty(property).observe(owner);
+			return new FeatureListSnapshotProperty(property).observe(object);
 		}
-		return property.observe(owner);
+		return property.observe(object);
 	}
 
 	@SuppressWarnings("rawtypes")

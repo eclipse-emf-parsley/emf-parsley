@@ -67,4 +67,21 @@ public class MultipleFeatureControlWithEditingDomainTest extends MultipleFeature
 					field.getLabel().getText());
 		});
 	}
+
+	@Test
+	public void customObservableIsEditedWithCommands() {
+		syncExecInRealmVoid(() -> {
+			var observed = createReferenceFieldObservingAnotherObject();
+			observed.getMultiReferenceFeature().add(customCandidate);
+			openDialog(shell -> {
+				addChoice(shell, candidate);
+				pressDialogButton(shell, "OK");
+			});
+
+			getEditingDomain().getCommandStack().undo();
+
+			assertEquals(List.of(customCandidate), observed.getMultiReferenceFeature());
+			assertEquals("Class With Name Custom candidate", field.getLabel().getText());
+		});
+	}
 }
