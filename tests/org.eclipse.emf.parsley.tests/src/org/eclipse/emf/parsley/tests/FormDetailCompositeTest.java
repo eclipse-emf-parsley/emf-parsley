@@ -14,6 +14,7 @@ package org.eclipse.emf.parsley.tests;
 
 import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.assertAndGetBoundControl;
 import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.assertAndGetUniqueDescendant;
+import static org.eclipse.emf.parsley.tests.ModelObserverTestSupport.modelObservers;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_FOR_CONTROLS;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_FOR_CONTROLS__STRING_FEATURE;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_WITH_NAME__NAME;
@@ -24,10 +25,7 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.List;
 
-import org.eclipse.emf.common.notify.Adapter;
-import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.edit.domain.EditingDomain;
-import org.eclipse.emf.edit.provider.ItemProviderAdapter;
 import org.eclipse.emf.parsley.EmfParsleyJavaGuiceModule;
 import org.eclipse.emf.parsley.composite.AbstractControlFactory;
 import org.eclipse.emf.parsley.composite.FormControlFactory;
@@ -237,16 +235,6 @@ public class FormDetailCompositeTest extends AbstractEmfParsleyApplicationTest {
 			assertEquals("Changed",
 					assertAndGetBoundControl(otherForm, Text.class, owner, CLASS_WITH_NAME__NAME).getText());
 		});
-	}
-
-	/**
-	 * Returns the adapters that observe the object for a form. Item providers are
-	 * excluded, because they belong to the adapter factory of the label provider.
-	 */
-	static List<Adapter> modelObservers(EObject object) {
-		return object.eAdapters().stream()
-				.filter(adapter -> !(adapter instanceof ItemProviderAdapter))
-				.toList();
 	}
 
 	/**

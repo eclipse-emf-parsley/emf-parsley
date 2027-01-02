@@ -11,6 +11,7 @@ package org.eclipse.emf.parsley.ui.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.CellEditorAssertions.assertEditingCompleted;
 import static org.eclipse.emf.parsley.junit4.ui.util.CellEditorAssertions.assertAndGetActiveEditorControl;
+import static org.eclipse.emf.parsley.junit4.ui.util.ControlAssertions.assertAndGetUniqueDescendant;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.columnHeaders;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetColumnIndex;
@@ -21,6 +22,7 @@ import static org.eclipse.emf.parsley.junit4.util.CommandAssertions.assertAndGet
 import static org.eclipse.emf.parsley.tests.views.ObservingTableViewerCellEditorFactory.captureCellEditor;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -37,6 +39,8 @@ import org.eclipse.emf.parsley.tests.views.library.LibraryFixtures;
 import org.eclipse.emf.parsley.ui.junit4.parsley.AbstractEmfParsleyWorkbenchTest;
 import org.eclipse.emf.parsley.views.SaveableTableView;
 import org.eclipse.jface.viewers.TableViewer;
+import org.eclipse.swt.SWT;
+import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.TableItem;
 import org.eclipse.swt.widgets.Text;
 import org.junit.After;
@@ -93,6 +97,19 @@ public class EmfParsleyEditableTableWorkbenchTest extends AbstractEmfParsleyWork
 		applyTextEdit(STRING_COLUMN, EDITED_VALUE);
 
 		awaitCellText(viewer, model, STRING_COLUMN, EDITED_VALUE);
+	}
+
+	@Test
+	public void commitsPendingTextWhenAnotherCellIsClicked() {
+		var text = clickCell(STRING_COLUMN);
+		text.setText(EDITED_VALUE);
+		assertNull(model.getStringFeature());
+
+		var nextText = clickCell("stringDataTypeFeature");
+
+		assertNotSame("Another cell editor is open", text, nextText);
+		assertEquals(EDITED_VALUE, model.getStringFeature());
+		assertTrue(view.isDirty());
 	}
 
 	@Test
@@ -168,6 +185,27 @@ public class EmfParsleyEditableTableWorkbenchTest extends AbstractEmfParsleyWork
 				saveView();
 			}
 		}
+	}
+
+	/**
+	 * Presses the mouse in a cell of the selected row, which opens its editor.
+	 *
+	 * @return the only visible text editor of the table
+	 */
+	private Text clickCell(String header) {
+		var table = viewer.getTable();
+		select(viewer, model);
+		int column = assertAndGetColumnIndex(table, header);
+		waitUntil("layout of the column " + header, 5000, () -> table.getColumn(column).getWidth() > 0);
+		table.showColumn(table.getColumn(column));
+		var bounds = row().getBounds(column);
+		var press = new Event();
+		press.button = 1;
+		press.count = 1;
+		press.x = bounds.x + bounds.width / 2;
+		press.y = bounds.y + bounds.height / 2;
+		table.notifyListeners(SWT.MouseDown, press);
+		return assertAndGetUniqueDescendant(table, Text.class, Text::isVisible, "open editor of " + header);
 	}
 
 	private void applyTextEdit(String header, String value) {

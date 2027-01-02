@@ -119,4 +119,23 @@
             restorable="true">
       </view>
    </extension>
+   <extension
+         point="org.eclipse.ui.editors">
+      <editor
+            class="org.eclipse.emf.parsley.tests.views.library.UndoableDialogEditorExecutableExtensionFactory:org.eclipse.emf.parsley.editors.EmfTreeEditor"
+            contributorClass="org.eclipse.emf.parsley.tests.views.library.UndoableDialogEditorExecutableExtensionFactory:org.eclipse.emf.parsley.editors.EmfParsleyEditorActionBarContributor"
+            default="false"
+            extensions="extlibrary"
+            id="org.eclipse.emf.parsley.tests.views.undoabledialogeditor"
+            name="Library Editor With Undoable Dialog">
+      </editor>
+      <editor
+            class="org.eclipse.emf.parsley.tests.views.library.CustomMenuEditorExecutableExtensionFactory:org.eclipse.emf.parsley.editors.EmfTreeEditor"
+            contributorClass="org.eclipse.emf.parsley.tests.views.library.CustomMenuEditorExecutableExtensionFactory:org.eclipse.emf.parsley.editors.EmfParsleyEditorActionBarContributor"
+            default="false"
+            extensions="extlibrary"
+            id="org.eclipse.emf.parsley.tests.views.custommenueditor"
+            name="Library Editor With Custom Menu">
+      </editor>
+   </extension>
 </plugin>

@@ -36,6 +36,7 @@ import org.eclipse.emf.parsley.edit.IEditingStrategy;
 import org.eclipse.emf.parsley.edit.TextUndoRedo;
 import org.eclipse.emf.parsley.internal.databinding.DataBindingHelper;
 import org.eclipse.emf.parsley.internal.databinding.FeatureListSnapshotProperty;
+import org.eclipse.emf.parsley.internal.databinding.UnsetReferenceObservable;
 import org.eclipse.emf.parsley.runtime.util.PolymorphicDispatcherExtensions;
 import org.eclipse.emf.parsley.ui.provider.ComboViewerLabelProvider;
 import org.eclipse.emf.parsley.ui.provider.FeatureLabelCaptionProvider;
@@ -336,7 +337,8 @@ public abstract class AbstractControlFactory implements IWidgetFactory {
 	 * </pre>
 	 *
 	 * Values are set with commands if this factory has an {@link EditingDomain}, and
-	 * directly otherwise.
+	 * directly otherwise. In both cases, {@link SetCommand#UNSET_VALUE} unsets a
+	 * single-valued reference.
 	 *
 	 * For a many-valued feature, the value is a copy of the list, and the observable
 	 * reports each change of its contents. The observables of {@link EMFProperties}
@@ -354,12 +356,16 @@ public abstract class AbstractControlFactory implements IWidgetFactory {
 	 * @return a new observable
 	 * @since 1.21
 	 */
+	@SuppressWarnings("unchecked")
 	protected IObservableValue<?> createDefaultFeatureObservable(EObject object, EStructuralFeature feature) {
 		IEMFValueProperty property = domain != null
 				? EMFEditProperties.value(domain, feature)
 				: EMFProperties.value(feature);
 		if (feature.isMany()) {
 			return new FeatureListSnapshotProperty(property).observe(object);
+		}
+		if (domain == null && feature instanceof EReference reference) {
+			return new UnsetReferenceObservable(property.observe(object), object, reference);
 		}
 		return property.observe(object);
 	}
@@ -446,7 +452,7 @@ public abstract class AbstractControlFactory implements IWidgetFactory {
 		}
 		if (featureHelper.hasPredefinedProposals(feature) && !isReadonly()) {
 			if (!featureHelper.isEnum(feature)) {
-				// empty item for setting reference to null
+				// empty item for unsetting the reference
 				// see https://bugs.eclipse.org/bugs/show_bug.cgi?id=490463
 				proposals.add(0, SetCommand.UNSET_VALUE);
 			}

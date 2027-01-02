@@ -173,6 +173,37 @@ public class TableCellEditingTest extends AbstractEmfParsleyApplicationTest {
 	}
 
 	@Test
+	public void cancelsPendingTextOnEscape() {
+		var text = activateText(CLASS_FOR_CONTROLS__STRING_FEATURE_WITH_DEFAULT, "default");
+		text.setText("discard this edit");
+		var escape = new Event();
+		escape.character = SWT.ESC;
+		escape.keyCode = SWT.ESC;
+
+		text.notifyListeners(SWT.KeyDown, escape);
+
+		assertDefaultStringUnchanged();
+		assertFalse(domain.getCommandStack().canUndo());
+	}
+
+	/**
+	 * Delivers the event that SWT sends when the editor loses the focus. It does not
+	 * move the focus, which would depend on the activation of the test's window.
+	 */
+	@Test
+	public void commitsPendingTextOnFocusOutEvent() {
+		var text = activateText(CLASS_FOR_CONTROLS__STRING_FEATURE, "");
+		text.setText("keep this edit");
+		assertNull(model.getStringFeature());
+
+		text.notifyListeners(SWT.FocusOut, new Event());
+
+		assertEditingCompleted(viewer, cellEditorFactory.editor);
+		assertEquals("keep this edit", model.getStringFeature());
+		assertUpdatedCell(CLASS_FOR_CONTROLS__STRING_FEATURE, "keep this edit");
+	}
+
+	@Test
 	public void appliesUnchangedDefaultWithoutWriting() {
 		var writes = new AdapterImpl() {
 			int count;

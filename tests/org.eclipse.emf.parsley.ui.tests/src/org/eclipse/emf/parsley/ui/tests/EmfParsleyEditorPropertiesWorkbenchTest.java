@@ -8,6 +8,7 @@
  *******************************************************************************/
 package org.eclipse.emf.parsley.ui.tests;
 
+import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.doubleClick;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.expandTreeItem;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.selectTreeItem;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertProperty;
@@ -149,6 +150,24 @@ public class EmfParsleyEditorPropertiesWorkbenchTest extends AbstractLibraryWork
 	}
 
 	@Test
+	public void opensPropertiesOnDoubleClickInEditor() throws Exception {
+		var source = openLibraryEditorFixture();
+		select(source.tree(), source.library());
+
+		assertDoubleClickOpensProperties(source.tree().getTree());
+	}
+
+	@Test
+	public void opensPropertiesOnDoubleClickInOutline() throws Exception {
+		var source = openLibraryEditorFixture();
+		var outline = openView(IPageLayout.ID_OUTLINE, ContentOutline.class);
+		var outlinePage = assertAndGetDisplayedOutlinePage(outline, source.editor());
+		selectTreeItem(outlineLibraryItem(outlinePage, source));
+
+		assertDoubleClickOpensProperties((Tree) outlinePage.getControl());
+	}
+
+	@Test
 	public void usesSecondaryPropertiesWithUnpinnedPrimary() throws Exception {
 		assertSecondaryReceivesSelections(false);
 	}
@@ -235,6 +254,18 @@ public class EmfParsleyEditorPropertiesWorkbenchTest extends AbstractLibraryWork
 		seedProperties(true, true);
 		var failure = assertThrows(AssertionError.class, this::openProperties);
 		assertTrue(failure.getMessage(), failure.getMessage().contains("The secondary Properties instance is already open"));
+	}
+
+	private void assertDoubleClickOpensProperties(Tree tree) {
+		assertNull("Unexpected existing primary Properties",
+				getActivePage().findViewReference(IPageLayout.ID_PROP_SHEET));
+		try {
+			doubleClick(tree);
+
+			assertTrue("Properties is the active part", getActivePage().getActivePart() instanceof PropertySheet);
+		} finally {
+			closeView(IPageLayout.ID_PROP_SHEET);
+		}
 	}
 
 	private void assertSecondaryReceivesSelections(boolean pinned) throws Exception {

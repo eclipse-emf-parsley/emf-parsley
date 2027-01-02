@@ -10,6 +10,7 @@
 package org.eclipse.emf.parsley.junit4.tests;
 
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.expandTreeItem;
+import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.doubleClick;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.selectTreeItem;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertLabelSnapshot;
@@ -131,6 +132,24 @@ public class ViewerAssertionsTest extends AbstractEmfParsleyShellBasedTest {
 			assertEquals(List.of(second), events);
 			first.dispose();
 			assertThrows(AssertionError.class, () -> selectTreeItem(first));
+		});
+	}
+
+	@Test
+	public void deliversOneDoubleClickWithoutChangingSelection() {
+		syncExecVoid(() -> {
+			var tree = new Tree(getShell(), SWT.NONE);
+			var selected = new TreeItem(tree, SWT.NONE);
+			tree.setSelection(selected);
+			var buttons = new ArrayList<Integer>();
+			tree.addListener(SWT.MouseDoubleClick, event -> buttons.add(event.button));
+
+			doubleClick(tree);
+
+			assertEquals(List.of(1), buttons);
+			assertArrayEquals(new TreeItem[] { selected }, tree.getSelection());
+			tree.dispose();
+			assertThrows(AssertionError.class, () -> doubleClick(tree));
 		});
 	}
 

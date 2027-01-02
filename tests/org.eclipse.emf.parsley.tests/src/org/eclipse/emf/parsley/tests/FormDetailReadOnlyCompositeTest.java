@@ -11,7 +11,7 @@ package org.eclipse.emf.parsley.tests;
 
 import static org.eclipse.emf.parsley.examples.library.EXTLibraryPackage.Literals.BOOK__AUTHOR;
 import static org.eclipse.emf.parsley.junit4.parsley.BoundControlLookup.assertAndGetBoundControl;
-import static org.eclipse.emf.parsley.tests.FormDetailCompositeTest.modelObservers;
+import static org.eclipse.emf.parsley.tests.ModelObserverTestSupport.modelObservers;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;

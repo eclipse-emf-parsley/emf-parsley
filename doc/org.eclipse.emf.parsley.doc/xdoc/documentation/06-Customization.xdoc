@@ -863,6 +863,12 @@ The method must accept as parameters the e[Source Observable] and the e[feature]
 the superclass' method e[bindValue] can be used for databinding.
 The codeRef[org.eclipse.emf.parsley.util.DatabindingUtil] utility class can be used
 for creating the target observable.
+
+The binding ends when its target observable is disposed.
+The observables created by e[DatabindingUtil] are disposed with their widget.
+If you use another target observable, dispose it when the control is disposed;
+otherwise the binding can keep listening to the model after the form is closed.
+
 Here's an example
 
 code[Java][

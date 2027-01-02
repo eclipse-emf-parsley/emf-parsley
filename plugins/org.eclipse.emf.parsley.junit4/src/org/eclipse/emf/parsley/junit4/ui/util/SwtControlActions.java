@@ -66,6 +66,25 @@ public final class SwtControlActions {
 	}
 
 	/**
+	 * Delivers one SWT double-click event of the first mouse button.
+	 *
+	 * This is not a complete mouse gesture: it delivers no mouse down or up, and
+	 * changes neither the selection, the focus nor the active shell. Establish any
+	 * of these that the listeners under test depend on before calling it, for
+	 * example with {@link #selectTreeItem(TreeItem)}. The event has no location.
+	 * If a listener opens a blocking dialog, this method returns after it closes.
+	 *
+	 * @param control the live, enabled control on the caller's SWT thread
+	 * @throws AssertionError if the control is unavailable
+	 */
+	public static void doubleClick(Control control) {
+		requireEnabledControl(control);
+		var event = new Event();
+		event.button = 1;
+		control.notifyListeners(SWT.MouseDoubleClick, event);
+	}
+
+	/**
 	 * Selects a live tree item as the only selection and delivers one SWT
 	 * selection event for it, as a click on the item would.
 	 *

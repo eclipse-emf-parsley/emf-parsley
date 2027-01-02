@@ -4,48 +4,6 @@
    	<extension
          point="org.eclipse.ui.editors">
       <editor
-            class="org.eclipse.emf.parsley.tests.swtbot.factories.OpenFormDialogMouseEventExecutableExtensionFactory:org.eclipse.emf.parsley.editors.EmfTreeEditor"
-            contributorClass="org.eclipse.emf.parsley.tests.swtbot.factories.OpenFormDialogMouseEventExecutableExtensionFactory:org.eclipse.emf.parsley.editors.EmfParsleyEditorActionBarContributor"
-            default="false"
-            id="org.eclipse.emf.parsley.openFormDialogOnDoubleClick"
-            name="EMF Tree Editor Opening Form Dialog">
-         <contentTypeBinding
-               contentTypeId="org.eclipse.emf.ecore.xmi">
-         </contentTypeBinding>
-      </editor>
-   </extension>
-
-   	<extension
-         point="org.eclipse.ui.editors">
-      <editor
-            class="org.eclipse.emf.parsley.tests.swtbot.factories.OpenDialogMouseEventExecutableExtensionFactory:org.eclipse.emf.parsley.editors.EmfTreeEditor"
-            contributorClass="org.eclipse.emf.parsley.tests.swtbot.factories.OpenDialogMouseEventExecutableExtensionFactory:org.eclipse.emf.parsley.editors.EmfParsleyEditorActionBarContributor"
-            default="false"
-            id="org.eclipse.emf.parsley.openDialogOnDoubleClick"
-            name="EMF Tree Editor Opening Dialog">
-         <contentTypeBinding
-               contentTypeId="org.eclipse.emf.ecore.xmi">
-         </contentTypeBinding>
-      </editor>
-   </extension>
-
-   	<extension
-         point="org.eclipse.ui.editors">
-      <editor
-            class="org.eclipse.emf.parsley.tests.swtbot.factories.UndoableEditingStrategyExecutableExtensionFactory:org.eclipse.emf.parsley.editors.EmfTreeEditor"
-            contributorClass="org.eclipse.emf.parsley.tests.swtbot.factories.UndoableEditingStrategyExecutableExtensionFactory:org.eclipse.emf.parsley.editors.EmfParsleyEditorActionBarContributor"
-            default="false"
-            id="org.eclipse.emf.parsley.openDialogUndoable"
-            name="EMF Tree Editor Dialog Undoable">
-         <contentTypeBinding
-               contentTypeId="org.eclipse.emf.ecore.xmi">
-         </contentTypeBinding>
-      </editor>
-   </extension>
-   
-   	<extension
-         point="org.eclipse.ui.editors">
-      <editor
             class="org.eclipse.emf.parsley.tests.swtbot.factories.CustomLabelExecutableExtensionFactory:org.eclipse.emf.parsley.editors.EmfTreeEditor"
             contributorClass="org.eclipse.emf.parsley.tests.swtbot.factories.CustomLabelExecutableExtensionFactory:org.eclipse.emf.parsley.editors.EmfParsleyEditorActionBarContributor"
             default="false"
@@ -116,17 +74,6 @@
        </editor>
     </extension>
     <extension
-          point="org.eclipse.ui.editors">
-       <editor
-             class="org.eclipse.emf.parsley.tests.swtbot.factories.CustomMenuBuilderLibraryExecutableExtensionFactory:org.eclipse.emf.parsley.tests.swtbot.editors.TestEditor"
-             contributorClass="org.eclipse.emf.parsley.tests.swtbot.factories.CustomMenuBuilderLibraryExecutableExtensionFactory:org.eclipse.emf.parsley.editors.EmfParsleyEditorActionBarContributor"
-             default="false"
-             extensions="extlibrary"
-             id="org.eclipse.emf.parsley.customMenuLibrary"
-             name="EMF Custom Menu Library Editor">
-       </editor>
-    </extension>
-    <extension
           point="org.eclipse.ui.views">
        <view
              category="org.eclipse.emf.parsley"
@@ -147,13 +94,6 @@
              class="org.eclipse.emf.parsley.tests.swtbot.factories.editabletable.EditableTableLibraryExecutableExtensionFactory:org.eclipse.emf.parsley.tests.views.library.TestSaveableResourceTableView"
              id="org.eclipse.emf.parsley.tests.swtbot.views.testeditabletableview"
              name="Library Test Editable Table View"
-             restorable="true">
-       </view>
-       <view
-             category="org.eclipse.emf.parsley"
-             class="org.eclipse.emf.parsley.tests.swtbot.factories.CustomProposalCreatorExecutableExtensionFactory:org.eclipse.emf.parsley.views.OnSelectionFormView"
-             id="org.eclipse.emf.parsley.tests.swtbot.views.customproposalsformview"
-             name="Custom Proposals Form View"
              restorable="true">
        </view>
     </extension>

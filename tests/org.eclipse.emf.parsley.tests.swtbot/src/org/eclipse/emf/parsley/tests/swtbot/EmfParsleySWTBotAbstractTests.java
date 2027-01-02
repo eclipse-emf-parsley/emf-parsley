@@ -52,7 +52,6 @@ import org.eclipse.emf.parsley.examples.library.Library;
 import org.eclipse.emf.parsley.examples.views.EmfParsleyExamplesViewsActivator;
 import org.eclipse.emf.parsley.junit4.ui.util.ImageTester;
 import org.eclipse.emf.parsley.tests.swtbot.activator.EmfParsleySwtBotTestsActivator;
-import org.eclipse.emf.parsley.tests.views.library.TestOnSelectionLibraryTreeViewWithResourceURI;
 import org.eclipse.emf.parsley.util.ActionBarsUtils;
 import org.eclipse.emf.parsley.views.AbstractSaveableView;
 import org.eclipse.jface.action.IStatusLineManager;
@@ -65,7 +64,6 @@ import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
-import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.MenuItem;
 import org.eclipse.swt.widgets.Tree;
 import org.eclipse.swt.widgets.TreeItem;
@@ -126,15 +124,9 @@ public abstract class EmfParsleySWTBotAbstractTests {
 
 	protected static final String WRITER_NAME = "Lorenzo Bettini";
 
-	protected static final String BORROWER_LABEL = "Borrower Bar";
-
 	protected static final String CUSTOM_BORROWER_LABEL = "Borrower: Foo";
 
 	protected static final String BOOK_LABEL = "Book Lorenzo's Book";
-
-	protected static final String BOOK_LABEL_CUSTOM = "Book: Lorenzo's Book";
-
-	protected static final String BOOK_TITLE = "Lorenzo's Book";
 
 	protected static final String LIBRARY_LABEL = "Library My Library";
 
@@ -156,27 +148,15 @@ public abstract class EmfParsleySWTBotAbstractTests {
 
 	protected static final String TEST_CONTAINER_ELEMENT_TO_MOVE_LABEL = "Class With Name To Move";
 
-	protected static final String CLASS_FOR_CONTROLS_LABEL = "Class For Controls";
-
-	protected static final String STRING_FEATURE_LABEL = "String Feature";
-
 	protected static final String EMF_TREE_EDITOR = "EMF Tree Editor";
 
 	protected static final String EMF_TREE_EDITOR_XTEXT = "EMF Tree Editor Xtext";
 
 	protected static final String EMF_TREE_EDITOR_NO_MOUSE = "EMF Tree Editor No Mouse Events";
 
-	protected static final String EMF_TREE_EDITOR_OPEN_FORM_DIALOG = "EMF Tree Editor Opening Form Dialog";
-
-	protected static final String EMF_TREE_EDITOR_OPEN_DIALOG = "EMF Tree Editor Opening Dialog";
-
-	protected static final String EMF_TREE_EDITOR_OPEN_DIALOG_UNDOABLE = "EMF Tree Editor Dialog Undoable";
-
 	protected static final String EMF_TREE_EDITOR_CUSTOM_LABEL = "EMF Tree Editor Custom Label";
 
 	protected static final String EMF_CUSTOM_LIBRARY_EDITOR = "EMF Custom Library Editor";
-
-	protected static final String EMF_CUSTOM_MENU_LIBRARY_EDITOR = "EMF Custom Menu Library Editor";
 
 	protected static final String MY_EXTLIBRARY = "My.extlibrary";
 
@@ -199,25 +179,17 @@ public abstract class EmfParsleySWTBotAbstractTests {
 	protected static final String MY_PARSLEY_RELATIVE_PATH = MY_TEST_PROJECT
 			+ "/" + MY_PARSLEY;
 
-	protected static final String MY_EXT_LIBRARY_PLATFORM_URI = "platform:/resource/"
-			+ MY_EXTLIBRARY_RELATIVE_PATH;
-
 	protected static final String MY_PARSLEY_PLATFORM_URI = "platform:/resource/"
 			+ MY_PARSLEY_RELATIVE_PATH;
 
 	public static final String TEST_CONTAINER_RELATIVE_PATH = MY_TEST_PROJECT
 			+ "/" + TEST_CONTAINER;
 
-	protected static final String TEST_CONTAINER_PLATFORM_URI = "platform:/resource/"
-			+ TEST_CONTAINER_RELATIVE_PATH;
-
 	public static final String TEST_CONTAINER_FOR_DND_RELATIVE_PATH = MY_TEST_PROJECT
 			+ "/" + TEST_CONTAINER_FOR_DND;
 
 	protected static final String TEST_CONTAINER_FOR_DND_PLATFORM_URI = "platform:/resource/"
 			+ TEST_CONTAINER_FOR_DND_RELATIVE_PATH;
-
-	protected static final String HARDCODED_LIBRARY_PLATFORM_URI = TestOnSelectionLibraryTreeViewWithResourceURI.resourceUri;
 
 	protected static final String LIBRARY_ON_SELECTION_TREE_VIEW_WITH_RESOURCE_URI = "TestOnSelectionLibraryTreeViewWithResourceURI";
 
@@ -235,8 +207,6 @@ public abstract class EmfParsleySWTBotAbstractTests {
 
 	protected static final String TEST_SAVEABLE_TREE_FORM_VIEW = "Library Test Saveable Resource Tree Form View";
 
-	protected static final String TEST_SAVEABLE_TABLE_FORM_VIEW = "Library Test Saveable Resource Table Form View";
-
 	protected static final String TEST_SAVEABLE_TABLE_VIEW = "Library Test Saveable Table View";
 
 	protected static final String TEST_SAVEABLE_TREE_VIEW = "Library Test Saveable Tree View";
@@ -248,10 +218,6 @@ public abstract class EmfParsleySWTBotAbstractTests {
 	protected static final String TEST_SAVEABLE_VIEW_WITH_CUSTOM_CONTENT_PROVIDER = "Library Tree View With Custom Content Provider";
 
 	protected static final String TEST_SAVEABLE_VIEW_WITH_CUSTOM_ELEMENTS_CONTENT_PROVIDER = "Library Tree View With Custom Elements Content Provider";
-
-	protected static final String CUSTOM_PROPOSALS_FORM_VIEW = "Custom Proposals Form View";
-
-	protected static final String WRITER_S_ADDRESS_TEXT = "writer's address";
 
 	protected static final String ADDRESS_LABEL = "Address";
 
@@ -265,8 +231,6 @@ public abstract class EmfParsleySWTBotAbstractTests {
 
 	protected static final String AUTHOR_COLUMN_HEADER = "author";
 
-	protected static final String FIRSTNAME_LABEL = "First Name";
-
 	protected static final String FIRSTNAME_COLUMN_HEADER = "firstName";
 
 	protected static final String DAMAGED_LABEL = "Damaged";
@@ -279,34 +243,14 @@ public abstract class EmfParsleySWTBotAbstractTests {
 
 	protected static final String PEOPLE_LABEL = "people";
 
-	protected static final String PEOPLE_TEXT = WRITER_LABEL + ", "
-			+ BORROWER_LABEL;
-
 	protected static final String CUSTOM_PEOPLE_TEXT = WRITER_LABEL + ", "
 			+ CUSTOM_BORROWER_LABEL;
 
 	protected static final String ACTION_DELETE = "Delete";
 
-	protected static final String ACTION_VALIDATE = "Validate";
-
-	protected static final String ACTION_COPY = "Copy";
-
-	protected static final String ACTION_CUT = "Cut";
-
-	protected static final String ACTION_PASTE = "Paste";
-
 	// they have mnemonic so use a space after the string
-	protected static final String ACTION_REDO = "Redo ";
-
-	protected static final String ACTION_UNDO = "Undo ";
-
-	protected static final String BOOK_ON_TAPE = "Book On Tape";
 
 	protected static final String NEW_CHILD = "New Child";
-
-	protected static final String CUSTOM_NEW_BOOK = "New book";
-
-	protected static final String CUSTOM_NEW_BOOK_TITLE = "Book A new book";
 
 	protected static final String NEW_SIBLING = "New Sibling";
 
@@ -341,8 +285,6 @@ public abstract class EmfParsleySWTBotAbstractTests {
 	protected static final String TEST_MODEL_TREE_FORM_VIEW = "Test Model Tree Form View";
 
 	protected static final String TEST_MODEL_TREE_VIEW = "Test Model Tree View";
-
-	protected static final String TEST_MODEL_EDITABLE_TABLE_VIEW = "Test Model Editable Table View";
 
 	protected static final String NEW_OBJECT_FOR_VALIDATION = "Objects For Validation Class For Validation";
 
@@ -397,18 +339,10 @@ public abstract class EmfParsleySWTBotAbstractTests {
 				EmfParsleySwtBotTestsActivator.EMF_TREE_EDITOR_FOR_XTEXT);
 		editorNamesToId.put(EMF_TREE_EDITOR_NO_MOUSE,
 				EmfParsleySwtBotTestsActivator.EMF_TREE_EDITOR_NO_MOUSE_ID);
-		editorNamesToId.put(EMF_TREE_EDITOR_OPEN_FORM_DIALOG,
-				EmfParsleySwtBotTestsActivator.EMF_TREE_EDITOR_OPEN_FORM_DIALOG_ID);
-		editorNamesToId.put(EMF_TREE_EDITOR_OPEN_DIALOG,
-				EmfParsleySwtBotTestsActivator.EMF_TREE_EDITOR_OPEN_DIALOG_ID);
-		editorNamesToId.put(EMF_TREE_EDITOR_OPEN_DIALOG_UNDOABLE,
-				EmfParsleySwtBotTestsActivator.EMF_TREE_EDITOR_OPEN_DIALOG_UNDOABLE_ID);
 		editorNamesToId.put(EMF_TREE_EDITOR_CUSTOM_LABEL,
 				EmfParsleySwtBotTestsActivator.EMF_TREE_EDITOR_CUSTOM_LABEL);
 		editorNamesToId.put(EMF_CUSTOM_LIBRARY_EDITOR,
 				EmfParsleySwtBotTestsActivator.EMF_EDITOR_FOR_LIBRARY);
-		editorNamesToId.put(EMF_CUSTOM_MENU_LIBRARY_EDITOR,
-				EmfParsleySwtBotTestsActivator.EMF_EDITOR_FOR_MENU_LIBRARY);
 		
 		openJavaPerspective();
 		
@@ -601,12 +535,6 @@ public abstract class EmfParsleySWTBotAbstractTests {
 		}
 	}
 
-	protected void assertPropertyViewIsOpenedAndCloseIt() {
-		SWTBotView propertyView = bot.viewByTitle("Properties");
-		// bot.sleep(2000);
-		propertyView.close();
-	}
-
 	protected SWTBotTreeItem getLibraryWriterNode(SWTBotTreeItem editorTreeRoot) {
 		return getWriterNode(getLibraryNode(editorTreeRoot));
 	}
@@ -638,10 +566,6 @@ public abstract class EmfParsleySWTBotAbstractTests {
 		return treeItem.expand().getNode(LIBRARY_LABEL);
 	}
 
-	protected SWTBotTreeItem getLibraryModifiedNode(final SWTBotTreeItem treeItem) {
-		return treeItem.expand().getNode(LIBRARY_LABEL + " MODIFIED");
-	}
-
 	protected SWTBotTreeItem getWriterNode(final SWTBotTreeItem treeItem) {
 		return treeItem.expand().getNode(WRITER_LABEL);
 	}
@@ -658,15 +582,6 @@ public abstract class EmfParsleySWTBotAbstractTests {
 		return treeItem.expand().getNode(PARSLEY_MODULE_LABEL);
 	}
 
-	protected SWTBotTreeItem getClassForControlsNode(SWTBotTreeItem editorTreeRoot) {
-		return getTestContainerNode(editorTreeRoot).expand().
-				getNode(CLASS_FOR_CONTROLS_LABEL);
-	}
-
-	protected SWTBotTreeItem getTestContainerNode(final SWTBotTreeItem treeItem) {
-		return treeItem.expand().getNode(TEST_CONTAINER_LABEL);
-	}
-
 	protected void assertPropertyViewIsNotShown() {
 		try {
 			SWTBotView propertyView = bot.viewByTitle("Properties");
@@ -675,11 +590,6 @@ public abstract class EmfParsleySWTBotAbstractTests {
 		} catch (WidgetNotFoundException e) {
 			// OK!
 		}
-	}
-
-	protected SWTBotTreeItem getRootOfOutlineViewTree() {
-		SWTBotTree outlineTree = getRootOfTreeFromView(OUTLINE_VIEW);
-		return outlineTree.getTreeItem(MY_EXT_LIBRARY_PLATFORM_URI);
 	}
 
 	protected SWTBotTree getRootOfTreeFromView(String view) {
@@ -702,20 +612,6 @@ public abstract class EmfParsleySWTBotAbstractTests {
 			InterruptedException, IOException {
 		SWTBotEditor editor = openEmfEditorOnTestFile(
 				emfEditorContextMenuString, fileName);
-		SWTBotTree tree = editor.bot().tree();
-		return tree;
-	}
-
-	protected SWTBotTreeItem getRootOfTreeEditor(String emfEditorContextMenuString,
-			String treeRootLabel) 
-					throws CoreException, InvocationTargetException,
-						InterruptedException, IOException {
-		SWTBotTree tree = getEditorTree(emfEditorContextMenuString);
-		return tree.getTreeItem(treeRootLabel);
-	}
-
-	protected SWTBotTree getEditorTree(String emfEditorContextMenuString) {
-		SWTBotEditor editor = getEditor(emfEditorContextMenuString);
 		SWTBotTree tree = editor.bot().tree();
 		return tree;
 	}
@@ -905,7 +801,6 @@ public abstract class EmfParsleySWTBotAbstractTests {
 		expandNodeSync(bot.tree(), EMF_PARSLEY_CATEGORY, "Examples")
 				.select(exampleDescription);
 		bot.button("Next >").click();
-
 
 		bot.button("Finish").click();
 		waitForShellToClose(shell);
@@ -1194,18 +1089,6 @@ public abstract class EmfParsleySWTBotAbstractTests {
 		return getView(viewName);
 	}
 
-	/**
-	 * Opens a view and returns the table using the bot of the view.
-	 * 
-	 * @param viewName
-	 * @return
-	 */
-	protected SWTBotTable tableFromView(String viewName) {
-		SWTBotView openTestView = openTestView(viewName);
-		SWTBotTable table = openTestView.bot().table();
-		return table;
-	}
-
 	protected void waitForShellToClose(SWTBotShell shell) {
 		bot.waitUntil(shellCloses(shell), SWTBotPreferences.TIMEOUT);
 	}
@@ -1233,31 +1116,6 @@ public abstract class EmfParsleySWTBotAbstractTests {
 	protected SWTBotText redoShortcut(SWTBotText text) {
 		text.pressShortcut(SWT.CTRL | SWT.SHIFT, 'z');
 		return text;
-	}
-
-	/**
-	 * Delivers an {@link SWT#KeyDown} event directly to the listeners of the given
-	 * text widget. Call from the SWTBot test thread.
-	 * <p>
-	 * SWTBot's <code>pressShortcut</code> uses AWT Robot, which posts system-wide
-	 * key events. macOS can intercept them as global shortcuts (e.g., Ctrl+Space)
-	 * and silently discards them when the application that started the tests does
-	 * not have the Accessibility permission. This method does not depend on that,
-	 * but it bypasses native key handling, including key traversal.
-	 *
-	 * @param text the text widget that receives the event
-	 * @param stateMask the pressed modifier keys, or {@link SWT#NONE}
-	 * @param character the character of the pressed key, such as {@link SWT#ESC}
-	 */
-	protected void sendKeyDown(SWTBotText text, int stateMask, char character) {
-		UIThreadRunnable.syncExec(() -> {
-			var event = new Event();
-			event.stateMask = stateMask;
-			event.keyCode = character;
-			event.character = character;
-			event.doit = true;
-			text.widget.notifyListeners(SWT.KeyDown, event);
-		});
 	}
 
 	protected SWTBotView getView(String title) {
@@ -1294,16 +1152,6 @@ public abstract class EmfParsleySWTBotAbstractTests {
 	protected void getViewTableHeader(SWTBotView view, String tableHeader) {
 		SWTBotTable table = view.bot().table();
 		table.header(tableHeader);
-	}
-
-	protected void canAccessStandardEditingActions(SWTBotTreeItem libraryNode) {
-		contextMenu(libraryNode, ACTION_UNDO);
-		contextMenu(libraryNode, ACTION_REDO);
-		contextMenu(libraryNode, ACTION_VALIDATE);
-		contextMenu(libraryNode, ACTION_COPY);
-		contextMenu(libraryNode, ACTION_CUT);
-		contextMenu(libraryNode, ACTION_PASTE);
-		contextMenu(libraryNode, ACTION_DELETE);
 	}
 
 	protected void assertNoErrorsInProjectAfterAutoBuild() throws CoreException {
@@ -1418,26 +1266,6 @@ public abstract class EmfParsleySWTBotAbstractTests {
 		formbot.comboBox(WRITER_LABEL);
 	}
 
-	protected void assertFormControlsOfLibraryNode(SWTFormsBot formbot, boolean editable) {
-		formbot.label(ADDRESS_LABEL);
-		assertTextComponent(formbot, LIBRARY_S_ADDRESS_TEXT, editable);
-		formbot.comboBox(0); // for "parentBranch
-		// the label for 'people'
-		formbot.label(PEOPLE_LABEL);
-		// the inner label listing all the people, before the button "..."
-		formbot.label(PEOPLE_TEXT);
-	}
-
-	protected void assertDialogControlsOfLibraryNode(boolean editable) {
-		bot.label(ADDRESS_LABEL);
-		assertTextComponent(LIBRARY_S_ADDRESS_TEXT, editable);
-		bot.comboBox(0); // for "parentBranch
-		// the label for 'people'
-		bot.label(PEOPLE_LABEL);
-		// the inner label listing all the people, before the button "..."
-		bot.label(PEOPLE_TEXT);
-	}
-
 	protected void assertDialogControlsOfCustomLibraryNode(boolean editable) {
 		bot.label(ADDRESS_LABEL);
 		assertTextComponent(LIBRARY_S_ADDRESS_TEXT, editable);
@@ -1446,20 +1274,6 @@ public abstract class EmfParsleySWTBotAbstractTests {
 		bot.label(PEOPLE_LABEL);
 		// the inner label listing all the people, before the button "..."
 		bot.label(CUSTOM_PEOPLE_TEXT);
-	}
-
-	protected void assertFormControlsOfWriterNode(SWTFormsBot formbot, boolean editable) {
-		formbot.label(ADDRESS_LABEL);
-		assertTextComponent(formbot, WRITER_S_ADDRESS_TEXT, editable);
-		formbot.label(FIRSTNAME_LABEL);
-		formbot.button("..."); // for "books"
-	}
-
-	protected void assertDialogControlsOfWriterNode(boolean editable) {
-		bot.label(ADDRESS_LABEL);
-		assertTextComponent(WRITER_S_ADDRESS_TEXT, editable);
-		bot.label(FIRSTNAME_LABEL);
-		bot.button("..."); // for "books"
 	}
 
 	protected SWTBotEditor assertEditorNotDirty(String editorName) {
@@ -1486,10 +1300,6 @@ public abstract class EmfParsleySWTBotAbstractTests {
 			}
 		});
 		return editor;
-	}
-
-	protected void modifyFormText(SWTFormsBot formbot, String text) {
-		formbot.text(text).setText(text + " MODIFIED");
 	}
 
 	protected void modifyText(String text) {
@@ -1558,10 +1368,6 @@ public abstract class EmfParsleySWTBotAbstractTests {
 		assertEditorDirty(editorName);
 		getEditor(editorName).save();
 		assertEditorNotDirty(editorName);
-	}
-
-	protected SWTFormsBot formBotFromView(SWTBotView detailView) {
-		return new SWTFormsBot(detailView.getWidget());
 	}
 
 	protected SWTBotTreeItem expandNodeSync(final SWTBotTree tree, String...names) {
@@ -1640,10 +1446,6 @@ public abstract class EmfParsleySWTBotAbstractTests {
 		node.expand().getNode(childType);
 	}
 
-	protected void createNewSibling(SWTBotTreeItem node, String siblingType) {
-		clickOnContextMenu(node, NEW_SIBLING, siblingType);
-	}
-
 	protected void assertTableItemsSize(final SWTBotTable table, final int expectedSize) {
 		Display.getDefault().syncExec(new Runnable() {
 			@Override
@@ -1651,14 +1453,6 @@ public abstract class EmfParsleySWTBotAbstractTests {
 				assertEquals(expectedSize, table.widget.getItems().length);
 			}
 		});
-	}
-
-	protected void createNewSiblingAndSelectCreatedInTree(String view, String nodeForContextMenu, String sibling) {
-		final SWTBotTree rootOfTree = getRootOfTreeFromView(view);
-		final SWTBotTreeItem writerNode = rootOfTree.getTreeItem(nodeForContextMenu);
-		createNewSibling(writerNode, sibling);
-		// check that the element is created
-		rootOfTree.getTreeItem(sibling);
 	}
 
 	protected void createNewSiblingAndAssertTableSize(SWTBotTable table, int initialTableItemsSize, String sibling) {

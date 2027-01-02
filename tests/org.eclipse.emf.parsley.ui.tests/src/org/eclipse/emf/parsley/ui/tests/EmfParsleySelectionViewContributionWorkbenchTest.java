@@ -16,8 +16,10 @@ import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.pressButt
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.pressDialogButton;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtModalDialogs.runWithExpectedDialog;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertCellText;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertSameElementsIgnoringOrder;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertTableRowDataIgnoringOrder;
 import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.assertAndGetUniqueItemByData;
+import static org.eclipse.emf.parsley.junit4.ui.util.ViewerAssertions.displayedElements;
 import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertBookColumns;
 import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertBookRows;
 import static org.eclipse.emf.parsley.ui.tests.LibraryViewAssertions.assertBookTitle;
@@ -81,6 +83,19 @@ public class EmfParsleySelectionViewContributionWorkbenchTest extends AbstractLi
 		viewer.expandToLevel(resource, 1);
 		assertCellText(assertAndGetUniqueItemByData(resourceItem.getItems(), resource.getContents().getFirst()), 0,
 				"Library My Library");
+	}
+
+	@Test
+	public void treeReplacesResourceLoadedFromUriWithSelection() throws Exception {
+		var viewer = viewTreeViewer(openView("org.eclipse.emf.parsley.tests.views.libraryview",
+				TestOnSelectionLibraryTreeViewWithResourceURI.class));
+		viewer.expandAll();
+		var source = openLibraryEditorFixture();
+
+		publishSelection(source.editor(), source.tree(), source.library());
+
+		assertSame(source.library(), viewer.getInput());
+		assertSameElementsIgnoringOrder(source.library().eContents(), displayedElements(viewer));
 	}
 
 	@Test

@@ -17,7 +17,6 @@ import java.lang.reflect.InvocationTargetException;
 
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.swtbot.swt.finder.junit.SWTBotJunit4ClassRunner;
-import org.eclipse.swtbot.swt.finder.widgets.SWTBotTable;
 import org.eclipse.swtbot.swt.finder.widgets.SWTBotTreeItem;
 import org.junit.After;
 import org.junit.Before;
@@ -33,15 +32,12 @@ public class EmfParsleySaveableViewTests extends EmfParsleySWTBotAbstractTests {
 
 	boolean treeFormViewOpened = false;
 
-	boolean tableFormViewOpened = false;
-
 	boolean treeViewOpened = false;
 
 	@Before
 	public void runBefore() {
 		treeFormViewOpened = false;
 		treeViewOpened = false;
-		tableFormViewOpened = false;
 	}
 
 	@Override
@@ -49,8 +45,6 @@ public class EmfParsleySaveableViewTests extends EmfParsleySWTBotAbstractTests {
 	public void runAfterEveryTest() throws Exception {
 		if (treeFormViewOpened)
 			closeView(TEST_SAVEABLE_TREE_FORM_VIEW);
-		if (tableFormViewOpened)
-			closeView(TEST_SAVEABLE_TABLE_FORM_VIEW);
 		if (treeViewOpened)
 			closeView(TEST_SAVEABLE_TREE_VIEW);
 		super.runAfterEveryTest();
@@ -60,12 +54,6 @@ public class EmfParsleySaveableViewTests extends EmfParsleySWTBotAbstractTests {
 	public void doubleClickOpensDialogOnSaveableTreeFormView() throws Exception {
 		SWTBotTreeItem libraryNode = prepareSaveableTreeFormViewAndGetLibraryNode();
 		checkDoubleClickDialog(libraryNode, TEST_SAVEABLE_TREE_FORM_VIEW);
-	}
-
-	@Test
-	public void doubleClickOpensDialogOnSaveableTableFormView() throws Exception {
-		SWTBotTable table = prepareSaveableTableFormView();
-		checkDoubleClickDialog(table, TEST_SAVEABLE_TABLE_FORM_VIEW);
 	}
 
 	@Test
@@ -94,14 +82,6 @@ public class EmfParsleySaveableViewTests extends EmfParsleySWTBotAbstractTests {
 		assertDirtyThenSaveAndAssertNotDirty(viewName);
 	}
 
-	protected void checkDoubleClickDialog(SWTBotTable table, String viewName) {
-		table.doubleClick(0, 0);
-		bot.shell(BOOK_LABEL_CUSTOM);
-		modifyText(BOOK_TITLE);
-		bot.button("OK").click();
-		assertDirtyThenSaveAndAssertNotDirty(viewName);
-	}
-
 	protected SWTBotTreeItem prepareSaveableTreeFormViewAndGetLibraryNode()
 			throws CoreException, InvocationTargetException, InterruptedException, IOException {
 		createProjectAndTestFiles();
@@ -109,14 +89,6 @@ public class EmfParsleySaveableViewTests extends EmfParsleySWTBotAbstractTests {
 		treeFormViewOpened = true;
 		SWTBotTreeItem libraryNode = getRootOfTreeFromView(TEST_SAVEABLE_TREE_FORM_VIEW).getTreeItem(LIBRARY_LABEL);
 		return libraryNode;
-	}
-
-	protected SWTBotTable prepareSaveableTableFormView()
-			throws CoreException, InvocationTargetException, InterruptedException, IOException {
-		createProjectAndTestFiles();
-		SWTBotTable table = tableFromView(TEST_SAVEABLE_TABLE_FORM_VIEW);
-		tableFormViewOpened = true;
-		return table;
 	}
 
 	protected SWTBotTreeItem prepareSaveableTreeViewAndGetLibraryNode()

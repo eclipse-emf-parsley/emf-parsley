@@ -12,11 +12,16 @@ package org.eclipse.emf.parsley.tests;
 import static org.eclipse.emf.parsley.junit4.ui.util.SwtControlActions.selectComboItem;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_FOR_CONTROLS__REFERENCE_TO_CLASS_WITH_NAME;
 import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_FOR_CONTROLS__STRING_FEATURE;
+import static org.eclipse.emf.parsley.tests.models.testmodels.TestmodelsPackage.Literals.CLASS_WITH_NAME;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 
 import org.eclipse.emf.common.util.URI;
+import org.eclipse.emf.ecore.EReference;
+import org.eclipse.emf.ecore.EcoreFactory;
+import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.eclipse.emf.edit.domain.EditingDomain;
 import org.eclipse.emf.parsley.composite.FormControlFactory;
 import org.eclipse.emf.parsley.junit4.AbstractEmfParsleyApplicationTest;
@@ -93,6 +98,68 @@ public class FormControlBindingTest extends AbstractEmfParsleyApplicationTest {
 			assertNull(owner.getReferenceToClassWithName());
 			return null;
 		});
+	}
+
+	@Test
+	public void clearsOptionalReferenceFromBlankComboItemWithoutEditingDomain() {
+		syncExecInRealmVoid(() -> {
+			var candidate = fixtures.createClassWithName(owner.eResource(), "Candidate");
+			owner.setReferenceToClassWithName(candidate);
+			factory.init(null, owner, getShell(), toolkit);
+			var combo = (Combo) factory.create(CLASS_FOR_CONTROLS__REFERENCE_TO_CLASS_WITH_NAME);
+			assertEquals("Class With Name Candidate", combo.getText());
+
+			selectComboItem(combo, "");
+
+			assertNull(owner.getReferenceToClassWithName());
+		});
+	}
+
+	@Test
+	public void unsetsUnsettableReferenceFromBlankComboItem() {
+		assertBlankComboItemUnsetsReference(domain);
+	}
+
+	@Test
+	public void unsetsUnsettableReferenceFromBlankComboItemWithoutEditingDomain() {
+		assertBlankComboItemUnsetsReference(null);
+	}
+
+	/**
+	 * An unsettable reference distinguishes an explicit null from an unset value.
+	 */
+	private void assertBlankComboItemUnsetsReference(EditingDomain editingDomain) {
+		syncExecInRealmVoid(() -> {
+			var reference = createUnsettableReference();
+			var unsettableOwner = EcoreUtil.create(reference.getEContainingClass());
+			owner.eResource().getContents().add(unsettableOwner);
+			unsettableOwner.eSet(reference, fixtures.createClassWithName(owner.eResource(), "Candidate"));
+			factory.init(editingDomain, unsettableOwner, getShell(), toolkit);
+			var combo = (Combo) factory.create(reference);
+			assertEquals("Class With Name Candidate", combo.getText());
+
+			selectComboItem(combo, "");
+
+			assertNull(unsettableOwner.eGet(reference));
+			assertFalse(unsettableOwner.eIsSet(reference));
+		});
+	}
+
+	private static EReference createUnsettableReference() {
+		var ecoreFactory = EcoreFactory.eINSTANCE;
+		var reference = ecoreFactory.createEReference();
+		reference.setName("unsettableReference");
+		reference.setEType(CLASS_WITH_NAME);
+		reference.setUnsettable(true);
+		var ownerClass = ecoreFactory.createEClass();
+		ownerClass.setName("UnsettableOwner");
+		ownerClass.getEStructuralFeatures().add(reference);
+		var ownerPackage = ecoreFactory.createEPackage();
+		ownerPackage.setName("unsettable");
+		ownerPackage.setNsPrefix("unsettable");
+		ownerPackage.setNsURI("http://unsettable");
+		ownerPackage.getEClassifiers().add(ownerClass);
+		return reference;
 	}
 
 	@Test

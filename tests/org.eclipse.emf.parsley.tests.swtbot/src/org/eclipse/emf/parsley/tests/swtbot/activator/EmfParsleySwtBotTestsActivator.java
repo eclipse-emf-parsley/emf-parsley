@@ -51,19 +51,12 @@ public class EmfParsleySwtBotTestsActivator extends AbstractUIPlugin {
 
 	public static final String EMF_TREE_EDITOR_NO_MOUSE_ID = "org.eclipse.emf.parsley.noMouseEvents";
 	
-	public static final String EMF_TREE_EDITOR_OPEN_FORM_DIALOG_ID = "org.eclipse.emf.parsley.openFormDialogOnDoubleClick";
-
-	public static final String EMF_TREE_EDITOR_OPEN_DIALOG_ID = "org.eclipse.emf.parsley.openDialogOnDoubleClick";
-
-	public static final String EMF_TREE_EDITOR_OPEN_DIALOG_UNDOABLE_ID = "org.eclipse.emf.parsley.openDialogUndoable";
 
 	public static final String EMF_TREE_EDITOR_CUSTOM_LABEL = "org.eclipse.emf.parsley.customLabel";
 
 	public static final String EMF_TREE_EDITOR_FOR_XTEXT = "org.eclipse.emf.parsley.xtext";
 
 	public static final String EMF_EDITOR_FOR_LIBRARY = "org.eclipse.emf.parsley.customLibrary";
-
-	public static final String EMF_EDITOR_FOR_MENU_LIBRARY = "org.eclipse.emf.parsley.customMenuLibrary";
 
 	/**
 	 * This will only simulate generated code by the wizard to make sure a

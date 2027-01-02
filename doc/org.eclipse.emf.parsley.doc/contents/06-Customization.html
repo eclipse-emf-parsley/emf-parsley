@@ -1104,6 +1104,14 @@ The method must accept as parameters the <em>Source Observable</em> and the <em>
 the superclass&apos; method <em>bindValue</em> can be used for databinding.
 The <a class="jdoc" href="http://download.eclipse.org/modeling/emf/emf/javadoc/2.10.0/org/eclipse/emf/parsley/util/DatabindingUtil.html" title="View JavaDoc"><abbr title="org.eclipse.emf.parsley.util.DatabindingUtil" >DatabindingUtil</abbr></a> <a class="srcLink" href="https://github.com/eclipse/emf/blob/R2_9_0/plugins/org.eclipse.emf.ecore/src/org/eclipse/emf/parsley/util/DatabindingUtil.java" title="View Source Code" >(src)</a> utility class can be used
 for creating the target observable.
+</p>
+<p>
+The binding ends when its target observable is disposed.
+The observables created by <em>DatabindingUtil</em> are disposed with their widget.
+If you use another target observable, dispose it when the control is disposed;
+otherwise the binding can keep listening to the model after the form is closed.
+</p>
+<p>
 Here&apos;s an example
 </p>
 <p>

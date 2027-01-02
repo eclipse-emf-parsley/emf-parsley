@@ -9,6 +9,7 @@ Bundle-ActivationPolicy: lazy
 Require-Bundle: org.eclipse.core.runtime,
  org.eclipse.ui,
  org.eclipse.emf.parsley.views,
+ org.eclipse.emf.parsley.editors,
  org.eclipse.xtext.xbase.lib,
  org.eclipse.emf.parsley.tests.models,
  org.eclipse.emf.parsley.examples.library.edit,
